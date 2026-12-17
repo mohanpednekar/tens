@@ -659,16 +659,6 @@ export const TierDetailsContent = styled.div`
   margin-top: ${props => props.theme.space.xs};
   padding-top: ${props => props.theme.space.xs};
   border-top: 1px solid ${props => props.theme.color.border};
-
-  ul {
-    color: ${props => props.theme.color.textMuted};
-    margin: ${props => props.theme.space.xs} 0 0;
-    padding-left: 1.1rem;
-  }
-
-  li {
-    margin: 0.15rem 0;
-  }
 `
 
 export const TopPurgeBar = styled.div`

@@ -906,8 +906,7 @@ explanation, so nothing about the accessible name/description regressed.
 (the per-mode 8-hue set in `theme/tokens.js`, replacing the old hardcoded `TIER_ACCENT_COLORS` array)
 by `tierIndex % theme.tierAccents.length` (cosmetic only, kept off text/button colors to avoid
 colliding with affordability semantics — those now resolve from `theme.color.good`/`warn`/`violet`/
-`disabled`/`text`/`textMuted`/`borderStrong` rather than raw hex: `TierDetailsContent`'s
-`ul`, `OwnedText` (token-native span — `text`, `font-weight: 500`), and the
+`disabled`/`text`/`textMuted`/`borderStrong` rather than raw hex: `OwnedText` (token-native span — `text`, `font-weight: 500`), and the
 Buy/tickspeed/XP-consume buttons all migrated in the same pass; the Firmware page's
 own instances of these same shared components are a separate surface and weren't touched), and plays
 a one-shot CSS reveal animation when a tier unlocks *during the
@@ -926,7 +925,7 @@ the tier symbol (`TierNameLabel`, `min-width: 2.2rem` so every row's count start
 and the owned count (`OwnedText`) share the flexible `name` track, then the tickspeed and Buy buttons
 sit in fixed tracks (`6.5rem`/`9rem`; `5.7rem`/`7.9rem` below `40rem`; `5.9rem`/`7.3rem` below `24.5rem`; Buy `6.9rem`, `0.7rem` button text and 4px gaps below `21rem`)
 so the buttons line up as columns down the list. Production is **not** on the row — it is the first
-line of the details disclosure (`Production: +X per delivery`), toggled by the tier symbol. The owned
+tile (`Output`) of the details disclosure, toggled by the tier symbol. The owned
 cell's "Owned: " label is a `VisuallyHidden` span (plus `title="Owned"`) — assert via
 `toHaveTextContent`, not `getByText`. Grid cells use a shared `gridCell` mixin (`min-width: 0;
 overflow: hidden; text-overflow: ellipsis; white-space: nowrap`). `RootDiv` sets
@@ -959,19 +958,20 @@ the span was expressed via a named area or explicit `grid-column` line numbers).
 (a `Set` of expanded tier ids, in `MainPage`) tracks which rows are expanded;
 `TierNameLabel`'s `onClick` toggles it, and its `onKeyDown`
 handles Enter/Space so keyboard operability doesn't regress from what native `<summary>` would give
-for free. `TierNameLabel` sits inside the `<h3>` `TierName`, so the heading stays in the heading-navigation outline. The disclosure's content (a small `<ul>`,
+for free. `TierNameLabel` sits inside the `<h3>` `TierName`, so the heading stays in the heading-navigation outline. The disclosure's content (a `components/ItemDetails` tile grid,
 see below) is `TierDetailsContent`, a plain `grid-area: details` div rendered *only* while its tier id
 is in `openTierDetailIds` — collapsed, nothing renders there at all, so the row's `details` grid line
 contributes zero height, an even more compact collapsed footprint than a visible "Details" line would
 give, and (being a normal, non-`display: contents`-promoted grid item) correctly spans the full row
 width when expanded.
 
-Only the name toggles — the rest of the tile (and the Owned count) is inert, so Buy/tickspeed clicks can never also toggle it. Expanding it lists,
-in the `<ul>`: the tier's per-delivery production (`Production: +X per delivery`), its base tickspeed (`getTierBaseTickSpeedSeconds`, from `layers.js`) and effective
-tickspeed (`getEffectiveTierTickSpeedSeconds`, with the contributing tier/global tickspeed multipliers
-named inline), the purchase milestone multiplier and the lifetime purchase count driving it
-(`getPurchaseMilestoneMultiplier`), the Scale Up multiplier (only shown once `scaleUpCount > 0`), any Power boost description,
-and the tier's cost/produces resource symbols. This — plus the
+Only the name toggles — the rest of the tile (and the Owned count) is inert, so Buy/tickspeed clicks can never also toggle it. Expanding it shows
+`ItemDetails` stat tiles: **Output** (per-delivery production, Bytes spelled out, hint `Every Xs` =
+effective tickspeed from `getEffectiveTierTickSpeedSeconds`), **Next level** (progress through the
+current purchase block, hint `Buys spend bits`), **Purchase bonus** (`getPurchaseMilestoneMultiplier`
+with the lifetime purchase count, only above ×1) and **Scale Up bonus** (only above ×1). A muted note
+below joins with ` · ` the base tickspeed (`getTierBaseTickSpeedSeconds`, only when it differs from the
+effective one), the tier/global tickspeed multipliers (only above ×1) and any Power boost description. This — plus the
 tickspeed button's own `title` tooltip — is now the only place `MainPage` surfaces a tier's
 base/effective tickspeed numbers at all, now that the compact per-tier badge that used to show the
 cumulative bonus at a glance is gone (see "No per-tier automation icon on the Factory view row" above).

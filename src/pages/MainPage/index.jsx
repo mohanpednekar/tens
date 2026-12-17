@@ -14,6 +14,7 @@ import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import PageHeader from 'components/PageHeader'
+import ItemDetails from 'components/ItemDetails'
 import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
   RootDiv,
@@ -918,20 +919,22 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
               </TierNameTrigger>
               {isDetailsOpen && (
                 <TierDetailsContent id={detailsId}>
-                  <ul>
-                    <li>Production: +{productionText} per delivery</li>
-                    <li>Base tickspeed: delivers every {formatRate(baseTickSpeed)}s</li>
-                    <li>
-                      Effective tickspeed: every {formatRate(effectiveTickSpeed)}s (tier ×{formatRate(tickspeedMultiplier)}, global ×{formatRate(globalTickspeedMultiplier)})
-                    </li>
-                    <li>
-                      Completed levels: {formatAmount(completedLevels)} ({formatAmount(doneInBlock)}/{purchaseBlockSize} purchased toward the next) — purchase
-                      milestone bonus: ×{formatRate(milestoneMultiplier)} from {formatAmount(purchased)} lifetime purchases
-                    </li>
-                    {tierScaleUpMultiplier > 1 && <li>Scale Up bonus: ×{formatRate(tierScaleUpMultiplier)}</li>}
-                    {isBoosted && <li>{getComputeBoostDescription(state.intro, tierIndex)}</li>}
-                    <li>Costs {RESOURCE_SYMBOL(tier.costResourceId)}, produces {RESOURCE_SYMBOL(tier.producesResourceId)}</li>
-                  </ul>
+                  <ItemDetails
+                    stats={[
+                      ['Output', `+${productionText.replace(/ (B|b)$/, (_, unit) => unit === 'B' ? ' Bytes' : ' bits')}`, `Every ${formatRate(effectiveTickSpeed)}s`],
+                      ['Next level', `${formatAmount(doneInBlock)} / ${purchaseBlockSize}`, 'Buys spend bits'],
+                      ...(milestoneMultiplier > 1
+                        ? [['Purchase bonus', `×${formatRate(milestoneMultiplier)}`, `${formatAmount(purchased)} lifetime buys`]]
+                        : []),
+                      ...(tierScaleUpMultiplier > 1 ? [['Scale Up bonus', `×${formatRate(tierScaleUpMultiplier)}`]] : []),
+                    ]}
+                    note={[
+                      ...(formatRate(baseTickSpeed) !== formatRate(effectiveTickSpeed) ? [`Base ${formatRate(baseTickSpeed)}s`] : []),
+                      ...(tickspeedMultiplier > 1 ? [`Tier speed ×${formatRate(tickspeedMultiplier)}`] : []),
+                      ...(globalTickspeedMultiplier > 1 ? [`Global speed ×${formatRate(globalTickspeedMultiplier)}`] : []),
+                      ...(isBoosted ? [getComputeBoostDescription(state.intro, tierIndex)] : []),
+                    ].join(' · ')}
+                  />
                 </TierDetailsContent>
               )}
               <UpgradeButton

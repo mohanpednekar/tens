@@ -1169,7 +1169,7 @@ test('a byte-producing tier shows its per-tick production amount with the curren
   // The collapsed row shows only the owned count; production is in the details.
   expect(screen.getByLabelText(/^kilobytes layer$/i)).not.toHaveTextContent('+5 B')
   const layer = await expandTierDetails(user, 'kilobytes')
-  expect(layer).toHaveTextContent('Production: +5 B per delivery')
+  expect(layer).toHaveTextContent('+5 Bytes')
   expect(layer).not.toHaveTextContent('/sec')
 })
 
@@ -1199,7 +1199,7 @@ test('a tickspeed multiplier level speeds up delivery frequency, not the amount 
   // The displayed production figure is the raw per-delivery amount (owned) — level 3's ×1.21
   // speed bonus (10% per level) shortens how often a delivery lands, it never inflates the
   // amount, so this still reads +5 B.
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +5 B')
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('+5 Bytes')
   // The cumulative speed bonus no longer shows as a badge on the row itself (see "the
   // automation icon and percentage badge are removed from the tier row" below) — it's still
   // available in the tickspeed button's own title tooltip and the row's Details disclosure.
@@ -1240,7 +1240,7 @@ test('reaching 8 lifetime purchases of a tier multiplies its displayed productio
 
   // Crossing the 8-purchase milestone completes level 1: owned(10) × 1 B/tick × 1.35 = 13.5 B/tick
   // × 1.05 for the five earned achievements' stars (+1% each) = 14.2 B/tick (the displayed amount floors to match tickGame's own floored credit).
-  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('Production: +14 B')
+  expect(await expandTierDetails(user, 'kilobytes')).toHaveTextContent('+14 Bytes')
 })
 
 test('a tier shows its full per-tick production amount, not a reduced rate', async () => {
@@ -1255,10 +1255,10 @@ test('a tier shows its full per-tick production amount, not a reduced rate', asy
   // each time the tier's own tickspeed period completes — not divided by tickspeed, since it's
   // not shown as an averaged "/sec" rate. Megabytes PRODUCES Kilobytes (producesResourceId:
   // 'tier01'), so the amount reads in Kilobytes' own symbol (KB), not Megabytes' own (MB).
-  expect(await expandTierDetails(user, 'megabytes')).toHaveTextContent('Production: +4 KB')
+  expect(await expandTierDetails(user, 'megabytes')).toHaveTextContent('+4 KB')
 })
 
-test('a tier row has no separate "Details" label — clicking its name reveals base/effective tickspeed', async () => {
+test('a tier name reveals the output cadence without repeating an unchanged base speed', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -1280,8 +1280,8 @@ test('a tier row has no separate "Details" label — clicking its name reveals b
   await user.click(trigger)
 
   expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  expect(megabytesLayer).toHaveTextContent(/base tickspeed: delivers every 2s/i)
-  expect(megabytesLayer).toHaveTextContent(/effective tickspeed: every 2s/i)
+  expect(megabytesLayer).toHaveTextContent(/every 2s/i)
+  expect(megabytesLayer).not.toHaveTextContent(/base 2s/i)
 })
 
 test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost to the global multiplier, not a hidden separate factor', async () => {
@@ -1307,7 +1307,8 @@ test('a tier row\'s "Effective tickspeed" breakdown reflects Overclock\'s boost 
   // 1.011^9 ≈ 1.1035 — the global figure must reflect the BOOSTED step (1.1%), not the
   // pre-Overclock baseline (1.01^9 ≈ 1.0937) — the effective period below (base 1s / 1.1035)
   // only matches the boosted value.
-  expect(kilobytesLayer).toHaveTextContent(/effective tickspeed: every 0\.91s \(tier ×1, global ×1\.1\)/i)
+  expect(kilobytesLayer).toHaveTextContent(/every 0\.91s/i)
+  expect(kilobytesLayer).toHaveTextContent(/base 1s · global speed ×1\.1/i)
 })
 
 test('tier details show that tier\'s own boost total (only covering lanes), and no boost line without a boost', async () => {
@@ -2834,7 +2835,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
   const toggle = screen.getByRole('button', { name: /^sleep mode details$/i })
   await user.click(toggle)
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent('4 / 40 / 400 / 4,000 / 4e4 PP')
+  expect(screen.getByLabelText(/^sleep mode description$/i)).toHaveTextContent(/\+4h away.*24h.*50% speed after 10 min/)
   await user.click(toggle)
   expect(screen.queryByLabelText(/^sleep mode description$/i)).not.toBeInTheDocument()
 })

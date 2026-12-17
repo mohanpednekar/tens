@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
 
 ### Deprecated
 
