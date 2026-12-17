@@ -246,6 +246,10 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   const yours = await size(standings.locator('.own-score strong'))
   expect(yours).toBeGreaterThan(await size(standings.locator('.opponent-score strong')))
   expect(yours).toBeGreaterThan(await size(standings.getByRole('timer')))
+  const clockStrip = await standings.locator('[data-stat="clock"]').boundingBox()
+  const scorePanel = await standings.locator('[data-stat="peak"]').boundingBox()
+  expect(scorePanel.y).toBeGreaterThanOrEqual(clockStrip.y + clockStrip.height)
+  expect(scorePanel.width).toBeCloseTo(clockStrip.width, 0)
   expect(yours).toBeGreaterThan(await size(stage.getByRole('group', { name: 'Factory balance' }).getByText(/^\d.* B$/).first()))
 
   if (process.env.MINUTE_STANDINGS_PREVIEW) await page.screenshot({ path: '/tmp/tens-minit-behind.png' })

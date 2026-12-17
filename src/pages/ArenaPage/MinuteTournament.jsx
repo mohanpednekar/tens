@@ -177,7 +177,7 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     </>}
-    {choices ? <Stats aria-label="Round status" data-competing={showStanding || undefined}>
+    {choices ? <Stats aria-label="Round status" data-preparing={prepping} data-competing={showStanding || undefined}>
       <div data-stat="clock" data-urgent={urgent || undefined}>
         <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
         <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
