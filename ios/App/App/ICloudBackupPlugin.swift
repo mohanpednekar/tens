@@ -2,6 +2,7 @@ import Capacitor
 import CloudKit
 import CryptoKit
 import Foundation
+import UIKit
 
 @objc(ICloudBackupPlugin)
 final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -9,6 +10,12 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "ICloudBackup"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceAccount", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceRename", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceList", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceBackup", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceHistory", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deviceRead", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "inspect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "backup", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "forceReconcile", returnType: CAPPluginReturnPromise),
@@ -32,6 +39,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // Archive records continue to store their ordinary save schema number.
     private let reconciliationStride = 1_000_000
     private let rescueLock = NSLock()
+    private let installationLock = NSLock()
 
     private func primaryMetadata(_ record: CKRecord) throws -> (schema: Int, generation: Int) {
         guard let value = (record["schemaVersion"] as? NSNumber)?.intValue,
@@ -489,9 +497,287 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Deliberately not UserDefaults / IDFV: a restored app backup on a
+    // different phone must not adopt the origin device's writer identity.
+    private func installationID() throws -> String {
+        installationLock.lock()
+        defer { installationLock.unlock() }
+        let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                               appropriateFor: nil, create: true)
+        var directory = root.appendingPathComponent("TensDeviceBackup", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var settings = URLResourceValues()
+        settings.isExcludedFromBackup = true
+        try directory.setResourceValues(settings)
+        let file = directory.appendingPathComponent("installation")
+        if FileManager.default.fileExists(atPath: file.path) {
+            let value = try String(contentsOf: file, encoding: .utf8)
+            guard validInstallation(value) else { throw BackupError.invalid }
+            return value
+        }
+        let id = UUID().uuidString.lowercased()
+        try Data(id.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        return id
+    }
+
+    private func validInstallation(_ value: String) -> Bool {
+        UUID(uuidString: value)?.uuidString.lowercased() == value
+    }
+
+    // Reuse the deployed record type/fields without adding a queryable index.
+    // The v2 suffix cannot collide with any numeric v1 slot or recovery key.
+    private func deviceScope(_ slot: String, _ installation: String) -> String {
+        "\(slot)-device-v2-\(installation)"
+    }
+
+    private struct ListedInstallation: Codable {
+        var model: String
+        var updated: Double
+    }
+
+    private func directoryID(_ account: String, _ slot: String) -> CKRecord.ID {
+        recoveryID(slotID: slot, account: account, key: "device-directory-v2")
+    }
+
+    private func installedDevices(_ item: CKRecord?) throws -> [String: ListedInstallation] {
+        guard let item else { return [:] }
+        let devices = try JSONDecoder().decode([String: ListedInstallation].self, from: Data(snapshotData(item).utf8))
+        guard devices.count <= 32, devices.keys.allSatisfy(validInstallation) else { throw BackupError.invalid }
+        return devices
+    }
+
+    // Directory discovery is optional metadata, never a lease or save gate.
+    // Re-read/retry on contention. Pruning lookup entries does not delete saves.
+    private func registerInstallation(_ id: String, model: String, slot: String, account: String,
+                                      cloud: CKContainer, date: Date) async throws {
+        let database = cloud.privateCloudDatabase
+        let rid = directoryID(account, slot)
+        for _ in 0..<4 {
+            try await requireAccount(account, in: cloud)
+            let old = try await record(in: database, id: rid, includeAsset: true)
+            var entries = try installedDevices(old)
+            let now = date.timeIntervalSince1970
+            if let current = entries[id], current.model == model,
+               current.updated >= now - 3600 { return }
+            entries[id] = ListedInstallation(model: model, updated: now)
+            if entries.count > 32,
+               let oldest = entries.filter({ $0.key != id }).min(by: { $0.value.updated < $1.value.updated })?.key {
+                entries.removeValue(forKey: oldest)
+            }
+            let file = FileManager.default.temporaryDirectory
+                .appendingPathComponent("Tens-device-directory-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: file) }
+            try JSONEncoder().encode(entries).write(to: file, options: [.atomic, .completeFileProtection])
+            let item = old ?? CKRecord(recordType: recordType, recordID: rid)
+            item["schemaVersion"] = NSNumber(value: 1)
+            item["progress"] = CKAsset(fileURL: file)
+            try await requireAccount(account, in: cloud)
+            do {
+                let result = try await database.modifyRecords(saving: [item], deleting: [],
+                                                              savePolicy: .ifServerRecordUnchanged, atomically: true)
+                guard let saved = result.saveResults[rid] else { throw BackupError.server }
+                _ = try saved.get()
+                return
+            } catch {
+                if (singleRecordFailure(error) as? CKError)?.code != .serverRecordChanged { throw error }
+            }
+        }
+        throw BackupError.backupChanged
+    }
+
+    private func deviceModel() async -> String {
+        // Use the generic model, never the user's personal device name.
+        await MainActor.run { UIDevice.current.localizedModel }
+    }
+
+    private func deviceSummary(_ item: CKRecord, id: String, name: String) throws -> [String: Any] {
+        guard let revision = item.recordChangeTag, let date = item.modificationDate else { throw BackupError.invalid }
+        return ["id": id, "name": name, "version": revision, "schemaVersion": try primaryMetadata(item).schema,
+                "savedAt": ISO8601DateFormatter().string(from: date)]
+    }
+
+    private func backupDeviceName(_ call: CAPPluginCall) async -> String {
+        let alias = call.getString("deviceName")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let safe = alias.unicodeScalars.filter {
+            !CharacterSet.controlCharacters.contains($0) && $0.value != 0x202E &&
+            !(0x202A...0x202D).contains($0.value) && !(0x2066...0x2069).contains($0.value)
+        }
+        let value = String(String.UnicodeScalarView(safe)).prefix(40)
+        if !value.isEmpty { return String(value) }
+        return await deviceModel()
+    }
+
+    @objc func deviceRename(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let local = try installationID()
+                guard let account = call.getString("accountToken") else { throw BackupError.invalid }
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                let id = recordID(slotID: deviceScope(slot, local), account: account)
+                if let saved = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: false) {
+                    try await registerInstallation(local, model: await backupDeviceName(call), slot: slot,
+                                                   account: account, cloud: cloud, date: saved.modificationDate ?? Date())
+                }
+                try await requireAccount(account, in: cloud)
+                call.resolve()
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func deviceAccount(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                call.resolve(["accountToken": account])
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func deviceList(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let local = try installationID()
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                let database = cloud.privateCloudDatabase
+                var devices = try installedDevices(try await record(in: database,
+                    id: directoryID(account, slot), includeAsset: true))
+                let model = await deviceModel()
+                devices[local] = ListedInstallation(model: model, updated: 0)
+                let scopes = devices.keys.sorted().map { ($0, recordID(slotID: deviceScope(slot, $0), account: account)) }
+                let legacy = recordID(slotID: slot, account: account)
+                let results = try await database.records(for: scopes.map { $0.1 } + [legacy],
+                                                          desiredKeys: ["schemaVersion"])
+                var entries: [[String: Any]] = try scopes.compactMap { pair in
+                    guard let result = results[pair.1] else { throw BackupError.server }
+                    switch result {
+                    case .success(let item):
+                        let label = devices[pair.0]?.model ?? "Apple device"
+                        return try deviceSummary(item, id: pair.0,
+                                                 name: pair.0 == local ? "This device" : "\(label) · \(pair.0.suffix(4).uppercased())")
+                    case .failure(let error):
+                        if (singleRecordFailure(error) as? CKError)?.code == .unknownItem { return nil }
+                        throw error
+                    }
+                }
+                if let result = results[legacy] {
+                    switch result {
+                    case .success(let item): entries.append(try deviceSummary(item, id: "legacy", name: "Previous shared iCloud save"))
+                    case .failure(let error):
+                        if (singleRecordFailure(error) as? CKError)?.code != .unknownItem { throw error }
+                    }
+                }
+                try await requireAccount(account, in: cloud)
+                call.resolve(["accountToken": account, "localId": local, "entries": entries])
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func deviceBackup(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                let local = try installationID()
+                guard let account = call.getString("accountToken"), let data = call.getString("payload"),
+                      !data.isEmpty, let schema = call.getInt("schemaVersion"), schema > 0, schema < reconciliationStride else {
+                    throw BackupError.invalid
+                }
+                guard data.utf8.count <= maxBackupBytes else { throw BackupError.tooLarge }
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                let database = cloud.privateCloudDatabase
+                let scope = deviceScope(slot, local)
+                let rid = recordID(slotID: scope, account: account)
+                let existing = try await record(in: database, id: rid, includeAsset: false)
+                let expected = call.getString("version")
+                guard (existing == nil && expected == nil) ||
+                      (expected != nil && existing?.recordChangeTag == expected) else { throw BackupError.backupChanged }
+                if let existing, try primaryMetadata(existing).schema > schema { throw BackupError.incompatible }
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-device-\(UUID().uuidString).json")
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Data(data.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+                let item = existing ?? CKRecord(recordType: recordType, recordID: rid)
+                item["schemaVersion"] = NSNumber(value: schema)
+                item["progress"] = CKAsset(fileURL: file)
+                try await requireAccount(account, in: cloud)
+                let results = try await database.modifyRecords(saving: [item], deleting: [],
+                                                               savePolicy: .ifServerRecordUnchanged, atomically: true)
+                guard let result = results.saveResults[rid] else { throw BackupError.server }
+                let saved = try result.get()
+                try await requireAccount(account, in: cloud)
+                call.resolve(try deviceSummary(saved, id: local, name: "This device"))
+                if let date = saved.modificationDate {
+                    let model = await backupDeviceName(call)
+                    try? await registerInstallation(local, model: model, slot: slot, account: account, cloud: cloud, date: date)
+                    let stamp = Int(date.timeIntervalSince1970 / 3600)
+                    let key = "TensCloudHistoryHour-\(account)-\(scope)"
+                    if UserDefaults.standard.integer(forKey: key) != stamp {
+                        do {
+                            try await archive(data, schema: schema, slotID: scope, account: account, cloud: cloud, date: date)
+                            UserDefaults.standard.set(stamp, forKey: key)
+                        } catch { /* Historical sampling never rolls back an accepted backup. */ }
+                    }
+                }
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func deviceHistory(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard let account = call.getString("accountToken"),
+                      let source = call.getString("sourceId"),
+                      source == "legacy" || validInstallation(source) else { throw BackupError.invalid }
+                let scope = source == "legacy" ? slot : deviceScope(slot, source)
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                let keys = recoveryKeys()
+                let ids = keys.map { recoveryID(slotID: scope, account: account, key: $0) }
+                let result = try await cloud.privateCloudDatabase.records(for: ids, desiredKeys: ["schemaVersion"])
+                let entries = try zip(keys, ids).compactMap { pair -> [String: Any]? in
+                    guard let item = result[pair.1], let value = try? item.get() else { return nil }
+                    var info = try deviceSummary(value, id: source, name: "Timed snapshot")
+                    info["snapshotKey"] = pair.0
+                    return info
+                }
+                try await requireAccount(account, in: cloud)
+                call.resolve(["entries": entries])
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func deviceRead(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard let account = call.getString("accountToken"), let revision = call.getString("version"),
+                      let source = call.getString("sourceId"),
+                      source == "legacy" || validInstallation(source) else { throw BackupError.invalid }
+                let scope = source == "legacy" ? slot : deviceScope(slot, source)
+                let id: CKRecord.ID
+                if let key = call.getString("snapshotKey") {
+                    guard recoveryKeys().contains(key) else { throw BackupError.invalid }
+                    id = recoveryID(slotID: scope, account: account, key: key)
+                } else { id = recordID(slotID: scope, account: account) }
+                let cloud = try container()
+                try await requireAccount(account, in: cloud)
+                let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
+                guard item?.recordChangeTag == revision else { throw BackupError.backupChanged }
+                let data = try snapshotData(item)
+                try await requireAccount(account, in: cloud)
+                call.resolve(["payload": data])
+            } catch { reject(call, error) }
+        }
+    }
+
     @objc func status(_ call: CAPPluginCall) {
         // No CloudKit or account access until a player opens a backup action.
-        call.resolve(["configured": configured, "forceReconciliation": configured])
+        call.resolve(["configured": configured, "forceReconciliation": configured, "deviceSaves": configured])
     }
 
     @objc func fingerprint(_ call: CAPPluginCall) {
