@@ -23,7 +23,7 @@ const Shoulder = styled.div`
   padding-inline: 2px;
   text-align: center;
   /* Keep scrolled content behind the HUD, but outline the glyphs for contrast. */
-  text-shadow: 0 0 2px ({ theme }) => theme.color.page, 0 0 4px ({ theme }) => theme.color.page;
+  text-shadow: 0 0 2px ${({ theme }) => theme.color.page}, 0 0 4px ${({ theme }) => theme.color.page};
 
   .compact {
     display: none;
