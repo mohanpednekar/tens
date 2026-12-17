@@ -425,6 +425,13 @@ scrim (`role="dialog"`, `aria-modal="true"`, `aria-labelledby` on the **Save not
 compatible** heading), explanatory copy, and a single **Start fresh** button
 (`aria-label="Start fresh with a new save"`). Rendered once at the `App.jsx` root (not per-page).
 
+## `ItemDetails/index.jsx`
+
+Compact stat-tile grid for expanded item details (Factory tier rows, Firmware `UpgradeRow`s). Props:
+`stats` — `[label, value, hint?][]`, one `<dt>`/`<dd>` tile each (`key` = label, so labels must be unique);
+`note` — optional muted line under the grid (falsy hides it). Auto-fit columns (`minmax(min(100%, 7.5rem), 1fr)`),
+theme tokens only (`border`, `surfaceSunken`, `text`, `textMuted`).
+
 ## `StatCard/index.js`
 
 styled card container used for every panel; background/border/text/ `border-radius`/elevation all resolve from theme tokens (`theme.color.surface`/`surfaceRaised` per `$raised`, `theme.color.border`, `theme.color.text`, `theme.radius.md`, `theme.shadow.sm`) rather than hardcoded hex — see "Theming" below. Under a game theme style (`theme.game` set) it also takes `theme/game.js` `gamePanel` (framed border, bevel, drop shadow); Classic is unchanged. `$raised` is a boolean prop switching the base `surface` fill for the lighter `surfaceRaised` panel tone (dark mode) / relying on `shadow.sm` for depth (light mode, where both surface tokens are white) — unused by any call site yet, added as the minimal elevation seam later hero/elevated-panel work (e.g. the top-HUD/prestige redesign issues) can consume without another StatCard change. Every `styled(StatCard)` caller in `MainPage` (tier rows, Scale Up/Global Tickspeed cards, the sticky balance cards, PP Upgrades categories) still layers its own hardcoded accent overrides (e.g. `ScaleUpCard`'s `featureCard('#0e7490')` left accent stripe) on top — migrating those call sites onto tokens is later token-migration sub-issue work, not done here
