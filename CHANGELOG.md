@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Exit the Min It countdown in solo or bot rounds without spending the free round or a bot attempt.
+- The active Factory challenge uses a compact HUD with the timer and a rule-by-rule details panel.
 - Min It scores only goals that can rise between taps: peak balance, Bytes produced, or a generator tier that already has a producer. Players need the same build generation to play Friends matches together.
 
 ### Deprecated
