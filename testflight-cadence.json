@@ -1,18 +1,14 @@
 {
   "schema": 1,
-  "period": "2026-12-17T19:05:17.000Z",
-  "targetSha": "212c0e7e2b90805ac097651bb17cdd030929d8a6",
+  "period": "2026-12-17T19:45:55.000Z",
+  "targetSha": "857b9549be482b13d2cf32b7168fa516bde961f9",
   "uploaded": {
     "sha": "212c0e7e2b90805ac097651bb17cdd030929d8a6",
     "version": "26.12.18",
     "number": "226"
   },
-  "previousUploaded": {
-    "sha": "56beef5c14ecfd3203d3b0d3deaae9d14eae222c",
-    "version": "26.12.17",
-    "number": "225"
-  },
+  "previousUploaded": null,
   "pending": null,
-  "needsDistribution": true,
+  "needsDistribution": false,
   "floor": 226
 }
