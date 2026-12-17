@@ -8,20 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
 
 ### Changed
-- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
 
 ### Security
 
+
+## [0.66.0] - 2026-12-17
+
+### Added
+- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
+
+### Changed
+- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
+
+### Fixed
+- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
 
 ## [0.65.1] - 2026-12-17
 
