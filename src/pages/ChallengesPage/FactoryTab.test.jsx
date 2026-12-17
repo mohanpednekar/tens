@@ -87,14 +87,23 @@ describe('Firmware Challenges tab', () => {
 })
 
 describe('Factory challenge banner', () => {
+  it('only shows Write Lock production status while it is halted', () => {
+    const state = enterChallenge('F2')(owned())
+    const withTheme = state => <ThemeProvider mode="dark"><ChallengeBanner state={state} onExit={vi.fn()} /></ThemeProvider>
+    const { rerender } = render(withTheme(state))
+    expect(screen.queryByText('Production running')).not.toBeInTheDocument()
+    rerender(withTheme({ ...state, challenges: { ...state.challenges, run: { ...state.challenges.run, haltSeconds: 3 } } }))
+    expect(screen.getByText('Production halted: 3s left')).toBeVisible()
+  })
+
   it('hides Exit until the banner title is tapped, then it is confirm-guarded', () => {
     const { container } = wrap(<ChallengeBanner onExit={vi.fn()} state={owned()} />)
     expect(container.textContent).toBe('')
     const onExit = vi.fn()
     wrap(<ChallengeBanner onExit={onExit} state={enterChallenge('F25')(owned())} />)
-    expect(screen.getByLabelText('active challenge banner').textContent).toContain('F25 · Scope Creep')
+    expect(screen.getByRole('button', { name: 'F25 Scope Creep details' })).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Exit challenge F25/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^F25 Scope Creep, show exit/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'F25 Scope Creep details' }))
     fireEvent.click(screen.getByRole('button', { name: /^Exit challenge F25/ }))
     expect(onExit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Exit challenge' }))
