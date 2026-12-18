@@ -193,30 +193,27 @@ describe('Compute (Flops) rows (#1138)', () => {
   })
 })
 
-describe('Firmware: Trial rewards choice', () => {
-  const trialState = () => ({
-    ...createInitialGameState(),
-    purge: { ...createInitialGameState().purge, count: 1 },
-    intro: { ...createInitialGameState().intro, capacity: 1e30 },
-  })
-
-  it('shows the Ask / Save / Spend choice on Prestige and calls the action', () => {
-    DAILY_CHALLENGES_FEATURE.enabled = true
+describe('Firmware: shared Default Boost', () => {
+  it.each([true, false])('uses the same picker with Sprints enabled = %s', enabled => {
+    const previous = DAILY_CHALLENGES_FEATURE.enabled
+    DAILY_CHALLENGES_FEATURE.enabled = enabled
     try {
-      const game = makeGame(trialState())
+      const state = createInitialGameState()
+      const game = makeGame({
+        ...state,
+        purge: { ...state.purge, count: 1 },
+        intro: { ...state.intro, capacity: 1e30 },
+      })
       wrap(<PerksPage game={game} />)
+      fireEvent.click(screen.getByRole('tab', { name: 'open automation' }))
+      const picker = screen.getByRole('group', { name: 'default boost preference' })
+      expect(within(picker).getByRole('button', { name: 'set default boost to eco' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(within(picker).getByRole('button', { name: 'set default boost to balanced' }))
+      expect(game.actions.setDefaultComputeBoostType).toHaveBeenCalledWith('standard')
       fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-      expect(screen.getByRole('button', { name: 'sprint rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'sprint rewards: spend' }))
-      expect(game.actions.setTrialRewardChoice).toHaveBeenCalledWith('spend')
+      expect(screen.queryByRole('group', { name: 'sprint reward choice' })).not.toBeInTheDocument()
     } finally {
-      DAILY_CHALLENGES_FEATURE.enabled = false
+      DAILY_CHALLENGES_FEATURE.enabled = previous
     }
-  })
-
-  it('is hidden while Trials are off', () => {
-    wrap(<PerksPage game={makeGame(trialState())} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-    expect(screen.queryByRole('group', { name: 'sprint reward choice' })).toBeNull()
   })
 })

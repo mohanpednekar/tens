@@ -312,11 +312,8 @@ Automation row.
 **`AutoBoostPresetPicker`** (`{ value, onChange }`): the shared Turbo / Balanced / Eco setting for automatic boost spending (`aria-label="default boost preference"`), used on Firmware → Automation.
 
 **Segmented choices (UI convention).** A pick-one control (e.g. Firmware’s Default Boost: Turbo / Balanced /
-Eco) is full width, one equal-width button per option with a text label beside its icon (`🍃 Eco`) — never a row of
+Eco) is full width, one equal-width button per option with a text label with its icon (`🍃 Eco`) — never a row of
 small icon-only squares — and the selected option is identified by styling alone (no tick): `prestige` variant plus a tinted fill, 2px border and bold label.
-
-## `TrialRewardToggle/index.jsx`
-
 
 ## `BuyModeToggle/index.jsx`
 
