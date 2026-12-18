@@ -496,20 +496,13 @@ struct ResultView: View {
     let frame: MinuteFrame
     let done: () -> Void
 
-    @State private var compact = Self.showcaseCompact
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
-            VStack(spacing: compact ? 4 : 6) {
-                if compact {
-                    HStack(spacing: 5) {
-                        outcomeIcon(.headline)
-                        outcomeTitle
-                    }
-                } else {
-                    outcomeIcon(.largeTitle)
-                    outcomeTitle
-                }
+            VStack(spacing: 6) {
+                outcomeIcon
+                outcomeTitle
                 Text(frame.goal)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -521,18 +514,14 @@ struct ResultView: View {
                         DuelBar(you: frame.score, them: bot.score).frame(height: 4)
                     }
                 }
-                .padding(compact ? 6 : 8)
+                .padding(8)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
             }
             .frame(maxWidth: .infinity)
         }
-        // Let the system own scroll input, including the Digital Crown and VoiceOver.
-        // Shrink only decoration on the first scroll so the score card fits sooner.
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 4
-        } action: { _, passedHeader in
-            if passedHeader { compact = true }
-        }
+        // Don't intercept the Crown or alter content geometry mid-scroll. The
+        // same native scroll brings the score card into view and returns to the top.
+        .defaultScrollAnchor(Self.showcaseScrolled ? .bottom : .top)
         .safeAreaInset(edge: .bottom, spacing: 2) {
             Button(action: done) {
                 Text("Done").frame(maxWidth: .infinity, minHeight: 44)
@@ -543,11 +532,18 @@ struct ResultView: View {
         }
     }
 
-    private func outcomeIcon(_ font: Font) -> some View {
+    private var outcomeIcon: some View {
         Image(systemName: icon)
-            .font(font.weight(.semibold))
+            .font(.largeTitle.weight(.semibold))
             .foregroundStyle(tint)
             .accessibilityHidden(true)
+            .visualEffect { content, geometry in
+                let top = geometry.frame(in: .scrollView(axis: .vertical)).minY
+                let progress = reduceMotion ? 0 : min(1, max(0, -top / 24))
+                return content
+                    .scaleEffect(1 - 0.4 * progress, anchor: .bottom)
+                    .opacity(1 - 0.3 * progress)
+            }
     }
 
     private var outcomeTitle: some View {
@@ -558,9 +554,9 @@ struct ResultView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private static var showcaseCompact: Bool {
+    private static var showcaseScrolled: Bool {
         #if DEBUG
-        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseCompactResult")
+        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseScrolledResult")
         #else
         return false
         #endif
