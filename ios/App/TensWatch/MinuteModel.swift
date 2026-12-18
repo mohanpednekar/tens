@@ -59,7 +59,10 @@ final class MinuteModel: ObservableObject {
     /// Simulator screenshots only (TensWatchApp's -TensWatchShowcaseMs): a seeded bot
     /// duel that started `elapsedMs` ago, so a capture can show any moment of a round.
     func showcase(elapsedMs: Double) {
-        begin(.bot(seed: "0123456789abcdef0123456789abcdef"))
+        let showsTiers = ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseTiers")
+        // Exercise the densest (five-tier) seeded chooser on the smallest watch.
+        let seed = showsTiers ? "00000000000000000000000000000000" : "0123456789abcdef0123456789abcdef"
+        begin(.bot(seed: seed))
         origin -= elapsedMs / 1_000
         refresh()
     }
