@@ -30,9 +30,19 @@ trap 'exit 143' TERM
 p12_password="$IOS_DISTRIBUTION_P12_PASSWORD"
 printf '%s' "$IOS_DISTRIBUTION_P12_BASE64" | base64 -D > "$scratch/identity.p12"
 printf '%s' "$IOS_APP_STORE_PROFILE_BASE64" | base64 -D > "$scratch/profile.mobileprovision"
-unset IOS_DISTRIBUTION_P12_BASE64 IOS_DISTRIBUTION_P12_PASSWORD IOS_APP_STORE_PROFILE_BASE64
-security cms -D -i "$scratch/profile.mobileprovision" -o "$scratch/profile.plist"
-profile_fields="$(python3 - "$scratch/profile.plist" "$APPLE_TEAM_ID" "$scratch/cert.der" <<'PY'
+# Optional: the Apple Watch Min It app's own App Store profile. Without it the archive
+# ships the iPhone app alone, exactly as before the watch app existed.
+watch_profile=0
+if [ -n "${IOS_WATCH_APP_STORE_PROFILE_BASE64:-}" ]; then
+  printf '%s' "$IOS_WATCH_APP_STORE_PROFILE_BASE64" | base64 -D > "$scratch/watch.mobileprovision"
+  watch_profile=1
+fi
+unset IOS_DISTRIBUTION_P12_BASE64 IOS_DISTRIBUTION_P12_PASSWORD IOS_APP_STORE_PROFILE_BASE64 IOS_WATCH_APP_STORE_PROFILE_BASE64
+
+# Prints a validated profile's UUID, certificate SHA-1, expiry and name, one per line.
+read_profile() { # <profile.mobileprovision> <bundle id> <certificate output>
+  security cms -D -i "$1" -o "$1.plist"
+  python3 - "$1.plist" "$APPLE_TEAM_ID" "$3" "$2" <<'PY'
 from datetime import datetime, timezone
 from hashlib import sha1
 import plistlib
@@ -46,13 +56,13 @@ entitlements = profile["Entitlements"]
 if (
     profile.get("TeamIdentifier") != [team]
     or entitlements.get("com.apple.developer.team-identifier") != team
-    or entitlements.get("application-identifier") != f"{team}.com.mohanpednekar.tens"
+    or entitlements.get("application-identifier") != f"{team}.{sys.argv[4]}"
     or entitlements.get("get-task-allow", False)
     or not entitlements.get("beta-reports-active")
     or "ProvisionedDevices" in profile
     or profile.get("ProvisionsAllDevices", False)
 ):
-    sys.exit("Expected a TENS App Store distribution profile for APPLE_TEAM_ID.")
+    sys.exit(f"Expected a TENS App Store distribution profile for {sys.argv[4]} and APPLE_TEAM_ID.")
 certs = profile["DeveloperCertificates"]
 if len(certs) != 1:
     sys.exit("Expected exactly one distribution certificate in the App Store profile.")
@@ -70,13 +80,25 @@ if not isinstance(name, str) or not name.strip() or any(ord(c) < 32 or ord(c) ==
     sys.exit("The App Store provisioning profile name is missing or invalid.")
 print(name)
 if (expiry - today).days <= 30:
-    print("::warning::TENS App Store provisioning profile expires within 30 days.", file=sys.stderr)
+    print(f"::warning::TENS App Store provisioning profile for {sys.argv[4]} expires within 30 days.", file=sys.stderr)
 PY
-)"
+}
+profile_fields="$(read_profile "$scratch/profile.mobileprovision" com.mohanpednekar.tens "$scratch/cert.der")"
 profile_uuid="$(printf '%s\n' "$profile_fields" | sed -n '1p')"
 fingerprint="$(printf '%s\n' "$profile_fields" | sed -n '2p')"
 expiry="$(printf '%s\n' "$profile_fields" | sed -n '3p')"
 profile_name="$(printf '%s\n' "$profile_fields" | sed -n '4p')"
+watch_uuid=""
+watch_name=""
+if [ "$watch_profile" = 1 ]; then
+  watch_fields="$(read_profile "$scratch/watch.mobileprovision" com.mohanpednekar.tens.watchkitapp "$scratch/watch-cert.der")"
+  watch_uuid="$(printf '%s\n' "$watch_fields" | sed -n '1p')"
+  if [ "$(printf '%s\n' "$watch_fields" | sed -n '2p')" != "$fingerprint" ]; then
+    echo "The watch App Store profile must use the same Apple Distribution certificate as the iPhone profile." >&2
+    exit 1
+  fi
+  watch_name="$(printf '%s\n' "$watch_fields" | sed -n '4p')"
+fi
 
 if ! openssl x509 -inform DER -in "$scratch/cert.der" -noout -checkend 2592000 >/dev/null; then
   echo "::warning::TENS Apple Distribution certificate expires within 30 days."
@@ -114,23 +136,33 @@ fi
 changed_search=1
 
 # Xcode 16+ uses UserData; also populate the legacy cache for command-line tooling.
-for profile_dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
-                   "$HOME/Library/MobileDevice/Provisioning Profiles"; do
-  mkdir -p "$profile_dir"
-  candidate="$profile_dir/$profile_uuid.mobileprovision"
-  if [ -e "$candidate" ]; then
-    cmp -s "$scratch/profile.mobileprovision" "$candidate" || {
-      echo "Another profile with the same UUID is already installed." >&2
-      exit 1
-    }
-  else
-    installed_profiles+=("$candidate")
-    cp "$scratch/profile.mobileprovision" "$candidate"
-  fi
-done
+install_profile() { # <profile.mobileprovision> <uuid>
+  for profile_dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                     "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+    mkdir -p "$profile_dir"
+    candidate="$profile_dir/$2.mobileprovision"
+    if [ -e "$candidate" ]; then
+      cmp -s "$1" "$candidate" || {
+        echo "Another profile with the same UUID is already installed." >&2
+        exit 1
+      }
+    else
+      installed_profiles+=("$candidate")
+      cp "$1" "$candidate"
+    fi
+  done
+}
+install_profile "$scratch/profile.mobileprovision" "$profile_uuid"
+if [ "$watch_profile" = 1 ]; then
+  install_profile "$scratch/watch.mobileprovision" "$watch_uuid"
+  echo "Validated the Apple Watch app's distribution signing profile."
+else
+  echo "No Apple Watch App Store profile; this archive ships the iPhone app alone."
+fi
 
 echo "Validated TENS distribution signing profile (expires $expiry)."
 export TENS_IOS_SIGNING_PROFILE_UUID="$profile_uuid"
 export TENS_IOS_SIGNING_PROFILE_NAME="$profile_name"
 export TENS_IOS_SIGNING_CERT_SHA1="$fingerprint"
+export TENS_IOS_WATCH_SIGNING_PROFILE_NAME="$watch_name"
 "$@"

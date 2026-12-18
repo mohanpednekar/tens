@@ -150,6 +150,37 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
 
+### Apple Watch — Min It
+
+`ios/App/TensWatch` is a watchOS 11 SwiftUI app (bundle `com.mohanpednekar.tens.watchkitapp`) that
+ships inside the iPhone app: same App Store record, installed from the iPhone, no listing of its own.
+It plays Min It's free round and bot duels. Game Center rooms aren't available on watchOS.
+
+- **Rules:** the watch runs the phone's own rules code. `scripts/build-watch-engine.mjs` (part of
+  `yarn build:capacitor`) bundles `src/watch/host.js` → `ios/App/TensWatch/Generated/minute-engine.js`
+  (generated, not committed), and the app runs it in QuickJS-ng v0.18.0, vendored under
+  `ios/App/TensWatch/QuickJS` (MIT, see its LICENSE) behind the small C wrapper `TensQuickJS.c`.
+  QuickJS has no `Intl`, so `src/watch/numberFormat.js` installs an en-US `Intl.NumberFormat` stand-in
+  there; `numberFormat.test.js` checks it against the real one and `bundle.test.js` plays whole rounds
+  through the bundle with `Intl` removed and compares every frame with the phone's facade.
+  `WATCH_MINUTE_API_VERSION` (`src/watch/minuteWatch.js`) must match `JSMinuteEngine.apiVersion`.
+- **State:** the watch keeps its own free-round flag (`tens_min_it_intro`) and attempt bank
+  (`AttemptBank.swift`, a twin of `services/minuteMatch/attempts.js`: same key, limit, hourly refill
+  and spend-at-start rule). Nothing syncs with the phone.
+- **Haptics:** both devices play `getMinuteClockPulse` and `getMinuteResultPulse`
+  (`src/game/minuteTournament.js`): a start buzz, a soft tick each second, an alternating stronger
+  pair in the last ten seconds, and a win, loss or tie buzz at the end. The watch maps them to the
+  closest `WKHapticType`.
+- **Builds:** the committed project leaves the watch app out of the iPhone build, so simulator and
+  unsigned builds are unchanged; CI builds the `TensWatch` scheme for the watchOS Simulator on its own
+  and uploads screenshots (`-TensWatchShowcaseMs`, Debug only). A TestFlight archive embeds it
+  (`scripts/prepare-ios-watch.mjs`) and signs it only when the `IOS_WATCH_APP_STORE_PROFILE_BASE64`
+  secret holds an App Store profile for the watch bundle made with the same distribution
+  certificate; production archives leave it out.
+- **One-time Apple setup (owner):** register the App ID `com.mohanpednekar.tens.watchkitapp`, create
+  an App Store distribution profile for it with the existing Apple Distribution certificate, and save
+  it base64-encoded as the repo secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`.
+
 ### Factory orientation easter egg
 
 The native iOS bridge reads the foreground window's interface orientation on iPad. A physical

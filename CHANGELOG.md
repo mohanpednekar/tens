@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Min It on Apple Watch: play the free round and bot duels on your wrist. The watch app comes with the iPhone app and plays by the same rules, with its own attempts.
+- Min It buzzes when a round starts and gives a win, loss or tie buzz when it ends, on iPhone and Apple Watch.
 
 ### Changed
 - Error reports, when enabled, include a random ID for your install so we can tell how many players a bug affects. It isn't linked to your account or anything else about you (privacy policy section 5).

@@ -59,7 +59,7 @@
     "start": "vite --host 127.0.0.1",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "build:capacitor": "CAPACITOR=1 vite build",
+    "build:capacitor": "CAPACITOR=1 vite build && node scripts/build-watch-engine.mjs",
     "cap:sync": "cap sync",
     "cap:android": "yarn build:capacitor && cap sync android && cap open android",
     "android:aab": "yarn build:capacitor && cap sync android && cd android && ./gradlew bundleRelease",
