@@ -95,5 +95,5 @@ export const playGameHaptic = pulse => {
   if (pulse && nativeAvailable()) void native.play({ pulse }).catch(() => {})
 }
 
-// Min It's clock pulse rule lives with the rules so the Apple Watch app shares it.
-export { getMinuteClockPulse, getMinuteResultPulse } from 'game/minuteTournament'
+// Min It's haptic rules live in a dependency-free module so the Apple Watch app shares them.
+export { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse } from 'game/minuteHaptics'

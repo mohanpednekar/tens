@@ -5,7 +5,7 @@ import {
 } from 'game/minuteTournament'
 import { useTheme } from 'styled-components'
 import { PageTitle } from 'components/PageHeader'
-import { getMinuteClockPulse, getMinuteResultPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
+import { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
 import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
 import {
   BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
@@ -241,12 +241,6 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       <MinuteFactory choices={choices} factory={factory} locked={prepping || waiting || timeLeft === 0} onTap={onTap} />
     </>}
   </>
-}
-
-// 'win', 'loss' or 'tie' for this player, from the referee's results.
-const getMinuteOutcome = (results, me) => {
-  if (!results.winners.includes(me)) return 'loss'
-  return results.winners.length > 1 ? 'tie' : 'win'
 }
 
 export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive }) {

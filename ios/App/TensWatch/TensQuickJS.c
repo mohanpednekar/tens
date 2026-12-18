@@ -51,6 +51,8 @@ TensJS *tens_js_create(void) {
         return NULL;
     }
     JS_SetMemoryLimit(js->runtime, TensMemoryLimit);
+    // Below the watch main thread's stack, so runaway recursion throws instead of crashing.
+    JS_SetMaxStackSize(js->runtime, 256 * 1024);
     js->context = JS_NewContext(js->runtime);
     if (!js->context) {
         JS_FreeRuntime(js->runtime);

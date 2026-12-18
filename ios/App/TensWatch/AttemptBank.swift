@@ -30,7 +30,7 @@ struct AttemptBank {
         let parts = value.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0] == "match", parts[1].hasPrefix("v"),
               let version = Int(parts[1].dropFirst()), version >= 1, String(version) == parts[1].dropFirst(),
-              parts[2].count == 32, parts[2].allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else { return false }
+              parts[2].count == 32, parts[2].allSatisfy({ "0123456789abcdef".contains($0) }) else { return false }
         return true
     }
 

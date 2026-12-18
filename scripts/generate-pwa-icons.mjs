@@ -40,12 +40,14 @@ const targets = [
   { svg: risingTen(), size: 512, out: 'public/pwa-512x512.png' },
   { svg: risingTen({ scale: 0.9 }), size: 512, out: 'public/pwa-maskable-512x512.png' },
   { svg: risingTen(), size: 180, out: 'public/apple-touch-icon.png' },
-  // watchOS masks its single 1024 px marketing icon to a circle itself.
-  { svg: risingTen({ scale: 0.82 }), size: 1024, out: 'ios/App/TensWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png' },
+  // watchOS masks its single 1024 px marketing icon to a circle itself. App Store upload
+  // rejects a marketing icon with an alpha channel, so this one is written opaque.
+  { svg: risingTen({ scale: 0.82 }), size: 1024, out: 'ios/App/TensWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png', opaque: true },
 ]
 
-for (const { svg, size, out } of targets) {
-  const buffer = await sharp(Buffer.from(svg)).resize(size, size).png().toBuffer()
+for (const { svg, size, out, opaque } of targets) {
+  const image = sharp(Buffer.from(svg)).resize(size, size)
+  const buffer = await (opaque ? image.flatten({ background: BG }).removeAlpha() : image).png().toBuffer()
   writeFileSync(out, buffer)
   console.log(`wrote ${out} (${size}x${size})`)
 }

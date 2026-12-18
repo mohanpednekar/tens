@@ -3,7 +3,7 @@
 // the plain frames they return. It never sees engine state, so the watch plays
 // by exactly the same seeded rules, bots and scoring as the phone.
 import {
-  advanceMinute, getMinuteChoices, getMinuteClockPulse, getMinuteFactory, getMinuteResultPulse, getMinuteProblem, getMinuteTimeLeft,
+  advanceMinute, getMinuteChoices, getMinuteClockPulse, getMinuteFactory, getMinuteOutcome, getMinuteResultPulse, getMinuteProblem, getMinuteTimeLeft,
   MINUTE_COUNTDOWN_MS, MINUTE_LENGTH_MS, MINUTE_TAPS, playMinute, startMinute,
 } from '../game/minuteTournament.js'
 import { advanceMinuteMatch, getMinuteMatchFrame, getMinuteResults, minuteMatchAction, startMinuteMatch } from '../game/minuteMatch.js'
@@ -109,11 +109,12 @@ export const getWatchMinuteFrame = (session, t) => {
     remaining: own.remaining, timeLeft, prep: match.startAt - now,
   })
   const results = match.finished ? getMinuteResults(match) : null
-  // As on the phone: not among the winners is a loss, a shared first place a tie.
-  const outcome = results && (!results.winners.includes(SELF) ? 'loss' : results.winners.length > 1 ? 'tie' : 'win')
+  // The phone's rule: not among the winners is a loss, a shared first place a tie.
+  // 'none' (no winner) can't happen against the bot, which always finishes.
+  const outcome = results && getMinuteOutcome(results, SELF)
   return {
     ...frame, mode: 'bot', matchId: session.matchId,
     bot: { name: bot.name, score: bot.run.score, scoreText: metric(bot.run.score, problem.objective.measure) },
-    result: results ? { score: own.score, scoreText: frame.scoreText, outcome, pulse: getMinuteResultPulse(outcome) } : null,
+    result: results ? { score: own.score, scoreText: frame.scoreText, outcome: outcome === 'none' ? null : outcome, pulse: getMinuteResultPulse(outcome) } : null,
   }
 }

@@ -31,7 +31,8 @@ struct MinuteFrame: Decodable, Equatable {
         let score: Double
         let scoreText: String
         let outcome: Outcome?
-        let pulse: Pulse
+        /// nil when the round ended with no winner, which plays no result buzz.
+        let pulse: Pulse?
     }
 
     /// Min It's haptics, shared with the phone: getMinuteClockPulse and

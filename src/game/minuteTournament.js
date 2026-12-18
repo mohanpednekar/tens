@@ -15,18 +15,7 @@ export const MINUTE_COUNTDOWN_MS = 10_000
 export const MINUTE_LENGTH_MS = 60_000
 export const MINUTE_TAPS = 10
 
-// The running round opens with a start buzz, gives a quiet tick each second, then a
-// stronger alternating pair in the final ten seconds. Callers gate prep, visibility and
-// player settings. The phone (MinuteTournament.jsx) and the Apple Watch app both play it.
-export const getMinuteClockPulse = seconds => {
-  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 60) return null
-  if (seconds === 60) return 'start'
-  if (seconds > 10) return 'tap'
-  return seconds % 2 === 0 ? 'light' : 'medium'
-}
-
-// The buzz when a round ends. A solo round has no opponent, so it ends on the win buzz.
-export const getMinuteResultPulse = outcome => outcome === 'loss' || outcome === 'tie' ? outcome : 'win'
+export { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse } from './minuteHaptics.js'
 
 export const MINUTE_STEP_MS = 250
 const DAY_MS = 86_400_000

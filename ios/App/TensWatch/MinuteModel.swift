@@ -121,7 +121,7 @@ final class MinuteModel: ObservableObject {
         if next.phase == .done && !finished {
             finished = true
             ticker = nil
-            if let result = next.result { WKInterfaceDevice.current().play(Self.haptic(result.pulse)) }
+            if let pulse = next.result?.pulse { WKInterfaceDevice.current().play(Self.haptic(pulse)) }
             refreshAttempts()
         }
     }

@@ -19,6 +19,9 @@ on:
       - 'viteConfigFactory.js'
       - 'package.json'
       - 'yarn.lock'
+      - 'src/watch/**'
+      - 'src/game/minute*.js'
+      - 'scripts/build-watch-engine.mjs'
       - '.github/workflows/mobile-build.yml'
   pull_request:
     paths:
@@ -28,6 +31,9 @@ on:
       - 'viteConfigFactory.js'
       - 'package.json'
       - 'yarn.lock'
+      - 'src/watch/**'
+      - 'src/game/minute*.js'
+      - 'scripts/build-watch-engine.mjs'
       - '.github/workflows/mobile-build.yml'
 
 permissions:
