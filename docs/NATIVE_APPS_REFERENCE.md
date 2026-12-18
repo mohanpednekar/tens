@@ -168,15 +168,16 @@ It plays Min It's free round and bot duels. Game Center rooms aren't available o
   (`AttemptBank.swift`, a twin of `services/minuteMatch/attempts.js`: same key, limit, hourly refill
   and spend-at-start rule). Nothing syncs with the phone.
 - **Haptics:** both devices play `getMinuteClockPulse` and `getMinuteResultPulse`
-  (`src/game/minuteTournament.js`): a start buzz, a soft tick each second, an alternating stronger
+  (`src/game/minuteHaptics.js`): a start buzz, a soft tick each second, an alternating stronger
   pair in the last ten seconds, and a win, loss or tie buzz at the end. The watch maps them to the
   closest `WKHapticType`.
 - **Builds:** the committed project leaves the watch app out of the iPhone build, so simulator and
   unsigned builds are unchanged; CI builds the `TensWatch` scheme for the watchOS Simulator on its own
-  and uploads screenshots (`-TensWatchShowcaseMs`, Debug only). A TestFlight archive embeds it
+  and uploads screenshots (`-TensWatchShowcaseMs`, Debug only). An internal-only TestFlight archive embeds it
   (`scripts/prepare-ios-watch.mjs`) and signs it only when the `IOS_WATCH_APP_STORE_PROFILE_BASE64`
   secret holds an App Store profile for the watch bundle made with the same distribution
-  certificate; production archives leave it out.
+  certificate. External TestFlight and production archives leave it out, because external builds
+  can be sent for App Review by the `submit` lane.
 - **One-time Apple setup (owner):** register the App ID `com.mohanpednekar.tens.watchkitapp`, create
   an App Store distribution profile for it with the existing Apple Distribution certificate, and save
   it base64-encoded as the repo secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`.

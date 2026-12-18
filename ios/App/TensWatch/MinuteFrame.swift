@@ -36,7 +36,7 @@ struct MinuteFrame: Decodable, Equatable {
     }
 
     /// Min It's haptics, shared with the phone: getMinuteClockPulse and
-    /// getMinuteResultPulse in src/game/minuteTournament.js.
+    /// getMinuteResultPulse in src/game/minuteHaptics.js.
     enum Pulse: String, Decodable { case start, tap, light, medium, win, loss, tie }
 
     let mode: String

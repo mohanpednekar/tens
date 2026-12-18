@@ -315,8 +315,9 @@ platform :ios do
     internal_only = flag?(options[:internal_only])
     cadence = ENV.fetch('TESTFLIGHT_CADENCE_LANE', '')
     production = ENV['TENS_RELEASE_PROFILE'] == 'production'
-    # The watch app goes to TestFlight only; a production release includes it only after a deliberate change here.
-    watch &&= !production
+    # The watch app goes to internal TestFlight only. External archives are App Store eligible (the
+    # submit lane can send them for review), so they and production leave it out until a deliberate change here.
+    watch &&= internal_only && !production
     store_version = ENV.fetch('TENS_RC_APP_STORE_VERSION', '')
     if production
       unless !internal_only && cadence.empty? && semver.match?(/\A[1-9][0-9]*\.[0-9]+\.[0-9]+\z/)
