@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 
+## [1.0.0] - 2026-12-23
+
+### Added
+- The Grand Premiere brings the core TENS game to iPhone and iPad.
+- Boost eligible offline production with an optional rewarded video when available.
+
 ## [0.67.0] - 2026-12-18
 
 ### Added
