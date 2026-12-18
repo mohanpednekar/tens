@@ -1,5 +1,5 @@
 // Embeds the Apple Watch Min It app (TensWatch target) in the iPhone app, for a signed
-// TestFlight archive that has the watch App Store profile. The committed project keeps the
+// internal-only TestFlight archive that has the watch App Store profile. The committed project keeps the
 // watch app out of the iPhone build, so simulator builds and archives without that profile
 // stay exactly as before. Fastlane restores the project file after the archive.
 import { readFileSync, writeFileSync } from 'node:fs'

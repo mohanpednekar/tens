@@ -428,7 +428,7 @@ platform :ios do
           rescue RuntimeError => e
             UI.user_error!(e.message)
           end
-          # Production never ships the Apple Watch app (prepare-ios-watch.mjs runs only for TestFlight).
+          # Production never ships the Apple Watch app (prepare-ios-watch.mjs runs only for internal TestFlight).
           UI.user_error!('The production archive embeds the Apple Watch app; nothing was uploaded.') if Dir.exist?(File.join(archived_app, 'Watch'))
         end
       end

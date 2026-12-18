@@ -33,7 +33,8 @@ printf '%s' "$IOS_APP_STORE_PROFILE_BASE64" | base64 -D > "$scratch/profile.mobi
 # Optional: the Apple Watch Min It app's own App Store profile. Without it the archive
 # ships the iPhone app alone, exactly as before the watch app existed.
 watch_profile=0
-# Production never embeds the watch app, so a stale watch profile can't block it.
+# Production never embeds the watch app, so a stale watch profile can't block it. The release
+# workflow also passes the profile only to internal-only TestFlight runs.
 if [ -n "${IOS_WATCH_APP_STORE_PROFILE_BASE64:-}" ] && [ "${TENS_RELEASE_PROFILE:-}" != production ]; then
   printf '%s' "$IOS_WATCH_APP_STORE_PROFILE_BASE64" | base64 -D > "$scratch/watch.mobileprovision"
   watch_profile=1

@@ -166,7 +166,7 @@ jobs:
 
       # The Apple Watch Min It app (ios/App/TensWatch) runs the bundled rules from
       # yarn build:capacitor in an embedded QuickJS. It ships inside the iPhone app only
-      # in signed TestFlight archives (scripts/prepare-ios-watch.mjs), so build it here on its own.
+      # in signed internal-only TestFlight archives (scripts/prepare-ios-watch.mjs), so build it here on its own.
       - name: Build Apple Watch app for watchOS Simulator
         run: |
           if ! xcodebuild -showsdks | grep -q watchsimulator; then

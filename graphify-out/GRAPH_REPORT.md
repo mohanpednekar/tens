@@ -1,7 +1,7 @@
 # Graph Report - tens  (2026-12-18)
 
 ## Corpus Check
-- 590 files · ~1,238,444 words
+- 590 files · ~1,238,469 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 37 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f2c18d86`
+- Built from commit: `b68facb1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1548,7 +1548,7 @@ Cohesion: 0.67
 Nodes (3): [0.14.1] - 2026-08-23, Changed, Fixed
 
 ## Knowledge Gaps
-- **168 isolated node(s):** `prep`, `play`, `done`, `win`, `loss` (+163 more)
+- **168 isolated node(s):** `TENS_IOS_SIGNING_PROFILE_UUID`, `TENS_IOS_SIGNING_PROFILE_NAME`, `TENS_IOS_SIGNING_CERT_SHA1`, `TENS_IOS_WATCH_SIGNING_PROFILE_NAME`, `PATH` (+163 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2383 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1556,15 +1556,15 @@ Nodes (3): [0.14.1] - 2026-08-23, Changed, Fixed
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `TierRow` connect `MinuteFrame` to `MinuteFrame`, `ICloudBackupPlugin`, `Compact screen layouts (epic #1135)`?**
-  _High betweenness centrality (0.357) - this node is a cross-community bridge._
+  _High betweenness centrality (0.372) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `prep`, `play`, `done` to the rest of the system?**
+- **What connects `TENS_IOS_SIGNING_PROFILE_UUID`, `TENS_IOS_SIGNING_PROFILE_NAME`, `TENS_IOS_SIGNING_CERT_SHA1` to the rest of the system?**
   _168 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `Compute (Flops) — `ComputeFlopsPage` (#1138)` connect `Compact screen layouts (epic #1135)` to `PerksPage/index.jsx`, `MinuteFrame`?**
-  _High betweenness centrality (0.357) - this node is a cross-community bridge._
+  _High betweenness centrality (0.372) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `ByteFoundryPage/index.jsx` be split into smaller, more focused modules?**
