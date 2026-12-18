@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
 
 ### Changed
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
