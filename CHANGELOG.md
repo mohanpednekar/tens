@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Nap, Siesta, Sweet Dreams, and Hibernate mark one absence of 4, 8, 16, or 24 hours, independent of the Sleep mode cap. Existing Hibernate unlocks transfer to Nap.
 - Internal TestFlight only: Min It on Apple Watch. Play the free round and bot duels on your wrist. The watch app comes with the iPhone app and plays by the same rules, with its own attempts. <!-- internal -->
 - Min It buzzes when a round starts and gives a win, loss or tie buzz when it ends (none when nobody wins) on iPhone.
 - Autobuyer Jump Start (20 PP) buys a tier’s first generator without waiting for its autobuyer timer. Later buys use the normal interval.
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Clarified that Compression counts all powers of ten, with a googol required to claim PP.
 - After an update, opening a page in a tab that had already reloaded once for an earlier update now reloads again instead of showing an error.
 - Reset confirmations show each gain on its own line.
 - Factory challenge completion and frozen Purges use a single-action summary instead of a confirmation.

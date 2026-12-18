@@ -22,6 +22,20 @@ it('preserves an owned Autobuyer Jump Start without granting it to old saves', (
   expect(loadGameState().autobuyerJumpStartUnlocked).toBe(true)
 })
 
+it('moves a legacy Hibernate to Nap exactly once and keeps a proven 24-hour Hibernate', () => {
+  const initial = createInitialGameState()
+  saveGameState({ ...initial, achievements: { earned: { hibernate: true, helloWorld: true }, counters: { fullSleeps: 1 } } })
+  const migrated = loadGameState()
+  expect(migrated.achievements.earned).toMatchObject({ nap: true, helloWorld: true })
+  expect(migrated.achievements.earned.hibernate).toBeUndefined()
+  expect(migrated.achievements.counters.longestSleepHours).toBe(4)
+  saveGameState(migrated)
+  expect(loadGameState().achievements.earned).toEqual(migrated.achievements.earned)
+  saveGameState({ ...initial, achievements: { earned: { nap: true, hibernate: true }, counters: { longestSleepHours: 24 } } })
+  expect(loadGameState().achievements.earned).toMatchObject({ nap: true, hibernate: true })
+  expect(loadGameState().achievements.counters.longestSleepHours).toBe(24)
+})
+
 it('loads eligible older saves with the free Dividend, without paying or replacing an owned level', () => {
   const fresh = createInitialGameState()
   const state = { ...fresh, purge: { ...fresh.purge, count: 2, points: 35 },

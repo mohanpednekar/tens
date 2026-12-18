@@ -190,10 +190,11 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          # Pick the newest watchOS runtime and a device type that runtime supports (the newest
-          # device type overall can be newer than the installed runtime: "Incompatible device").
-          read -r runtime device < <(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x.get("platform")=="watchOS" and x.get("supportedDeviceTypes")]; print(r[-1]["identifier"], r[-1]["supportedDeviceTypes"][-1]["identifier"]) if r else print("")') || true
+          # Pick the smallest Watch supported by the newest installed runtime; an
+          # unsupported combination fails with 'Incompatible device'.
+          read -r runtime device < <(xcrun simctl list runtimes -j | python3 -c 'import json,re,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x.get("platform")=="watchOS" and x.get("supportedDeviceTypes")]; size=lambda d: int(re.search(r"(\d+)\s*mm\b", d.get("name",""), re.I).group(1)) if re.search(r"(\d+)\s*mm\b", d.get("name",""), re.I) else 999; print(r[-1]["identifier"], min(reversed(r[-1]["supportedDeviceTypes"]), key=size)["identifier"]) if r else print("")') || true
           [ -n "$runtime" ] && [ -n "$device" ] || { echo "::warning::No watchOS simulator runtime or device type is available."; exit 1; }
+          echo "Watch capture runtime: $runtime; device type: $device"
           udid="$(xcrun simctl create tens-watch "$device" "$runtime")"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
@@ -225,8 +226,11 @@ jobs:
           shoot 1-home
           shoot 2-countdown -TensWatchShowcaseMs 0
           shoot 3-round -TensWatchShowcaseMs 30000
+          shoot 3b-five-tiers-first -TensWatchShowcaseMs 30000 -TensWatchShowcaseFiveTiers
+          shoot 3c-five-tiers-last -TensWatchShowcaseMs 30000 -TensWatchShowcaseFiveTiers -TensWatchShowcaseLastTier
           shoot 4-final-seconds -TensWatchShowcaseMs 57000
           shoot 5-result -TensWatchShowcaseMs 75000
+          shoot 5b-result-scrolled -TensWatchShowcaseMs 75000 -TensWatchShowcaseScrolledResult
           xcrun simctl shutdown "$udid" || true
 
       - uses: actions/upload-artifact@v7
