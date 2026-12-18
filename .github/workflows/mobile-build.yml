@@ -199,8 +199,22 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" ios/DerivedData/Build/Products/Debug-watchsimulator/TensWatch.app
           mkdir -p watch-screenshots
+          # Artifact downloads go through a blob host that some review tools can't reach, so the
+          # log also carries each screenshot as Base64, folded away in its own group. It runs on
+          # exit, so the shots taken so far still print if a later one fails.
+          print_shots() {
+            for f in watch-screenshots/*.png; do
+              [ -f "$f" ] || continue
+              echo "::group::Base64 $(basename "$f")"
+              base64 -i "$f" | tr -d '\n'; echo
+              echo "::endgroup::"
+            done
+          }
+          trap print_shots EXIT
           shoot() {
-            xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}"
+            # The simulator now and then refuses a relaunch ("Scene update failed"); one retry.
+            xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}" ||
+              { sleep 3; xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}"; }
             sleep 6
             xcrun simctl io "$udid" screenshot "watch-screenshots/$1.png"
           }
@@ -214,13 +228,6 @@ jobs:
           shoot 4-final-seconds -TensWatchShowcaseMs 57000
           shoot 5-result -TensWatchShowcaseMs 75000
           xcrun simctl shutdown "$udid" || true
-          # Artifact downloads go through a blob host that some review tools can't reach, so the
-          # log also carries each screenshot as Base64, folded away in its own group.
-          for f in watch-screenshots/*.png; do
-            echo "::group::Base64 $(basename "$f")"
-            base64 -i "$f" | tr -d '\n'; echo
-            echo "::endgroup::"
-          done
 
       - uses: actions/upload-artifact@v7
         if: always()
