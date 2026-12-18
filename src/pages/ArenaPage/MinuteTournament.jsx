@@ -158,7 +158,8 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   const running = Boolean(choices && !prepping && !waiting && seconds > 0)
   const urgent = running && seconds <= 10
   const showStanding = running && Number.isFinite(opponentScore)
-  const rank = !showStanding ? null : score > opponentScore ? 'Leading' : score === opponentScore ? 'Tied for first' : 'Behind'
+  const leading = showStanding && score > opponentScore
+  const rank = !showStanding ? null : leading ? 'You’re leading' : score === opponentScore ? 'You’re tied for first' : 'You’re behind'
   const you = formatMetric(score, objective.measure)
   const opponent = showStanding ? formatMetric(opponentScore, objective.measure) : null
   // Compact strings can round two distinct scores to the same text.
@@ -207,11 +208,12 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
         <div className="goal-heading"><h2>Goal: {objective.label}</h2>{showStanding && seedBadge}</div>
         <div className="score-line" data-competing={showStanding || undefined}>
           <span className="score-value own-score"><span className="stat-label">{showStanding ? 'You' : 'Score'}</span>
-            <strong title={showStanding ? formatExact(score, objective) : undefined}>{approximate}{you}</strong></span>
+            <strong title={showStanding ? formatExact(score, objective) : undefined}>{approximate}{you}</strong>
+            {showStanding && <span className="standing" role="status" data-leading={leading || undefined}>{rank}</span>}
+          </span>
           {showStanding ? <div className="opponent-reference">
             <span className="score-value opponent-score"><span className="stat-label">Best opponent</span>
               <strong title={formatExact(opponentScore, objective)}>{approximate}{opponent}</strong></span>
-            <span className="standing" role="status" data-leading={rank === 'Leading' || undefined}>{rank}</span>
           </div> : seedBadge}
         </div>
       </div>

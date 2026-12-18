@@ -197,6 +197,7 @@ export const Stats = styled.section`
     align-items: center;
     column-gap: .7rem;
   }
+  .score-line[data-competing] .own-score { row-gap: .14rem; }
   .score-line[data-competing] .own-score strong { font-size: clamp(1.58rem, 6.8vw, 2.3rem); }
   .opponent-reference {
     display: grid;

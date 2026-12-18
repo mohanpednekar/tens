@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Min It places the lead indicator with your score, not your opponent’s.
 
 ### Security
 
