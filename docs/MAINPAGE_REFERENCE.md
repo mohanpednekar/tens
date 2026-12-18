@@ -695,41 +695,17 @@ attention. Header shows the spendable PP (`aria-label="purge points display"`) o
 (icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
 `aria-label`/`title`). Entering Firmware opens Automation when it is visible. Reselecting the active
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
-Rows are grouped **by feature, not by purchase kind** — an automation's unlock, pause toggle and speed
-chain are one row (they used to be split across Unlocks / Upgrades / Toggles tabs; see
-`docs/DESIGN_HISTORY.md`):
-- 🤖 **Automation** (`open automation`, `aria-label="automation perks page"`) — every automation as one
-  compact `AutomationRow` **cell** in a `CellGrid`, laid out for the capped end state: a maxed
-  automation is a single line, label + Switch, nothing else (its interval moves to the cell's `title`).
-  Before the cap the head also carries a terse inline interval (`InlineMeta`, `formatIntervalShort`:
-  `64s`, `2.9s`, `212ms`; a tier autobuyer at the 10 ms floor shows only its bulk `×N`, up to 1024) —
-  never its own line — and the ⏫ speed upgrade or 🏁/🔒 challenge chip sits at the end of the head line
-  (`inlineAction`; tier cells shrink it via `InlineAction $narrow`), dropping below only when it doesn't
-  fit (visible text is the cost only — the doubling to `M/buy` is in its `aria-label`/`title`; every tier
-  autobuyer chain starts at 10 PP, every tier tickspeed autobuyer chain at 100 PP). Locked: a 🔒
-  `MilestoneBadge` in the head (`"<subject> unlocks at <unit> N"` + hidden progressbar) — every automation (global, tier, tier tickspeed) unlocks by Purge count; there is no PP unlock button. The Switch (`aria-pressed`, `aria-label`
-  e.g. `"Auto Scale Up automation"`, `"<tier>'s autobuyer"`) sits at the head's right; the status is
-  `"<name> active|paused"` (`role="img"`). Tier autobuyers: one `TierPair` card per tier (`aria-label="<tier> automation"`, the tier's Factory
-  accent stripe, grid `1.8rem | 1fr | 1fr`) under a `TierTableHead` (`Tier · ⚙ Tickspeed · 🤖 Buy`, aria-hidden) =
-  tier symbol, then the tickspeed autobuyer half (left — where the Factory row's tickspeed button sits) and the
-  autobuyer half (right — where Buy sits); each half is an icon-less `bare` `$narrow` `inlineAction`
-  `AutomationRow` (the header names the column; the status stays as a hidden `role="img"`), so a tier is one line
-  at 430px. Once **every** tier's two autobuyers are owned, fully upgraded and challenge-free
-  (`tierAutomationFullyUpgraded`), the table becomes a 5-up `TileGrid` (`tier autobuyer tiles`): one `Tile` per
-  tier (`"<tier> automation"`) = accent-coloured symbol + two `TileToggle`s ⚙ / 🤖 (same `aria-label`s and
-  `aria-pressed` as the Switches, dot = on/paused). *Compute Autobuyers* is always that tile grid
-  (`compute autobuyer tiles`): owned tiles show a `TileToggle` (`on`/`paused`, aria-label
-  `"<Name> (<Output>) autobuyer"`), locked tiles a `MilestoneBadge` rendered `🔒 R<n>` (Reboot). Global cells are
-  `minmax(18.5rem, 1fr)` (one per row on a phone, two-up wider) and pass `inlineAction`: each head is name (grows) · interval ·
-  action (challenge/upgrade button, glyph hidden, colour-coded; an empty fixed-width slot when maxed) · the pause Switch, which is
-  permanent and always flush right (tier cells use the same order) — one line whenever it fits; the
-  head wraps (`CellHead $wrap`) so a very long cost drops the button to its own line rather than
-  ellipsizing the name. Categories: *Global Automation* (cells
-  `"<name> row"`, owned + next only, Auto Accelerate → Auto Scale Up → Auto Restage → Auto Overclock → Auto Purge; Restage
-  and Scale Up both need Accelerate, Overclock needs both, Purge needs Overclock — engine-enforced),
-  *Tier Autobuyers* (progressive reveal: owned tiers plus the next to unlock, no hidden-count line; Global Automation likewise lists owned rows + the next one; halves
-  `"<tier> tickspeed autobuyer"` / `"<tier> autobuyer"`), *Power Automation* (once any tier's Auto-charge is bought on Power: an `auto-charge row` pause Switch — `computeAutoChargeEnabled` — plus an `auto boost row` Switch and the full-width spent-Sprint-reward preset picker), *Compute Autobuyers* (Era milestones, once the Flops page is unlocked; no speed chain).
-  Each milestone appears only here — `MilestonesPage` doesn't repeat them.
+Rows are grouped by feature, with operation and acquisition on separate screens:
+- 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
+  on/off switches, Auto Purge conditions and Power automation preferences. A single Automation upgrades
+  shortcut leads to the acquisition screen. Fully upgraded Factory tier controls use compact tiles.
+- ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
+  milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
+  purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
+  Compute autobuyers list locked Reboot milestone tiles here; purchase of Power Auto-charge stays on Power.
+  The existing progression gates and owned-plus-next tier reveal are unchanged. In both screens, labels
+  stay left and the control group centers and wraps within its own column; the two tier columns remain
+  aligned under Tickspeed and Buy.
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
@@ -745,7 +721,7 @@ once (halves icon-less under the column header); Flops tiles show the tier symbo
 the redundant `Auto` (`Speed Up`, `Restage`, …, `Boost`) since the category heading already says it. Factory's Accelerate / Restage / Scale Up / Overclock cards share
 `featureCard(accent)` (neutral border + 3px left accent edge, 1rem heading; a grid row whose padding, gap and button track mirror `TierLine` at every breakpoint via `--feature-button-width` — 9rem / 7.9rem / 7.3rem / 6.9rem — so edges line up with the tier rows; opening the disclosure drops the button under the text); Factory carries no
 "Auto" labels — automation status and toggles live only on Firmware.
-Tab dots: Automation `automation perk available` (`hasAffordableAutomationPerk`: an automation unlock
+Tab dots: Upgrades `automation upgrade available` (`hasAffordableAutomationPerk`: an automation unlock
 or Auto Purge speed level), Prestige `prestige perk available` (`hasAffordablePrestigePerk`:
 Compression). Every PP button keeps the shared live
 progress fill + hidden `role="progressbar"` (`PpPurchaseButton`); see "Accessibility" below.
@@ -1005,7 +981,7 @@ Uses the default `IntersectionObserver` threshold (`0`), so a row only collapses
 overlap with the viewport — "scrolled beyond screen," not merely partially cut off — and is guarded
 for environments without `IntersectionObserver` (e.g. jsdom in tests), where a disclosure simply
 stays open once expanded. The native `<details>`-based `Disclosure` instances elsewhere on this page
-(`GlobalTickspeedCard`/`OverclockCard`/Firmware → Automation's tier milestone badges — see
+(`GlobalTickspeedCard`/`OverclockCard`/Firmware → Upgrades' tier milestone badges — see
 "No description prose on this page" above) do **not** auto-collapse on scroll — there's no
 auto-collapse hook wired to them; each stays open until the player clicks its
 heading again, which is enough for a short one-line body that isn't competing with the rest of the
