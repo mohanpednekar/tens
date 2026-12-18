@@ -438,7 +438,7 @@ live inside the selected tier):
    it is the highest tier whose charge is automated, else the active boost's own tier, else Cells. The 3 preset buttons share the row equally
    (`flex: 1 1 0`).
    Before `intro.computeMergePageUnlocked` (no tier rows yet) they render in the top card for Cells:
-   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, a 10-hour Eco boost from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`, the preset for Sprint rewards spent at once) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
+   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, the Default Boost preset from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`, the preset for Sprint rewards spent at once) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
    (a `<section aria-label="boost">`, no visible heading); the tier list below it has none either.
    a. The pre-chain card shows which Factory tiers Cells boost; in the chain, each tier header
       shows coverage instead. Above the three choices, the shared price line is
@@ -733,7 +733,7 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  *Sprints* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Sprints) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain

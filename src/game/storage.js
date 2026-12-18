@@ -632,6 +632,7 @@ const mergeState = rawSaved => {
     foundrySpeedBenchmark: _removedFoundryTrialBenchmark,
     foundrySpeedFills: _removedFoundryFills,
     foundrySpeedFillTimes: _removedFoundryTimes,
+    computeAutoBoostType: legacyBoostType,
     ...savedIntroClean
   } = saved.intro ?? {}
 
@@ -751,7 +752,6 @@ const mergeState = rawSaved => {
       checkpoints: saved.daily?.checkpoints ?? 0,
       streakPaid: saved.daily?.streakPaid ?? 0,
       monthlySpeedWins: saved.daily?.monthlySpeedWins ?? 0,
-      rewardChoice: saved.daily?.rewardChoice ?? 'ask',
       autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
     hackathon: normalizeHackathonState(saved.hackathon),
@@ -773,6 +773,11 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      // Old saves prefilled Balanced even without a selection, so only the
+      // distinguishable legacy choices (Turbo and Eco) transfer.
+      computeDefaultBoostType: Object.hasOwn(savedIntroClean, 'computeDefaultBoostType')
+        ? (['burst', 'standard', 'sustain'].includes(savedIntroClean.computeDefaultBoostType) ? savedIntroClean.computeDefaultBoostType : null)
+        : (['burst', 'sustain'].includes(legacyBoostType) ? legacyBoostType : null),
       // Old saves only carried bits, even above 1 KiB. Do not use that balance
       // to fund a Byte; only a carry from the currently active mode survives.
       bitsRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY

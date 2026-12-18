@@ -23,7 +23,7 @@ import {
   getAutobuyerIntervalSecondsAtLevel,
   getAutobuyerIntervalUpgradeCost,
   isAnyComputeMergeInFlight,
-  setComputeAutoBoostType,
+  setDefaultComputeBoostType,
   setComputeAutoBoostEnabled,
   applyLoginAutoBoost,
   canBuyComputeFlopsTier,
@@ -2444,7 +2444,7 @@ describe('resetByteFoundry', () => {
         autoMergeCoresIntoNode: true,
         autoMergeClustersIntoNetwork: true,
         computeAutoBoostEnabled: false,
-        computeAutoBoostType: 'eco',
+        computeDefaultBoostType: 'eco',
         computeChargeSeconds: { 2: 3 },
         computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
       },
@@ -2460,7 +2460,7 @@ describe('resetByteFoundry', () => {
       computeCores: 0, computeCoresEverEarned: 20, computeMergePageUnlocked: true,
       computeNodes: 4, computeClusters: 0, computeCoresMergeRemainingSeconds: 0,
       autoMergeCoresIntoNode: true, autoMergeClustersIntoNetwork: true,
-      computeAutoBoostEnabled: false, computeAutoBoostType: 'eco', computeChargeSeconds: {},
+      computeAutoBoostEnabled: false, computeDefaultBoostType: 'eco', computeChargeSeconds: {},
       computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
     })
     expect(isComputeCoreConversionUnlocked(after)).toBe(true)
@@ -5136,6 +5136,12 @@ describe('login Auto Boost', () => {
     expect(after.intro.computeCores).toBe(5)
   })
 
+  it('uses the same selected default at login without overriding an explicit manual preset', () => {
+    const selected = setDefaultComputeBoostType('burst')(automated())
+    expect(applyLoginAutoBoost(selected).intro.computeBoosts.burst.queue).toEqual([2])
+    expect(activateComputeBoost('standard', 1)(selected).intro.computeBoosts.standard.queue).toEqual([1])
+  })
+
   it('falls back to the next automated tier down when the highest has no token', () => {
     const after = applyLoginAutoBoost(automated({ computeNodes: 0 }))
     expect(after.intro.computeBoosts.sustain.queue).toEqual([1])
@@ -5170,17 +5176,17 @@ describe('login Auto Boost', () => {
     expect(after.intro.computeCores).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO)
   })
 
-  it('survives Prestige; preference defaults to standard', () => {
-    const state = withMoney(withIntro(createInitialGameState(), { computeAutoBoostType: 'burst' }), PURGE_THRESHOLD)
-    expect(purgeGame(state).intro.computeAutoBoostType).toBe('burst')
+  it('keeps the explicit preference through Prestige', () => {
+    const state = withMoney(withIntro(createInitialGameState(), { computeDefaultBoostType: 'burst' }), PURGE_THRESHOLD)
+    expect(purgeGame(state).intro.computeDefaultBoostType).toBe('burst')
   })
 
-  it('setComputeAutoBoostType updates the preference; unknown keys are a no-op', () => {
+  it('setDefaultComputeBoostType updates the preference; unknown keys are a no-op', () => {
     const state = createInitialGameState()
-    expect(state.intro.computeAutoBoostType).toBe('standard')
-    const after = setComputeAutoBoostType('burst')(state)
-    expect(after.intro.computeAutoBoostType).toBe('burst')
-    expect(setComputeAutoBoostType('nope')(after)).toBe(after)
+    expect(state.intro.computeDefaultBoostType).toBeNull()
+    const after = setDefaultComputeBoostType('burst')(state)
+    expect(after.intro.computeDefaultBoostType).toBe('burst')
+    expect(setDefaultComputeBoostType('nope')(after)).toBe(after)
   })
 })
 

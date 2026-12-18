@@ -999,8 +999,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Auto Boost</strong> runs each time you log in, once any tier's charge is automated:
-              if no Boost is running, it spends one token of your highest automated tier on a 10-hour Eco
-              Boost. You can still start any Boost yourself. Pause it on Firmware → Automation.
+              if no Boost is running, it spends one token of your highest automated tier using your Default Boost.
+              Choose the default on Firmware → Automation. It starts on Eco, and manual Boosts still use the preset you tap.
             </li>
             <li>Fusions are used only to fund Boosts.</li>
           </ul>
@@ -1123,7 +1123,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
             {seeSprints && (
-              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main game. Win them for rewards. Keep a Daily streak for a speed bonus.</li>
+              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main game. Win them for rewards. Booster rewards go into Power storage first. If their tier is full, they use your Default Boost; if that queue is full too, the reward waits. Keep a Daily streak for a speed bonus.</li>
             )}
           </ul>
         </ManualSection>
