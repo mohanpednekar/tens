@@ -104,7 +104,21 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
   CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
-  builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  builds allow no WebSockets). Each report carries one user field, an anonymous per-install player ID
+  (`errorReporting/index.js` `getOrCreatePlayerId`: 128 random bits in `localStorage` key `tens_error_reporting_player_id`,
+  created only in builds that report errors, never part of a save; clearing site data, or reinstalling
+  without restoring a device backup, makes a new one), so Sentry counts the players an error hits. Builds with a DSN **and** the
+  `SENTRY_AUTH_TOKEN` secret (deploy.yml, store-release.yml's Android and iOS TestFlight builds) also run
+  `@sentry/bundler-plugins` (`sentrySourceMapOptions` in `viteConfigFactory.js`, org `mohan-pednekar`,
+  project `tens`, overridable with `SENTRY_ORG`/`SENTRY_PROJECT`): hidden source maps with debug IDs,
+  uploaded to release `tens@<version>` and left out of `dist/` (`delete: true`; Workbox
+  `sourcemap: false` keeps service worker maps out too). Without the token the plugin is not added; a
+  failed upload only warns, and `SENTRY_CLI_NO_TELEMETRY` keeps the uploading CLI from sending telemetry.
+  The token is a Sentry organization auth token (`org:ci` scope) stored as a **repository** secret
+  (`docs/STORE_RELEASE.md` secrets table), since `deploy.yml` can't read `store-release` environment
+  secrets; the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
+  points at a separate Sentry project, set repo variable `SENTRY_PROJECT_IOS_TESTFLIGHT` to its slug so
+  the iOS maps upload there (debug IDs are looked up per project). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
   `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this

@@ -19,12 +19,12 @@
   <body>
     <main>
       <h1>Tens — Privacy Policy</h1>
-      <p class="muted">Effective 6 December 2026. Applies to the Tens web game (tens.mohanpednekar.com) and the Tens apps for Android and iOS.</p>
+      <p class="muted">Effective 18 December 2026. Applies to the Tens web game (tens.mohanpednekar.com) and the Tens apps for Android and iOS.</p>
 
       <p>Tens is an incremental game made by an independent developer ("we"). The game works without an account, and apart from error reports when they are enabled (section 5), it sends nothing to us. This policy explains those reports and the few optional features that involve other services.</p>
 
       <h2>1. Data stored on your device</h2>
-      <p>Your game progress, save slots and settings (theme, Buy max mode) are stored locally in your browser or app storage. They never leave your device unless you use a cloud backup (error reports, section 5, can include the on-screen labels of what you tapped). You can erase them at any time in <strong>Settings → Danger zone</strong>, or by clearing site data / uninstalling the app.</p>
+      <p>Your game progress, save slots and settings (theme, Buy max mode) are stored locally in your browser or app storage. They never leave your device unless you use a cloud backup (error reports, section 5, can include the on-screen labels of what you tapped). You can erase them at any time in <strong>Settings → Danger zone</strong>, or by clearing site data / uninstalling the app. When error reporting is enabled, your browser or app storage also keeps the random ID that error reports carry (section 5); Danger zone leaves it in place, and clearing site data or uninstalling the app removes it.</p>
 
       <h2>2. Optional cloud backups</h2>
       <p>If you create a cloud save account, we use Google Firebase Authentication and Cloud Firestore (provided by Google LLC) to:</p>
@@ -43,7 +43,7 @@
       <p>Optional purchases (such as "Remove ads" or a tip) are processed by Google Play or the Apple App Store; we never see your payment details. We use RevenueCat, Inc. to validate purchases and restore them on your devices. RevenueCat receives purchase records (product, time, price, store transaction ID) together with a random app user ID. See the <a href="https://www.revenuecat.com/privacy">RevenueCat privacy policy</a>. No game content requires payment.</p>
 
       <h2>5. Crash and error reports (when enabled)</h2>
-      <p>When error reporting is enabled, the web game and the apps send a report to Sentry (Functional Software, Inc.) if something goes wrong, so we can find and fix the bug. A report contains the error message and stack trace, the game version, your browser or app version and operating system (which on Android usually includes the device model), your language and time zone, the address of the page and of the page you came from (both without their query strings), and a short trail of what happened just before the error: recent in-game taps (including the on-screen labels of what you tapped), page changes, network requests and app log messages. Reports are stored on Sentry's servers in the United States. Reporting starts when the game opens and has no in-game switch.</p>
+      <p>When error reporting is enabled, the web game and the apps send a report to Sentry (Functional Software, Inc.) if something goes wrong, so we can find and fix the bug. A report contains the error message and stack trace, the game version, your browser or app version and operating system (which on Android usually includes the device model), your language and time zone, the address of the page and of the page you came from (both without their query strings), and a short trail of what happened just before the error: recent in-game taps (including the on-screen labels of what you tapped), page changes, network requests and app log messages. Each report also carries a random ID that the game creates once and keeps in your browser or app storage, so we can tell how many players a bug affects; it is not linked to your account or anything else about you, and clearing site data, or reinstalling the app without restoring a device backup, replaces it. Reports are stored on Sentry's servers in the United States. Reporting starts when the game opens and has no in-game switch.</p>
       <p>Reports contain no account details, email address, cookies or game save. Sentry receives your IP address when a report is sent, but we have configured it not to store it. We do not record your screen or sessions, measure performance, or use reports to identify you. See the <a href="https://sentry.io/privacy/">Sentry privacy policy</a>.</p>
 
       <h2>6. Time check (Hackathon)</h2>
@@ -64,7 +64,7 @@
         <tr><td>Advertising ID, IP, ad interactions</td><td>Apps with ads enabled (an ad is preloaded at launch so the optional video starts instantly)</td><td>Google AdMob</td><td>Serving and measuring ads, fraud prevention</td></tr>
         <tr><td>Purchase history, app user ID</td><td>Purchases (apps, if enabled)</td><td>Google Play / App Store, RevenueCat</td><td>Delivering and restoring purchases</td></tr>
         <tr><td>IP address (as for any web request)</td><td>Before each Hackathon run</td><td>Cloudflare Pages or GitHub Pages, depending on the build</td><td>Reading the current time</td></tr>
-        <tr><td>Error message, stack trace, game version, browser or OS and device model, language and time zone, page and referring page address, recent in-game actions and log messages</td><td>When an error occurs (if error reporting is enabled)</td><td>Sentry (United States)</td><td>Finding and fixing bugs</td></tr>
+        <tr><td>Error message, stack trace, game version, browser or OS and device model, language and time zone, page and referring page address, recent in-game actions and log messages, a random per-install ID</td><td>When an error occurs (if error reporting is enabled)</td><td>Sentry (United States)</td><td>Finding and fixing bugs</td></tr>
       </table>
 
       <h2 id="delete-account">9. Deleting your account and data</h2>
