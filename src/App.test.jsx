@@ -4084,6 +4084,15 @@ describe('loadWithReload', () => {
     await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
     expect(reload).toHaveBeenCalledTimes(1)
   })
+
+  test('a guard time in the future (clock moved back) does not block the reload', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '90000000')
+    loadWithReload(fail, reload, () => 90_000_000 - 86_400_000)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(RELOAD_FLAG)).toBe(String(90_000_000 - 86_400_000))
+  })
 })
 
 test('Factory Tuning purchases spend PP and show the new multipliers in Prestige Firmware', async () => {

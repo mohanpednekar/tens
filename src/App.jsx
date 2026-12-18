@@ -101,9 +101,12 @@ export const loadWithReload = (loader, reload = () => window.location.reload(), 
     },
     error => {
       try {
+        const at = now()
         const last = Number(sessionStorage.getItem(RELOAD_FLAG))
-        if (!(last > 0 && now() - last < RELOAD_WINDOW_MS)) {
-          sessionStorage.setItem(RELOAD_FLAG, String(now()))
+        const age = at - last
+        // A guard time in the future (the clock moved back) counts as stale, not as recent.
+        if (!(last > 0 && age >= 0 && age < RELOAD_WINDOW_MS)) {
+          sessionStorage.setItem(RELOAD_FLAG, String(at))
           reload()
           return new Promise(() => {})
         }
