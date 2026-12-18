@@ -16,6 +16,8 @@ require_relative 'internal_testflight_version'
 
 ROOT = File.expand_path('..', __dir__)
 BUNDLE_ID = 'com.mohanpednekar.tens'
+# The Apple Watch Min It app, embedded in the iPhone app when its App Store profile is installed.
+WATCH_BUNDLE_ID = "#{BUNDLE_ID}.watchkitapp"
 ANDROID_METADATA = File.join(ROOT, 'fastlane/metadata/android')
 IOS_METADATA = File.join(ROOT, 'fastlane/metadata/ios')
 IOS_SCREENSHOTS = File.join(ROOT, 'fastlane/screenshots')
@@ -301,6 +303,9 @@ platform :ios do
     profile_uuid = ENV.fetch('TENS_IOS_SIGNING_PROFILE_UUID', '')
     profile_name = ENV.fetch('TENS_IOS_SIGNING_PROFILE_NAME', '')
     identity = ENV.fetch('TENS_IOS_SIGNING_CERT_SHA1', '')
+    # Set by with-ios-store-signing.sh only when IOS_WATCH_APP_STORE_PROFILE_BASE64 holds a valid profile.
+    watch_profile_name = ENV.fetch('TENS_IOS_WATCH_SIGNING_PROFILE_NAME', '')
+    watch = !watch_profile_name.empty?
     unless team.match?(/\A[A-Z0-9]{10}\z/) && profile_uuid.match?(/\A[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\z/) &&
            !profile_name.empty? && identity.match?(/\A[0-9A-F]{40}\z/)
       UI.user_error!('Run the beta lane via scripts/with-ios-store-signing.sh with a valid distribution identity.')
@@ -310,6 +315,9 @@ platform :ios do
     internal_only = flag?(options[:internal_only])
     cadence = ENV.fetch('TESTFLIGHT_CADENCE_LANE', '')
     production = ENV['TENS_RELEASE_PROFILE'] == 'production'
+    # The watch app goes to internal TestFlight only. External archives are App Store eligible (the
+    # submit lane can send them for review), so they and production leave it out until a deliberate change here.
+    watch &&= internal_only && !production
     store_version = ENV.fetch('TENS_RC_APP_STORE_VERSION', '')
     if production
       unless !internal_only && cadence.empty? && semver.match?(/\A[1-9][0-9]*\.[0-9]+\.[0-9]+\z/)
@@ -354,7 +362,8 @@ platform :ios do
       archive = File.join(dir, 'Tens.xcarchive')
       export = {
         method: 'app-store-connect', signingStyle: 'manual', teamID: team, manageAppVersionAndBuildNumber: false,
-        signingCertificate: identity, provisioningProfiles: { BUNDLE_ID => profile_name }
+        signingCertificate: identity,
+        provisioningProfiles: watch ? { BUNDLE_ID => profile_name, WATCH_BUNDLE_ID => watch_profile_name } : { BUNDLE_ID => profile_name }
       }
       key_path = File.join(dir, 'AuthKey.p8')
       File.write(key_path, ENV.fetch('ASC_KEY_P8'), perm: 0o600)
@@ -375,6 +384,15 @@ platform :ios do
           path: project, targets: ['App'], build_configurations: ['Release'], use_automatic_signing: false,
           team_id: team, code_sign_identity: 'Apple Distribution', profile_name: profile_name
         )
+        if watch
+          sh('node', File.join(ROOT, 'scripts/prepare-ios-watch.mjs'), project_file)
+          update_code_signing_settings(
+            path: project, targets: ['TensWatch'], build_configurations: ['Release'], use_automatic_signing: false,
+            team_id: team, code_sign_identity: 'Apple Distribution', profile_name: watch_profile_name
+          )
+        else
+          UI.important('This archive ships the iPhone app without the Apple Watch app.')
+        end
         build_app(
           project: project,
           scheme: 'App',
@@ -410,6 +428,8 @@ platform :ios do
           rescue RuntimeError => e
             UI.user_error!(e.message)
           end
+          # Production never ships the Apple Watch app (prepare-ios-watch.mjs runs only for internal TestFlight).
+          UI.user_error!('The production archive embeds the Apple Watch app; nothing was uploaded.') if Dir.exist?(File.join(archived_app, 'Watch'))
         end
       end
 
