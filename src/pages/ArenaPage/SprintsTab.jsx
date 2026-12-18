@@ -121,12 +121,13 @@ const AutoPause = styled.div`
 `
 
 const RewardRow = styled(DailyHeader).attrs({ as: 'div' })`
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.6rem;
-  justify-content: center;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
   margin: 0.6rem 0 0;
+  font-size: clamp(0.8rem, 3.5vw, 0.9rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 `
 
 const formatBonusPercent = fraction => `${Math.round(fraction * 100)}%`
@@ -1089,7 +1090,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
                             <strong>{paused ? 'Paused · ' : ''}{percent}% · {getRemaining(run)} left</strong>
                           </>
                         ) : result ? <TrialResult result={result} /> : (
-                          <><strong>Not started</strong><br /><span aria-label={`sprint ${format.id} reward`}>{reward}</span></>
+                          <><strong>Not started</strong><br /><span aria-label={`sprint ${format.id} reward`} style={{ overflowWrap: 'anywhere' }}>{reward}</span></>
                         )}
                       </Status>
                     )}
@@ -1141,14 +1142,9 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
             })}
           </CardList>
           {pendingRewards.length > 0 && (
-            <RewardRow aria-label="sprint rewards to claim">
-              {pendingRewards.map(reward => (
-                <React.Fragment key={reward.key}>
-                  <span>🎁 1 {COMPUTE_TIER_SINGULAR_LABELS[reward.tier - 1]}</span>
-                  <SecondaryButton aria-label={`store reward ${reward.key}`} disabled={reward.full} onClick={() => actions.dailyClaimReward(reward.key, 'save')} type="button" variant="neutral">Store</SecondaryButton>
-                  <SecondaryButton aria-label={`spend reward ${reward.key}`} onClick={() => actions.dailyClaimReward(reward.key, 'spend')} type="button" variant="prestige">Spend</SecondaryButton>
-                </React.Fragment>
-              ))}
+            <RewardRow aria-label="pending Sprint rewards">
+              <strong>Rewards pending</strong>
+              <span>Stored or used automatically when there’s room.</span>
             </RewardRow>
           )}
           {afterSprints}

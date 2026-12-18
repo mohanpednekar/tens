@@ -29,7 +29,6 @@ import {
   buyTierQuantity,
   restageManually,
   isDailyChallengesAvailable,
-  isComputeCoreConversionUnlocked,
   createInitialGameState,
   formatAmount,
   getHighestAutomatedComputeTier,
@@ -912,14 +911,7 @@ export const getCheckpoints = state => {
   return Math.max(0, monthly + (state.daily?.streakPaid ?? 0) - spent)
 }
 
-export const REWARD_CHOICES = ['ask', 'save', 'spend']
-export const getRewardChoice = state => (REWARD_CHOICES.includes(state.daily?.rewardChoice) ? state.daily.rewardChoice : 'ask')
-// Firmware preference for a booster reward whose tier has room: ask each time, always save it, or always spend it.
-export const setRewardChoice = choice => state =>
-  !REWARD_CHOICES.includes(choice) || !state.daily || getRewardChoice(state) === choice ? state : { ...state, daily: { ...state.daily, rewardChoice: choice } }
-
-// Won booster rewards not yet paid: `{ key, periodId, formatId, tier, full }`. A reward is only left waiting while it asks
-// (Firmware preference 'ask' with room), or while a boost can't start for it.
+// Won booster rewards still waiting for room in storage or the selected Boost lane.
 export const getPendingRewards = state => {
   const pending = []
   for (const [periodId, byFormat] of Object.entries(state.daily?.results ?? {})) {
@@ -933,17 +925,10 @@ export const getPendingRewards = state => {
   return pending
 }
 
-const payBoosterReward = (state, tier, mode) => {
-  return mode === 'spend' ? spendComputeEntity(tier)(state) : grantComputeEntity(tier)(state)
-}
-
-// Pays every unpaid win and refreshes the streak/checkpoint snapshots the main game's speed bonus reads. Returns the same
-// reference when nothing changed. A booster reward whose tier is full is spent on the spot; with room it follows the
-// Firmware choice (ask = it stays pending until `claimDailyReward`). A reward that can't be paid yet pays on a later tick.
-// Each non-overlapping block of ten clean Daily wins pays one Checkpoint immediately.
+// Store each booster when possible; if its tier is full, spend it with the
+// global preset. A full Boost lane retains the receipt for the next tick.
 const reconcileDaily = nowMs => state => {
   if (!state.daily) return state
-  const choice = getRewardChoice(state)
   let next = state
   let rewarded = state.daily.rewarded ?? {}
   const initialTiers = state.daily.rewardTiers ?? {}
@@ -962,9 +947,7 @@ const reconcileDaily = nowMs => state => {
         const tier = rewardTiers[key] ?? getRewardTier(next, format.id)
         if (rewardTiers[key] === undefined) rewardTiers = { ...rewardTiers, [key]: tier }
         const full = getComputeEntityFieldRoom(next, tier) < 1
-        const mode = full ? 'spend' : choice === 'ask' ? null : choice
-        if (!mode) continue
-        const paid = payBoosterReward(next, tier, mode)
+        const paid = (full ? spendComputeEntity(tier) : grantComputeEntity(tier))(next)
         if (paid === next) continue
         next = paid
       }
@@ -991,15 +974,6 @@ const reconcileDaily = nowMs => state => {
   return { ...paid, daily: { ...paid.daily, streak, checkpoints, streakPaid, checkpointReceipts, monthlySpeedWins } }
 }
 
-// Settles one pending booster reward by the player's choice: 'save' stores the unit (needs room), 'spend' uses it now.
-export const claimDailyReward = (key, mode, nowMs) => state => {
-  const entry = getPendingRewards(state).find(item => item.key === key)
-  if (!entry || !['save', 'spend'].includes(mode)) return state
-  const paid = payBoosterReward(state, entry.tier, mode)
-  if (paid === state) return state
-  return reconcileDaily(nowMs)({ ...paid, daily: { ...paid.daily, rewarded: { ...(paid.daily.rewarded ?? {}), [key]: true } } })
-}
-
 // Repairs the whole open gap (`getDailyStreak` `repair`) at its full price, or does nothing: never part of a gap. The
 // dates then count as neutral for the streak.
 export const repairDailyStreak = nowMs => state => {
@@ -1010,17 +984,13 @@ export const repairDailyStreak = nowMs => state => {
   return reconcileDaily(nowMs)({ ...state, daily: { ...state.daily, repairs } })
 }
 
-// One cue per genuinely new Sprint or unattended reward choice. Failed or
+// One cue per genuinely new Sprint. Failed or
 // completed attempts can be replayed, but an optional replay is not a new task.
 export const getDailyAttentionCount = (state, nowMs) => {
   if (!isDailyChallengesAvailable(state)) return 0
-  const starts = DAILY_FORMATS.filter(({ id }) =>
+  return DAILY_FORMATS.filter(({ id }) =>
     !state.daily?.runs?.[id] && !state.daily?.results?.[getPeriodId(id, nowMs)]?.[id],
   ).length
-  if (!isComputeCoreConversionUnlocked(state) || getRewardChoice(state) !== 'ask') return starts
-  // A full tier auto-spends; automatic rewards waiting for a lane or a tick
-  // do not ask the player to make a choice. With room, Save always works.
-  return starts + getPendingRewards(state).filter(reward => !reward.full).length
 }
 
 export const getDailyAttention = (state, nowMs) => getDailyAttentionCount(state, nowMs) > 0 ? 'normal' : false

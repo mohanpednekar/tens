@@ -135,13 +135,13 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.59.0',
+    id: 'boosts', introducedIn: '0.11.0', updatedIn: 'next',
     whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },
     ] },
-    steps: [step('Boosts', 'Choose Turbo for a short, strong Boost, Eco for a longer one, or Balanced in between. Higher Power tiers can boost more of the Factory and Foundry.', '🌟')],
+    steps: [step('Boosts', 'Choose Turbo for a short, strong Boost, Eco for a longer one, or Balanced in between. Higher Power tiers can boost more of the Factory and Foundry. For automatic spending, set Default Boost in Firmware → Automation. It starts on Eco.', '🌟')],
   },
   {
     id: 'dataLakes', introducedIn: '0.15.1', updatedIn: '0.36.0',

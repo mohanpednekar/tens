@@ -13,6 +13,17 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('migrates the old Boost setting without keeping the old default as an explicit Balanced choice', () => {
+  const initial = createInitialGameState()
+  const { computeDefaultBoostType: _notInLegacySave, ...intro } = initial.intro
+  saveGameState({ ...initial, intro: { ...intro, computeAutoBoostType: 'standard' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBeNull()
+  saveGameState({ ...initial, intro: { ...intro, computeAutoBoostType: 'burst' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBe('burst')
+  saveGameState({ ...initial, intro: { ...intro, computeDefaultBoostType: 'standard' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBe('standard')
+})
+
 it('loads eligible older saves with the free Dividend, without paying or replacing an owned level', () => {
   const fresh = createInitialGameState()
   const state = { ...fresh, purge: { ...fresh.purge, count: 2, points: 35 },
@@ -693,7 +704,7 @@ describe('schema merge on load', () => {
         autoMergeNetworksIntoGrid: false, autoMergeGridsIntoFabric: false, autoMergeFabricsIntoCloud: false,
         autoMergeCloudsIntoDatacenter: false, autoMergeDatacentersIntoSupercomputer: false,
         autoMergeSupercomputersIntoMegacomputer: false,
-        computeAutoBoostType: 'standard',
+        computeDefaultBoostType: null,
         computeCoresMergeRemainingSeconds: 0, computeNodesMergeRemainingSeconds: 0,
         computeClustersMergeRemainingSeconds: 0, computeNetworksMergeRemainingSeconds: 0,
         computeGridsMergeRemainingSeconds: 0, computeFabricsMergeRemainingSeconds: 0,
@@ -1601,7 +1612,7 @@ describe('daily Trial state on load', () => {
     const won = { won: true }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-01': { '10m': won, '1h': won, '10h': won } } } }))
     const { daily } = loadGameState()
-    expect(daily).toMatchObject({ streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', repairs: {}, rewardTiers: {} })
+    expect(daily).toMatchObject({ streak: 0, checkpoints: 0, streakPaid: 0, repairs: {}, rewardTiers: {} })
     expect(daily.rewarded).toEqual({ '2026-11-01|10m': true, '2026-11-01|1h': true })
   })
 
