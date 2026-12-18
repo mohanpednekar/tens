@@ -1,17 +1,17 @@
-# Graph Report - tens-minit-scoreboard-polish  (2026-12-18)
+# Graph Report - tens-premiere-rewarded-rc  (2026-12-18)
 
 ## Corpus Check
-- 549 files · ~940,760 words
+- 549 files · ~940,890 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 36 file(s) not represented in the graph (top: (none) 12, .xml 9, .properties 2)
 
 ## Summary
-- 6868 nodes · 20520 edges · 342 communities (279 shown, 63 thin omitted)
+- 6868 nodes · 20520 edges · 343 communities (278 shown, 65 thin omitted)
 - Extraction: 87% EXTRACTED · 13% INFERRED · 0% AMBIGUOUS · INFERRED: 2599 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f3644ef6`
+- Built from commit: `3c3e647d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -246,7 +246,7 @@
 - styled-components
 - Launch tracks, version numbers, and production hotfixes
 - styled-components
-- [0.42.0] - 2026-11-26
+- [0.14.1] - 2026-08-23
 - SandboxFilePlugin
 - lint-conflict-markers.mjs
 - [0.50.0] - 2026-12-06
@@ -290,33 +290,33 @@
 - storagePrefix.js
 - on
 - sentryAdapter.js
-- [0.24.4] - 2026-09-29
+- [0.9.0] - 2026-08-10
 - storage.js
 - build_number
 - SettingsPage/index.jsx
 - [0.26.1] - 2026-10-17
 - [0.21.1] - 2026-09-09
-- [0.30.2] - 2026-10-29
+- [0.23.1] - 2026-09-13
 - [0.50.1] - 2026-12-06
 - [0.23.2] - 2026-09-14
 - [0.15.3] - 2026-08-30
 - [0.32.1] - 2026-11-05
-- [0.35.0] - 2026-11-12
+- [0.24.1] - 2026-09-24
 - store-release.yml
-- [0.35.1] - 2026-11-13
+- [0.24.2] - 2026-09-25
 - [0.61.0] - 2026-12-14
 - [0.20.3] - 2026-09-07
 - [0.57.1] - 2026-12-12
 - [0.54.0] - 2026-12-09
 - [0.30.5] - 2026-11-01
-- [0.25.1] - 2026-10-13
+- [0.25.0] - 2026-10-12
 - Documentation
 - StartupSplash/index.jsx
 - [0.66.0] - 2026-12-17
 - [0.65.0] - 2026-12-16
 - Achievements (epic #1046, basic slice)
 - Android release (Google Play)
-- [0.30.0] - 2026-10-27
+- [0.30.1] - 2026-10-28
 - [0.48.0] - 2026-12-02
 - Economy model
 - ItemDetails
@@ -325,15 +325,16 @@
 - featureCard
 - candidate_run
 - manifest_sha256
+- [0.32.2] - 2026-11-09
 - [0.13.0] - 2026-08-21
 - [0.15.2] - 2026-08-27
 - [0.30.4] - 2026-10-31
 - price
-- [0.24.0] - 2026-09-20
+- [0.55.0] - 2026-12-09
 - [0.24.3] - 2026-09-26
-- [0.2.0] - 2026-07-12
+- [0.7.1] - 2026-08-06
+- [0.8.1] - 2026-08-08
 - [0.40.0] - 2026-11-22
-- [0.36.4] - 2026-11-18
 - [0.36.0] - 2026-11-14
 - [0.29.0] - 2026-10-25
 
@@ -364,7 +365,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (342 total, 63 thin omitted)
+## Communities (343 total, 65 thin omitted)
 
 ### Community 0 - "steps"
 Cohesion: 0.07
@@ -451,8 +452,8 @@ Cohesion: 0.14
 Nodes (22): canBuyComputeFlopsTier(), getComputeFlopsTierCost(), getComputeFlopsTierProductionMultiplier(), getComputeFlopsTierWeight(), getComputeFlopsTotal(), owned(), wrap(), BoostText (+14 more)
 
 ### Community 22 - "Changelog"
-Cohesion: 0.02
-Nodes (80): [0.14.1] - 2026-08-23, [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.1] - 2026-09-13, [0.23.4] - 2026-09-16 (+72 more)
+Cohesion: 0.03
+Nodes (79): [0.1.0] - 2026-07-05, [0.20.1] - 2026-09-05, [0.20.2] - 2026-09-06, [0.22.0] - 2026-09-11, [0.23.0] - 2026-09-12, [0.23.4] - 2026-09-16, [0.23.6] - 2026-09-18, [0.23.7] - 2026-09-19 (+71 more)
 
 ### Community 23 - "steps"
 Cohesion: 0.05
@@ -1193,9 +1194,9 @@ Nodes (6): Launch tracks, version numbers, and production hotfixes, One release 
 Cohesion: 0.08
 Nodes (31): `Button/index.jsx`, styled-components, clampPercent(), gameButton, gamePulse, getGlowRgb(), hexToRgb(), NAMED_GLOW_RGB (+23 more)
 
-### Community 243 - "[0.42.0] - 2026-11-26"
+### Community 243 - "[0.14.1] - 2026-08-23"
 Cohesion: 0.67
-Nodes (3): [0.42.0] - 2026-11-26, Added, Changed
+Nodes (3): [0.14.1] - 2026-08-23, Changed, Fixed
 
 ### Community 245 - "lint-conflict-markers.mjs"
 Cohesion: 0.33
@@ -1357,6 +1358,10 @@ Nodes (5): on, push, workflow_dispatch, branches, paths
 Cohesion: 0.43
 Nodes (5): @sentry/react, buildSentryOptions(), DROPPED_INTEGRATIONS, init(), setTag()
 
+### Community 294 - "[0.9.0] - 2026-08-10"
+Cohesion: 0.67
+Nodes (3): [0.9.0] - 2026-08-10, Added, Changed
+
 ### Community 295 - "storage.js"
 Cohesion: 0.05
 Nodes (82): Dev Mode, Security notes, Migration in `src/save-migration/`, runs on every load — 2026-08-22, Controls (floating Dev button and the Dev Mode page), Dev Mode page, Dev Mode Reference, Guide previews, One-tap seeds (+74 more)
@@ -1425,10 +1430,6 @@ Nodes (51): Overclock: from a standalone multiplier to a Tickscale-upgrade step 
 Cohesion: 0.25
 Nodes (7): Android release (Google Play), Build the signed AAB, Edge-to-edge, splash, icon, One-time setup, Optional features (all off by default), Permission audit, Upload to a testing track
 
-### Community 321 - "[0.30.0] - 2026-10-27"
-Cohesion: 0.67
-Nodes (3): [0.30.0] - 2026-10-27, Added, Changed
-
 ### Community 322 - "[0.48.0] - 2026-12-02"
 Cohesion: 0.67
 Nodes (3): [0.48.0] - 2026-12-02, Added, Removed
@@ -1473,10 +1474,6 @@ Nodes (3): [0.30.4] - 2026-10-31, Changed, Fixed
 Cohesion: 0.67
 Nodes (3): price, default, description
 
-### Community 339 - "[0.2.0] - 2026-07-12"
-Cohesion: 0.67
-Nodes (3): [0.2.0] - 2026-07-12, Added, Fixed
-
 ### Community 340 - "[0.40.0] - 2026-11-22"
 Cohesion: 0.67
 Nodes (3): [0.40.0] - 2026-11-22, Added, Changed
@@ -1492,12 +1489,12 @@ Nodes (3): [0.29.0] - 2026-10-25, Added, Fixed
 ## Knowledge Gaps
 - **37 isolated node(s):** `PATH`, `CoreHaptics`, `CoreFoundation`, `GameKit`, `.playerID` (+32 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2082 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **65 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Changelog` connect `Changelog` to `Testing`, `Economy model`, `SAVE_SCHEMA_VERSION`, `[0.47.0] - 2026-12-02`, `normalizePoolMemoryCapacity`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `[0.47.1] - 2026-12-02`, `[0.11.0] - 2026-08-19`, `[0.59.0] - 2026-12-12`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.26.2] - 2026-10-18`, `[0.54.1] - 2026-12-09`, `[0.34.0] - 2026-11-11`, `[0.31.0] - 2026-11-02`, `[0.62.0] - 2026-12-14`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.63.0] - 2026-12-14`, `[0.10.0] - 2026-08-18`, `[0.57.0] - 2026-12-11`, `[0.42.0] - 2026-11-26`, `[0.50.0] - 2026-12-06`, `[0.45.0] - 2026-12-01`, `[0.51.0] - 2026-12-07`, `[0.60.0] - 2026-12-14`, `[0.64.0] - 2026-12-16`, `[0.46.0] - 2026-12-01`, `[0.67.0] - 2026-12-18`, `[0.27.0] - 2026-10-22`, `[0.52.0] - 2026-12-08`, `[0.61.1] - 2026-12-14`, `[0.37.0] - 2026-11-19`, `[0.16.0] - 2026-08-31`, `[0.53.0] - 2026-12-08`, `[0.23.3] - 2026-09-15`, `[0.18.0] - 2026-09-02`, `[0.23.5] - 2026-09-17`, `[0.33.0] - 2026-11-10`, `[0.24.4] - 2026-09-29`, `[0.26.1] - 2026-10-17`, `[0.21.1] - 2026-09-09`, `[0.30.2] - 2026-10-29`, `[0.50.1] - 2026-12-06`, `[0.23.2] - 2026-09-14`, `[0.15.3] - 2026-08-30`, `[0.32.1] - 2026-11-05`, `[0.35.0] - 2026-11-12`, `[0.35.1] - 2026-11-13`, `[0.61.0] - 2026-12-14`, `[0.20.3] - 2026-09-07`, `[0.57.1] - 2026-12-12`, `[0.54.0] - 2026-12-09`, `[0.30.5] - 2026-11-01`, `[0.25.1] - 2026-10-13`, `[0.66.0] - 2026-12-17`, `[0.65.0] - 2026-12-16`, `[0.30.0] - 2026-10-27`, `[0.48.0] - 2026-12-02`, `[0.58.0] - 2026-12-12`, `[0.13.0] - 2026-08-21`, `[0.15.2] - 2026-08-27`, `[0.30.4] - 2026-10-31`, `[0.24.0] - 2026-09-20`, `[0.24.3] - 2026-09-26`, `[0.2.0] - 2026-07-12`, `[0.40.0] - 2026-11-22`, `[0.36.4] - 2026-11-18`, `[0.36.0] - 2026-11-14`, `[0.29.0] - 2026-10-25`?**
+- **Why does `Changelog` connect `Changelog` to `Testing`, `Economy model`, `SAVE_SCHEMA_VERSION`, `[0.47.0] - 2026-12-02`, `normalizePoolMemoryCapacity`, `[0.15.0] - 2026-08-25`, `[0.6.0] - 2026-07-28`, `[0.47.1] - 2026-12-02`, `[0.11.0] - 2026-08-19`, `[0.59.0] - 2026-12-12`, `[0.12.0] - 2026-08-20`, `[0.15.1] - 2026-08-26`, `[0.19.0] - 2026-09-03`, `[0.20.0] - 2026-09-04`, `[Unreleased]`, `[0.28.0] - 2026-10-23`, `[0.32.0] - 2026-11-04`, `[0.38.0] - 2026-11-20`, `[0.39.0] - 2026-11-21`, `[0.3.0] - 2026-07-13`, `[0.4.0] - 2026-07-13`, `[0.43.0] - 2026-11-27`, `[0.5.0] - 2026-07-14`, `[0.7.0] - 2026-08-05`, `[0.8.0] - 2026-08-07`, `[0.26.2] - 2026-10-18`, `[0.54.1] - 2026-12-09`, `[0.34.0] - 2026-11-11`, `[0.31.0] - 2026-11-02`, `[0.62.0] - 2026-12-14`, `[0.49.0] - 2026-12-04`, `[0.41.0] - 2026-11-24`, `[0.56.0] - 2026-12-11`, `[0.63.0] - 2026-12-14`, `[0.10.0] - 2026-08-18`, `[0.57.0] - 2026-12-11`, `[0.14.1] - 2026-08-23`, `[0.50.0] - 2026-12-06`, `[0.45.0] - 2026-12-01`, `[0.51.0] - 2026-12-07`, `[0.60.0] - 2026-12-14`, `[0.64.0] - 2026-12-16`, `[0.46.0] - 2026-12-01`, `[0.67.0] - 2026-12-18`, `[0.27.0] - 2026-10-22`, `[0.52.0] - 2026-12-08`, `[0.61.1] - 2026-12-14`, `[0.37.0] - 2026-11-19`, `[0.16.0] - 2026-08-31`, `[0.53.0] - 2026-12-08`, `[0.23.3] - 2026-09-15`, `[0.18.0] - 2026-09-02`, `[0.23.5] - 2026-09-17`, `[0.33.0] - 2026-11-10`, `[0.9.0] - 2026-08-10`, `[0.26.1] - 2026-10-17`, `[0.21.1] - 2026-09-09`, `[0.23.1] - 2026-09-13`, `[0.50.1] - 2026-12-06`, `[0.23.2] - 2026-09-14`, `[0.15.3] - 2026-08-30`, `[0.32.1] - 2026-11-05`, `[0.24.1] - 2026-09-24`, `[0.24.2] - 2026-09-25`, `[0.61.0] - 2026-12-14`, `[0.20.3] - 2026-09-07`, `[0.57.1] - 2026-12-12`, `[0.54.0] - 2026-12-09`, `[0.30.5] - 2026-11-01`, `[0.25.0] - 2026-10-12`, `[0.66.0] - 2026-12-17`, `[0.65.0] - 2026-12-16`, `[0.30.1] - 2026-10-28`, `[0.48.0] - 2026-12-02`, `[0.58.0] - 2026-12-12`, `[0.32.2] - 2026-11-09`, `[0.13.0] - 2026-08-21`, `[0.15.2] - 2026-08-27`, `[0.30.4] - 2026-10-31`, `[0.55.0] - 2026-12-09`, `[0.24.3] - 2026-09-26`, `[0.7.1] - 2026-08-06`, `[0.8.1] - 2026-08-08`, `[0.40.0] - 2026-11-22`, `[0.36.0] - 2026-11-14`, `[0.29.0] - 2026-10-25`?**
   _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Are the 280 inferred relationships involving `Key engine functions (`src/game/engine.js`)` (e.g. with `activateComputeBoost()` and `applyAutobuyerMilestones()`) actually correct?**
   _`Key engine functions (`src/game/engine.js`)` has 280 INFERRED edges - model-reasoned connections that need verification._
