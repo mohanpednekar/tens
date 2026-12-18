@@ -281,6 +281,7 @@ struct FactoryPad: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
+    @ScaledMetric(relativeTo: .caption2) private var tierLabelSize = 10.0
     @State private var tierIndex = Self.showcaseTierIndex
 
     private var selectedIndex: Int { min(tierIndex, max(0, frame.tiers.count - 1)) }
@@ -296,18 +297,25 @@ struct FactoryPad: View {
                     Button {
                         tierIndex = (selectedIndex + 1) % frame.tiers.count
                     } label: {
-                        VStack(spacing: 0) {
+                        VStack(spacing: 1) {
+                            HStack(spacing: 1) {
+                                ForEach(frame.tiers) { option in
+                                    let active = option.id == tier.id
+                                    Text(option.symbol)
+                                        .font(.system(size: tierLabelSize, weight: active ? .heavy : .semibold, design: .rounded))
+                                        .foregroundStyle(active ? Color.white : Color.white.opacity(0.72))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(Color.white.opacity(active ? 0.24 : 0)))
+                                }
+                            }
                             HStack(spacing: 3) {
-                                Text(tier.symbol).font(.system(.footnote, design: .rounded).bold())
-                                Text("\(selectedIndex + 1)/\(frame.tiers.count)")
-                                    .font(.caption2.monospacedDigit())
-                                    .foregroundStyle(.secondary)
+                                PriceText(tier.owned)
                                 Image(systemName: "chevron.right").font(.caption2)
                             }
-                            PriceText(tier.owned)
                         }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
@@ -320,6 +328,7 @@ struct FactoryPad: View {
                         GameKey(choice: accelerate, tint: TensWatchStyle.accelerate, tap: tap) {
                             ActionFace(title: "Accel.", price: accelerate.price)
                         }
+                        .frame(width: 58)
                     }
                 }
 
