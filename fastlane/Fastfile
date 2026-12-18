@@ -487,7 +487,9 @@ platform :ios do
     end
   end
 
-  def deliver_internal_beta(app, uploaded, version, build, notes, wait_seconds: InternalTestFlightVersion::GROUP_WAIT_FLOOR)
+  def deliver_internal_beta(app, uploaded, version, build, notes, deadline: nil)
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    deadline ||= clock.call + InternalTestFlightVersion::GROUP_WAIT_DEFAULT
     groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
     UI.user_error!('Expected exactly one internal TestFlight group named Tens Internal.') unless groups.size == 1
     internal_group = groups.first
@@ -514,21 +516,24 @@ platform :ios do
           end
         end
       end
-      minutes = (wait_seconds / 60.0).ceil
+      minutes = [((deadline - clock.call) / 60.0).ceil, 0].max
       UI.message("Waiting up to #{minutes} min for #{version} (#{build}) to appear in Tens Internal.")
       # Apple's auto-add usually lands in 5 to 7 min but often takes far longer (builds 100, 102 and
       # 112 to 116 missed a 10 min wait on 2026-12-11; 223 to 228 missed 25 min on 2026-12-17), so
       # the distribute job waits as long as its own time limit allows, checking every 10 s.
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait_seconds
       confirmed = loop do
         break true if assigned.call
-        break false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        break false if clock.call >= deadline
         sleep 10
       end
       unless confirmed
         detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
-        newest = internal_group.fetch_builds.map { |entry| entry.version.to_i }.max
-        detail += newest ? " The newest build in Tens Internal is #{newest}." : ' Tens Internal lists no builds.'
+        begin
+          newest = internal_group.fetch_builds.map { |entry| entry.version.to_i }.max
+          detail += newest ? " The newest build in Tens Internal is #{newest}." : ' Tens Internal lists no builds.'
+        rescue StandardError => e
+          UI.important("Could not list the builds in Tens Internal: #{e.message}")
+        end
         UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within #{minutes} min.#{detail}")
       end
     end
@@ -542,20 +547,17 @@ platform :ios do
     unless version.match?(/\A\d+\.\d+\.\d+\z/) && build.match?(/\A[1-9]\d*\z/)
       UI.user_error!('Both an exact iOS version and numeric build_number are required.')
     end
+    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     asc_key
     app = Spaceship::ConnectAPI::App.find(BUNDLE_ID) || UI.user_error!("App #{BUNDLE_ID} not found in App Store Connect.")
-    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     uploaded = wait_for_testflight_build(app, version, build, internal_only: true)
     # The cadence job checks out the original build's reserve SHA, including on recovery.
     actual_sha, status = Open3.capture2e('git', 'rev-parse', 'HEAD', chdir: ROOT)
     exact_internal = status.success? && ENV['TESTFLIGHT_CADENCE_LANE'] == 'internal' &&
                      actual_sha.strip == ENV['TESTFLIGHT_CADENCE_SHA']
     # Changelog lookup uses the checked-out package SemVer, not the archive's calendar version.
-    wait_seconds = InternalTestFlightVersion.group_wait_seconds(
-      started_at: started_at, now: Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    )
     deliver_internal_beta(app, uploaded, version, build, testflight_notes(package_version, 'internal', icloud_enabled: exact_internal),
-                          wait_seconds: wait_seconds)
+                          deadline: InternalTestFlightVersion.group_wait_deadline(started_at: started_at))
   end
 
   desc 'Add an exact, already-uploaded iOS build to one external TestFlight group.'
