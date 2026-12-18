@@ -312,7 +312,8 @@ struct FactoryPad: View {
                     }
                     .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
                     .accessibilityLabel("Next tier")
-                    .accessibilityValue("\(tier.symbol), tier \(selectedIndex + 1) of \(frame.tiers.count), \(tier.owned) generators")
+                    .accessibilityValue("\(Self.tierNames[tier.symbol] ?? tier.symbol), tier \(selectedIndex + 1) of \(frame.tiers.count), \(tier.owned) generators")
+                    .accessibilityHint("Cycles through tiers without spending a game tap.")
                     .accessibilityIdentifier("watch-next-tier")
 
                     if let accelerate = choice("accelerate") {
@@ -342,6 +343,11 @@ struct FactoryPad: View {
             }
         }
     }
+
+    private static let tierNames = [
+        "KB": "Kilobytes", "MB": "Megabytes", "GB": "Gigabytes",
+        "TB": "Terabytes", "PB": "Petabytes"
+    ]
 
     private static var showcaseTierIndex: Int {
         #if DEBUG
