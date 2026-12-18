@@ -281,19 +281,12 @@ struct FactoryPad: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var tierID: String?
-    @State private var showsTiers: Bool = {
-        #if DEBUG
-        // Capture the real picker on the Watch simulator; gameplay is unmodified.
-        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseTiers")
-        #else
-        return false
-        #endif
-    }()
+    @State private var tierIndex = Self.showcaseTierIndex
+
+    private var selectedIndex: Int { min(tierIndex, max(0, frame.tiers.count - 1)) }
 
     private var selected: MinuteFrame.Tier? {
-        frame.tiers.first { $0.id == tierID } ?? frame.tiers.first
+        frame.tiers.indices.contains(selectedIndex) ? frame.tiers[selectedIndex] : nil
     }
 
     var body: some View {
@@ -301,21 +294,26 @@ struct FactoryPad: View {
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     Button {
-                        showsTiers = true
+                        tierIndex = (selectedIndex + 1) % frame.tiers.count
                     } label: {
                         VStack(spacing: 0) {
                             HStack(spacing: 3) {
                                 Text(tier.symbol).font(.system(.footnote, design: .rounded).bold())
-                                Image(systemName: "chevron.down").font(.caption2)
+                                Text("\(selectedIndex + 1)/\(frame.tiers.count)")
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                Image(systemName: "chevron.right").font(.caption2)
                             }
                             PriceText(tier.owned)
                         }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
-                    .accessibilityLabel("Select tier")
-                    .accessibilityValue("\(tier.symbol), \(tier.owned) generators")
-                    .accessibilityIdentifier("watch-tier-picker")
+                    .accessibilityLabel("Next tier")
+                    .accessibilityValue("\(tier.symbol), tier \(selectedIndex + 1) of \(frame.tiers.count), \(tier.owned) generators")
+                    .accessibilityIdentifier("watch-next-tier")
 
                     if let accelerate = choice("accelerate") {
                         GameKey(choice: accelerate, tint: TensWatchStyle.accelerate, tap: tap) {
@@ -342,44 +340,17 @@ struct FactoryPad: View {
                     }
                 }
             }
-            .sheet(isPresented: $showsTiers) {
-                ViewThatFits(in: .vertical) {
-                    tierGrid.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { tierGrid }
-                }
-            }
         }
     }
 
-    private var tierGrid: some View {
-        VStack(spacing: 4) {
-            Text("Choose tier")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 64 : 44), spacing: 4)], spacing: 4) {
-                ForEach(frame.tiers) { tier in
-                    let isSelected = tier.id == selected?.id
-                    Button {
-                        tierID = tier.id
-                        showsTiers = false
-                    } label: {
-                        Label {
-                            Text(tier.symbol)
-                        } icon: {
-                            if isSelected { Image(systemName: "checkmark") }
-                        }
-                        .font(.system(.footnote, design: .rounded).bold())
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
-                    .accessibilityLabel(tier.symbol)
-                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                    .accessibilityIdentifier("watch-tier-\(tier.id)")
-                }
-            }
-        }
-        .padding(.horizontal, 2)
+    private static var showcaseTierIndex: Int {
+        #if DEBUG
+        // Render the same unmodified game screen after navigating to the last
+        // tier of the five-tier showcase seed.
+        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseLastTier") ? 4 : 0
+        #else
+        return 0
+        #endif
     }
 
     private func choice(_ id: String) -> MinuteFrame.Choice? {
