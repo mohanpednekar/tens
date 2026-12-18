@@ -185,29 +185,34 @@ struct PrepView: View {
 
 // MARK: - Round
 
-/// The whole round on one screen: the clock sits beside the time, taps and scores stay
-/// pinned under it, and the Factory keys fill the rest, scrolling with the Digital Crown
-/// when a seed has more tiers.
+/// Keep the live controls in reach; only accessibility layouts that do not fit
+/// the available display need a scroll fallback. The clock stays in the toolbar.
 struct RoundView: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
     var body: some View {
-        ScrollView {
-            FactoryPad(frame: frame, tap: tap)
-                .padding(.top, 1)
-        }
-        .safeAreaInset(edge: .top, spacing: 2) {
-            RoundHUD(frame: frame)
+        ViewThatFits(in: .vertical) {
+            playSurface.fixedSize(horizontal: false, vertical: true)
+            ScrollView { playSurface }
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Text(frame.clock)
-                    .font(.system(size: 22, weight: .heavy, design: .rounded).monospacedDigit())
+                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
                     .foregroundStyle(frame.urgent ? TensWatchStyle.loss : Color.primary)
                     .accessibilityLabel("Time left \(frame.clock)")
             }
         }
+    }
+
+    private var playSurface: some View {
+        VStack(spacing: 4) {
+            RoundHUD(frame: frame)
+            FactoryPad(frame: frame, tap: tap)
+        }
+        .padding(.horizontal, 2)
+        .padding(.bottom, 2)
     }
 }
 
@@ -215,45 +220,38 @@ struct RoundHUD: View {
     let frame: MinuteFrame
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 5) {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(frame.scoreText)
+                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .layoutPriority(1)
+                    .accessibilityLabel("Your score \(frame.scoreText)")
+                    .accessibilityHint(frame.goal)
+                Spacer(minLength: 0)
+                if let bot = frame.bot {
+                    Text("vs \(bot.scoreText)")
+                        .font(.system(.caption2, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                        .accessibilityLabel("\(bot.name) score \(bot.scoreText)")
+                }
+            }
+            HStack(spacing: 4) {
                 SlotBar(filled: frame.tapsLeft, total: frame.taps, tint: frame.urgent ? TensWatchStyle.loss : .white)
-                    .frame(height: 5)
-                Text("\(frame.tapsLeft)")
-                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                    .frame(height: 4)
+                Text("\(frame.tapsLeft) taps")
+                    .font(.caption2.monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(frame.tapsLeft) taps left")
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(frame.scoreText)
-                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(youLead ? TensWatchStyle.win : Color.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityLabel("Your score \(frame.scoreText)")
-                Spacer(minLength: 2)
-                if let bot = frame.bot {
-                    Text("vs \(bot.scoreText)")
-                        .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .accessibilityLabel("\(bot.name) \(bot.scoreText)")
-                }
-            }
-            if let bot = frame.bot {
-                DuelBar(you: frame.score, them: bot.score).frame(height: 3)
-            }
         }
-        // The goal is shown large during the countdown; in play the keys get the room.
-        .accessibilityElement(children: .contain)
-        .accessibilityHint("Goal: \(frame.goal)")
-        .padding(.horizontal, 4)
-        .padding(.bottom, 3)
-        .background(Color.black)
+        .padding(.horizontal, 2)
     }
-
-    private var youLead: Bool { frame.bot.map { frame.score > $0.score } ?? false }
 }
 
 /// Your share of the two scores, so a glance shows who is ahead.
@@ -277,97 +275,124 @@ struct DuelBar: View {
     }
 }
 
-/// The phone's Factory controls as big keys: Accelerate, then one row per tier with
-/// its buy key (filling with the level's progress) and speed key, then single buys.
+/// Tier selection is navigation, not an engine action. Each legal choice still
+/// dispatches its original ID and is only enabled when the engine allows it.
 struct FactoryPad: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
-    private var choices: [String: MinuteFrame.Choice] {
-        Dictionary(frame.choices.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    @State private var tierID: String?
+    @State private var showsTiers = false
+
+    private var selected: MinuteFrame.Tier? {
+        frame.tiers.first { $0.id == tierID } ?? frame.tiers.first
     }
 
-    private var singles: [MinuteFrame.Choice] { frame.choices.filter { $0.id.hasPrefix("one:") } }
-
     var body: some View {
-        let byId = choices
-        VStack(spacing: 5) {
-            if let accelerate = byId["accelerate"] {
-                GameKey(choice: accelerate, tint: TensWatchStyle.accelerate, tap: tap) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "globe").font(.system(size: 12))
-                        Text("L\(frame.accelerateLevel.formatted())")
-                            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
-                        Spacer(minLength: 2)
-                        PriceText(accelerate.price)
+        if let tier = selected {
+            VStack(spacing: 4) {
+                HStack(spacing: 4) {
+                    Button {
+                        showsTiers = true
+                    } label: {
+                        VStack(spacing: 0) {
+                            HStack(spacing: 3) {
+                                Text(tier.symbol).font(.system(.footnote, design: .rounded).bold())
+                                Image(systemName: "chevron.down").font(.caption2)
+                            }
+                            PriceText(tier.owned)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
+                    .accessibilityLabel("Select tier")
+                    .accessibilityValue("\(tier.symbol), \(tier.owned) generators")
+                    .accessibilityIdentifier("watch-tier-picker")
+
+                    if let accelerate = choice("accelerate") {
+                        GameKey(choice: accelerate, tint: TensWatchStyle.accelerate, tap: tap) {
+                            ActionFace(title: "Accel.", price: accelerate.price)
+                        }
+                    }
+                }
+
+                HStack(spacing: 4) {
+                    if let buy = choice(tier.id) {
+                        GameKey(choice: buy, tint: tint(tier), progress: tier.progress / 100, tap: tap) {
+                            ActionFace(title: "Buy", price: buy.price)
+                        }
+                    }
+                    if let speed = choice("speed:\(tier.id)") {
+                        GameKey(choice: speed, tint: TensWatchStyle.speed, tap: tap) {
+                            ActionFace(title: "Speed", price: speed.price)
+                        }
+                    }
+                    if let single = choice("one:\(tier.id)") {
+                        GameKey(choice: single, tint: tint(tier), tap: tap) {
+                            ActionFace(title: "+1", price: single.price)
+                        }
                     }
                 }
             }
-            ForEach(Array(frame.tiers.enumerated()), id: \.element.id) { index, tier in
-                TierRow(tier: tier, tint: TensWatchStyle.tier(index), buy: byId[tier.id], speed: byId["speed:\(tier.id)"], tap: tap)
+            .sheet(isPresented: $showsTiers) {
+                ViewThatFits(in: .vertical) {
+                    tierGrid.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { tierGrid }
+                }
             }
-            if !singles.isEmpty {
-                HStack(spacing: 5) {
-                    ForEach(singles) { single in
-                        GameKey(choice: single, tint: .gray, tap: tap) {
-                            VStack(spacing: 0) {
-                                Text(single.label).font(.system(size: 12, weight: .semibold))
-                                PriceText(single.price)
-                            }
+        }
+    }
+
+    private var tierGrid: some View {
+        VStack(spacing: 4) {
+            Text("Choose tier")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible())], spacing: 4) {
+                ForEach(frame.tiers) { tier in
+                    let isSelected = tier.id == selected?.id
+                    Button {
+                        tierID = tier.id
+                        showsTiers = false
+                    } label: {
+                        Label {
+                            Text(tier.symbol)
+                        } icon: {
+                            if isSelected { Image(systemName: "checkmark") }
                         }
+                        .font(.system(.footnote, design: .rounded).bold())
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     }
+                    .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
+                    .accessibilityLabel(tier.symbol)
+                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                    .accessibilityIdentifier("watch-tier-\(tier.id)")
                 }
             }
         }
         .padding(.horizontal, 2)
     }
-}
 
-struct TierRow: View {
-    let tier: MinuteFrame.Tier
-    let tint: Color
-    let buy: MinuteFrame.Choice?
-    let speed: MinuteFrame.Choice?
-    let tap: (String) -> Void
+    private func choice(_ id: String) -> MinuteFrame.Choice? {
+        frame.choices.first { $0.id == id }
+    }
 
-    var body: some View {
-        HStack(spacing: 4) {
-            VStack(spacing: 0) {
-                Text(tier.symbol)
-                    .font(.system(size: 14, weight: .heavy, design: .rounded))
-                    .foregroundStyle(tint)
-                Text(tier.owned)
-                    .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
-            .frame(width: 34)
-            .accessibilityElement(children: .combine)
-            if let buy {
-                GameKey(choice: buy, tint: tint, progress: tier.progress / 100, tap: tap) {
-                    KeyFace(icon: "cart.fill", title: "\(tier.levels)", price: buy.price)
-                }
-            }
-            if let speed {
-                GameKey(choice: speed, tint: TensWatchStyle.speed, tap: tap) {
-                    KeyFace(icon: "bolt.fill", title: nil, price: speed.price)
-                }
-            }
-        }
+    private func tint(_ tier: MinuteFrame.Tier) -> Color {
+        TensWatchStyle.tier(frame.tiers.firstIndex { $0.id == tier.id } ?? 0)
     }
 }
 
-struct KeyFace: View {
-    let icon: String
-    let title: String?
+struct ActionFace: View {
+    let title: String
     let price: String
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 11))
-                if let title { Text(title).font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit()) }
-            }
+            Text(title)
+                .font(.system(.caption2, design: .rounded).bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             PriceText(price)
         }
     }
@@ -379,7 +404,7 @@ struct PriceText: View {
 
     var body: some View {
         Text(price)
-            .font(.system(size: 11, weight: .medium, design: .rounded).monospacedDigit())
+            .font(.system(.caption2, design: .rounded).monospacedDigit())
             .lineLimit(1)
             .minimumScaleFactor(0.6)
     }
@@ -404,12 +429,13 @@ struct GameKey<Face: View>: View {
 
     var body: some View {
         Button { tap(choice.id) } label: {
-            face.frame(maxWidth: .infinity, minHeight: 34)
+            face.frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(GameKeyStyle(tint: tint, progress: progress))
         .disabled(!choice.enabled)
         .accessibilityLabel(choice.label)
         .accessibilityValue(choice.price)
+        .accessibilityIdentifier("watch-action-\(choice.id)")
     }
 }
 
@@ -436,8 +462,8 @@ private struct GameKeyBody: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         configuration.label
-            .padding(.vertical, 3)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 3)
+            .contentShape(shape)
             .foregroundStyle(isEnabled ? Color.white : Color.white.opacity(0.4))
             .background(shape.fill(tint.opacity(fill)))
             .overlay(alignment: .bottomLeading) {
