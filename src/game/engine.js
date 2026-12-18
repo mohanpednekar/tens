@@ -2904,7 +2904,7 @@ const tickGameCore = (elapsedSeconds, autobuyerBatchSize, haltSeconds, zeroOwned
   // (see setAutoScaleUpEnabled); the manual Scale Up button is unaffected.
   const stateAfterAutoScaleUp = stateAfterOverclock.autoScaleUp
     && (stateAfterOverclock.autoScaleUpEnabled ?? true)
-    ? runGlobalIntervalAutomation(stateAfterOverclock, elapsedSeconds, 'scaleUp', scaleUpGame)
+    ? runGlobalIntervalAutomation(stateAfterOverclock, elapsedSeconds, 'scaleUp', autoScaleUpGame)
     : stateAfterOverclock
 
   // Auto Restage (PP unlock, needs Auto Speed Up; parallel to Auto Scale Up): spends the whole XP
@@ -8955,10 +8955,15 @@ export const normalizeOverclockFastCap = state => typeof state.overclockFastCapE
 const withinOverclockFastCap = state => !normalizeOverclockFastCap(state)
   && (state.scaleUpCount ?? 0) <= OVERCLOCK_FAST_SCALE_UP_CAP
 
-export const scaleUpGame = state => {
+const scaleUpAndRecord = (state, recordQuick) => {
   const next = restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
-  return next === state ? state : recordQuickScaleUp(state, recordMissionUse(next, 'scaleUp'))
+  if (next === state) return state
+  const used = recordMissionUse(next, 'scaleUp')
+  return recordQuick ? recordQuickScaleUp(state, used) : used
 }
+export const scaleUpGame = state => scaleUpAndRecord(state, true)
+// Auto Scale Up: only manual Scale Ups count toward 'Moore's Law' (an unattended tick has no active-play time between them).
+const autoScaleUpGame = state => scaleUpAndRecord(state, false)
 // Records when a Scale Up happened (active play seconds, which survive every reset); two within
 // MOORES_LAW_WINDOW_SECONDS bump the 'Moore's Law' counter.
 const recordQuickScaleUp = (before, after) => {

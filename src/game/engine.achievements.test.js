@@ -1159,6 +1159,12 @@ describe("Moore's Law", () => {
     const quick = scaleUpGame(ready(slow, 137))
     expect(isAchievementEarned(quick, 'mooresLaw')).toBe(true)
   })
+  it('Auto Scale Up never counts, however little active play separates the runs', () => {
+    const auto = state => tickGame(1, 1, { isActivePlay: false })({ ...ready(state, 500), autoScaleUp: true, autoScaleUpEnabled: true, automationAttemptBudgets: { ...state.automationAttemptBudgets, scaleUp: 1e6 }, automationTimers: {} })
+    const second = auto(auto({ ...fresh(), achievements: { ...fresh().achievements, counters: { lastScaleUpPlaySeconds: 500 } } }))
+    expect(second.scaleUpCount).toBeGreaterThan(0)
+    expect(isAchievementEarned(second, 'mooresLaw')).toBe(false)
+  })
   it('a refused Scale Up records nothing', () => {
     const refused = scaleUpGame({ ...fresh(), activePlaySeconds: 50 })
     expect(refused.achievements.counters.lastScaleUpPlaySeconds).toBeUndefined()
