@@ -88,6 +88,13 @@ export const MECHANIC_VISUALS = {
   firmware: [
     guide(path(node('✦', `${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP`), node('🔧', 'Firmware → Prestige'), node('⚡', 'Speed bonus', 'Grows with Purges', 0.85))),
   ],
+  autobuyerJumpStart: [
+    guide(path(
+      node('🤖', 'Autobuyer on', 'Tier not bought yet'),
+      node('⚡', 'First generator', 'As soon as you can afford it'),
+      node('◷', 'Next buy', 'Normal wait'),
+    )),
+  ],
   scaleUpHeadStart: [
     guide(path(
       node('✦', `${SCALE_UP_HEAD_START_BASE_COST} PP`, 'First upgrade'),
