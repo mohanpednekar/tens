@@ -1047,6 +1047,7 @@ export const BUY_MAX_ITERATION_CAP = 1024
 export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 
 // Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
+export const AUTOBUYER_JUMP_START_COST = 20
 export const SCALE_UP_HEAD_START_BASE_COST = 30
 export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
 export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1

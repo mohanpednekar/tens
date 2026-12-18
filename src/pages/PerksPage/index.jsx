@@ -17,6 +17,7 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyAutobuyerJumpStart,
   canBuyFactoryTuning,
   getScaleUpTunedBase,
   getOverclockTunedBase,
@@ -69,6 +70,7 @@ import {
 } from 'game/engine'
 import {
   AUTO_HYPERSCALER_EON_COST,
+  AUTOBUYER_JUMP_START_COST,
   AUTO_PURGE_BEST_MULTIPLIER_OPTIONS,
   AUTO_PURGE_MAX_PP_EXPONENT,
   AUTO_PURGE_MIN_SECONDS_OPTIONS,
@@ -1434,6 +1436,32 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                   onClick={actions.buyPurgeDividend}
                   points={points}
                   progressLabel="Purge Dividend unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.autobuyerJumpStartUnlocked ? null : AUTOBUYER_JUMP_START_COST, (
+            <UpgradeRow key="jump-start"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="autobuyer jump start upgrade"
+              details={{ stats: [['First generator', 'No autobuyer wait'], ['Later buys', 'Normal interval']], note: `Requires an active autobuyer, an untouched tier, and enough Bytes. Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.` }}
+              icon="⚡"
+              name="Autobuyer Jump Start"
+              value="Instant first autobuy"
+            >
+              {state.autobuyerJumpStartUnlocked ? (
+                <UnlockedBadge icon="⚡" name="Autobuyer Jump Start" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock Autobuyer Jump Start for ${AUTOBUYER_JUMP_START_COST} Purge Points`}
+                  color={theme.mode === 'dark' ? '#fbbf24' : '#b45309'}
+                  cost={AUTOBUYER_JUMP_START_COST}
+                  disabled={!canBuyAutobuyerJumpStart(state)}
+                  icon="🔓"
+                  label={`${AUTOBUYER_JUMP_START_COST} PP`}
+                  onClick={actions.buyAutobuyerJumpStart}
+                  points={points}
+                  progressLabel="Autobuyer Jump Start PP progress"
                 />
               )}
             </UpgradeRow>

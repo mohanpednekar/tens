@@ -2842,6 +2842,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
 })
 
 test.each([
+  ['Autobuyer Jump Start', /unlock autobuyer jump start for 20 purge points/i, 20, /autobuyer jump start unlocked/i],
   ['Cache Warm', /unlock cache warm for 20 purge points/i, 20, /cache warm unlocked/i],
 ])('%s is bought with PP on Firmware → Prestige', async (_name, button, cost, ownedLabel) => {
   const user = userEvent.setup()
