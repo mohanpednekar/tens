@@ -49,7 +49,6 @@ struct HomeView: View {
                 HStack(spacing: 6) {
                     RuleChip(icon: "timer", text: "60s")
                     RuleChip(icon: "hand.tap.fill", text: "10 taps")
-                    RuleChip(icon: "target", text: "1 goal")
                 }
                 if model.freeAvailable {
                     Button(action: model.playFree) {
@@ -196,9 +195,9 @@ struct RoundView: View {
     var body: some View {
         ScrollView {
             FactoryPad(frame: frame, tap: tap)
-                .padding(.top, 2)
+                .padding(.top, 1)
         }
-        .safeAreaInset(edge: .top, spacing: 4) {
+        .safeAreaInset(edge: .top, spacing: 2) {
             RoundHUD(frame: frame)
         }
         .toolbar {
@@ -227,31 +226,30 @@ struct RoundHUD: View {
             .accessibilityLabel("\(frame.tapsLeft) taps left")
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(frame.scoreText)
-                    .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(youLead ? TensWatchStyle.win : Color.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .accessibilityLabel("Your score \(frame.scoreText)")
                 Spacer(minLength: 2)
                 if let bot = frame.bot {
-                    Text("\(bot.name) \(bot.scoreText)")
+                    Text("vs \(bot.scoreText)")
                         .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        .accessibilityLabel("\(bot.name) \(bot.scoreText)")
                 }
             }
             if let bot = frame.bot {
                 DuelBar(you: frame.score, them: bot.score).frame(height: 3)
             }
-            Text(frame.goal)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
+        // The goal is shown large during the countdown; in play the keys get the room.
+        .accessibilityElement(children: .contain)
+        .accessibilityHint("Goal: \(frame.goal)")
         .padding(.horizontal, 4)
-        .padding(.bottom, 4)
+        .padding(.bottom, 3)
         .background(Color.black)
     }
 
@@ -297,13 +295,9 @@ struct FactoryPad: View {
             if let accelerate = byId["accelerate"] {
                 GameKey(choice: accelerate, tint: TensWatchStyle.accelerate, tap: tap) {
                     HStack(spacing: 4) {
-                        Image(systemName: "globe")
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("Accelerate").font(.system(size: 13, weight: .semibold))
-                            Text("Level \(frame.accelerateLevel.formatted())")
-                                .font(.system(size: 10))
-                                .opacity(0.7)
-                        }
+                        Image(systemName: "globe").font(.system(size: 12))
+                        Text("L\(frame.accelerateLevel.formatted())")
+                            .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
                         Spacer(minLength: 2)
                         PriceText(accelerate.price)
                     }
@@ -410,7 +404,7 @@ struct GameKey<Face: View>: View {
 
     var body: some View {
         Button { tap(choice.id) } label: {
-            face.frame(maxWidth: .infinity, minHeight: 36)
+            face.frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(GameKeyStyle(tint: tint, progress: progress))
         .disabled(!choice.enabled)
