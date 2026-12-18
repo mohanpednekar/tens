@@ -23,4 +23,8 @@ class InternalTestFlightVersionTest < Minitest::Test
   def test_invalid_claim_does_not_silently_use_current_date
     assert_raises(ArgumentError) { InternalTestFlightVersion.for_archive(period: 'invalid') }
   end
+
+  def test_group_wait_ends_55_minutes_after_the_lane_started
+    assert_equal 100.0 + 55 * 60, InternalTestFlightVersion.group_wait_deadline(started_at: 100.0)
+  end
 end
