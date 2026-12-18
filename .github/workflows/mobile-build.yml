@@ -184,8 +184,9 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          runtime="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x.get("platform")=="watchOS"]; print(r[-1]["identifier"] if r else "")')"
-          device="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=[x for x in json.load(sys.stdin)["devicetypes"] if x.get("productFamily")=="Apple Watch"]; print(d[-1]["identifier"] if d else "")')"
+          # Pick the newest watchOS runtime and a device type that runtime supports (the newest
+          # device type overall can be newer than the installed runtime: "Incompatible device").
+          read -r runtime device < <(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x.get("platform")=="watchOS" and x.get("supportedDeviceTypes")]; print(r[-1]["identifier"], r[-1]["supportedDeviceTypes"][-1]["identifier"]) if r else print("")') || true
           [ -n "$runtime" ] && [ -n "$device" ] || { echo "::warning::No watchOS simulator runtime or device type is available."; exit 1; }
           udid="$(xcrun simctl create tens-watch "$device" "$runtime")"
           xcrun simctl boot "$udid"
