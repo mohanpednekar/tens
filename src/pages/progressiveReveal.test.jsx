@@ -12,17 +12,17 @@ describe('progressive reveal', () => {
   test('Milestones shows the mission and reached milestones; the Reboot line waits for the late game', () => {
     const initial = createInitialGameState()
     renderPage(MilestonesPage, { ...initial, intro: { ...initial.intro, mainGameUnlocked: true } })
-    expect(screen.getByLabelText('Byte Factory unlocked milestone reached')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/^Power unlocked milestone/)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/^First Reboot milestone/)).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'First disk ready' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Factory milestone reached')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Power milestone/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Reboot milestone/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'First disk ready' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('reboot status')).not.toBeInTheDocument()
   })
 
-  test('a Reboot keeps First Reboot listed even though Purges reset', () => {
+  test('a Reboot keeps Reboot listed even though Purges reset', () => {
     const initial = createInitialGameState()
     renderPage(MilestonesPage, { ...initial, intro: { ...initial.intro, mainGameUnlocked: true }, computeFlops: { ...initial.computeFlops, pageUnlocked: true }, era: { count: 1 } })
-    expect(screen.getByLabelText('First Reboot milestone reached')).toBeInTheDocument()
+    expect(screen.getByLabelText('Reboot milestone reached')).toBeInTheDocument()
     expect(screen.getByLabelText('reboot status')).toBeInTheDocument()
   })
 
