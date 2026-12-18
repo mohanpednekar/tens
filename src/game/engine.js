@@ -3069,8 +3069,10 @@ export const applyOfflineProgress = (elapsedRealSeconds, autobuyerBatchSize = 1)
   for (let i = 0; i < effectiveSeconds; i++) {
     result = tickGame(1, autobuyerBatchSize, { isActivePlay: false })(result)
   }
-  // Hibernate: an absence that filled the Sleep mode cap.
-  return elapsedRealSeconds >= getMaxOfflineSeconds(state) ? bumpAchievementCounter(result, 'fullSleeps', 1, 'max') : result
+  // Measure one real-world absence, not the capped/slowed production payout.
+  // Store only the longest whole-hour span up to the highest achievement.
+  const sleepHours = Math.min(24, Math.floor(clampNonNegative(elapsedRealSeconds) / 3600))
+  return sleepHours > 0 ? bumpAchievementCounter(result, 'longestSleepHours', sleepHours, 'max') : result
 }
 
 // Rewarded-video top-up for a reduced-speed offline catch-up: the simulated seconds still owed to
