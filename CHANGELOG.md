@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Milestones hide undiscovered chapters. The first Factory goal meter appears when its mission starts.
 - Error reports, when enabled, include a random ID for your install so we can tell how many players a bug affects. It isn't linked to your account or anything else about you (privacy policy section 5).
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
 
