@@ -533,8 +533,8 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
   expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
-  expect(screen.getByText('No completed milestones yet.')).toBeVisible()
-  expect(screen.queryByRole('list', { name: /milestones category/i })).not.toBeInTheDocument()
+  expect(screen.getByLabelText('More milestones to discover')).toBeVisible()
+  expect(screen.getByRole('list', { name: /milestones category/i }).textContent).toBe('')
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default

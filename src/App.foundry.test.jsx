@@ -2504,13 +2504,31 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
   vi.useRealTimers()
 })
 
+test.each([
+  { balance: 100, count: 0, label: null },
+  { balance: PURGE_THRESHOLD / 1e3, count: 0, label: '97% to Googol' },
+  { balance: PURGE_THRESHOLD, count: 0, label: null },
+  { balance: PURGE_THRESHOLD / 1e3, count: 1, label: '97% to Purge' },
+])('Factory goal bar follows the first Googol mission (Purge count $count, balance $balance)', ({ balance, count, label }) => {
+  seedMainGameState({
+    resources: { base: balance },
+    purge: { xp: 0, points: 0, count, highestMilestone: 1 },
+    guides: { seen: { factory: '0.41.0' } },
+  })
+  render(<App />)
+  expect(screen.getByRole('heading', { name: /^byte factory$/i })).toBeInTheDocument()
+  if (label) expect(screen.getByText(label)).toBeVisible()
+  else expect(screen.queryByText(/% to (Googol|Purge)/)).not.toBeInTheDocument()
+  if (!count) expect(screen.queryByLabelText('purge progress')).not.toBeInTheDocument()
+})
+
 // --- Chapters (Milestones page) ---
 // The Milestones timeline tracks durable progress.
 test.each([
   { purgeCount: 0, reached: false },
   { purgeCount: 1, reached: true },
   { purgeCount: 5, reached: true },
-])('the "Go Googol" chapter reads $reached when purge.count is $purgeCount', async ({ purgeCount, reached }) => {
+])('the Purge milestone reads $reached when purge.count is $purgeCount', async ({ purgeCount, reached }) => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2523,10 +2541,10 @@ test.each([
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
-  const googol = screen.queryByLabelText(/^go googol milestone reached$/i)
-  if (reached) expect(googol).toBeInTheDocument()
-  else expect(googol).not.toBeInTheDocument()
+  expect(screen.getByLabelText(/^factory milestone reached$/i)).toHaveTextContent('Factory')
+  const purge = screen.queryByLabelText(/^purge milestone reached$/i)
+  if (reached) expect(purge).toBeInTheDocument()
+  else expect(purge).not.toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)
 })
@@ -2544,9 +2562,9 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
-  expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
+  expect(screen.getByLabelText(/^compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
-  expect(await screen.findByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^reboot milestone reached$/i)).toBeInTheDocument()
   expect(screen.queryByLabelText(/^coming soon/i)).not.toBeInTheDocument()
 })
 
@@ -2617,7 +2635,7 @@ test('Hyperscale Reboot confirms, resets Foundry assets, and keeps automation', 
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(await screen.findByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()

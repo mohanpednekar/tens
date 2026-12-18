@@ -152,7 +152,7 @@ describe('progression missions', () => {
     expect(getProgressionMission(final).next.title).toBe('Overclock')
     expect(getProgressionMission(final).later).toBeUndefined()
     const close = { ...final, resources: { ...state.resources, [MONEY_ID]: PURGE_THRESHOLD / 1e3 } }
-    expect(getProgressionMission(close)).toMatchObject({ id: 'googol', now: { title: 'Reach a googol to Purge' }, next: { title: 'Make your first Purge' } })
+    expect(getProgressionMission(close)).toMatchObject({ id: 'googol', now: { title: 'Reach a googol' } })
     const reached = { ...close, resources: { ...close.resources, [MONEY_ID]: PURGE_THRESHOLD } }
     expect(getProgressionMission(reached).now.title).toBe('Make your first Purge')
     const restarted = { ...state, purge: { ...state.purge, count: 10, points: 12 } }

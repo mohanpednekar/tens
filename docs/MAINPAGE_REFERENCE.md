@@ -1141,8 +1141,10 @@ backup appears under Saved Progress when configured. Restore purchases is a plai
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a
-vertical timeline (`milestones category`), one dot per milestone (aria-label `"<name> milestone reached|not yet
-reached"`, no version numbers), then one `reboot status` line: `⏻ N Reboots · N Kernels ·` eligibility badge.
+vertical timeline (`milestones category`), showing reached chapter names and a fading dotted continuation
+when there are undiscovered chapters. Purge is muted after its gameplay reveal until completed. No prologue,
+duplicate Googol entry, or mission card. After Reboot, the `reboot status` line shows Reboots, Kernels, and
+eligibility.
 
 ### Stats page
 
