@@ -72,6 +72,18 @@ describe('guide selectors and mutations', () => {
     expect(getGuidePresentation(afterCompile(), GUIDE_BY_ID.byteFoundry).steps[0].title).toBe('Byte Foundry')
   })
 
+  test('Jump Start is introduced once, after purchase, outside isolated runs', () => {
+    const initial = createInitialGameState()
+    const hasGuide = state => getPendingGuides(state).some(guide => guide.id === 'autobuyerJumpStart')
+    const eligible = { ...initial, purge: { ...initial.purge, count: 1, points: 20 } }
+    const owned = { ...eligible, autobuyerJumpStartUnlocked: true }
+    expect(hasGuide(initial)).toBe(false)
+    expect(hasGuide(eligible)).toBe(false)
+    expect(hasGuide({ ...owned, runLevers: {} })).toBe(false)
+    expect(hasGuide(owned)).toBe(true)
+    expect(hasGuide(markGuideSeen('autobuyerJumpStart')(owned))).toBe(false)
+  })
+
   test('Purge Dividend guides eligible players once, without re-opening after their next Purge', () => {
     const initial = createInitialGameState()
     const before = { ...initial, resources: { ...initial.resources, base: PURGE_THRESHOLD },
