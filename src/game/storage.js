@@ -663,6 +663,7 @@ const mergeState = rawSaved => {
     // No grandfathering (maintainer rule): a save only has a PP upgrade it actually bought, and only
     // milestones whose Purge count it actually reached.
     prestigeSpeedBonusUnlocked: saved.prestigeSpeedBonusUnlocked === true,
+    autobuyerJumpStartUnlocked: saved.autobuyerJumpStartUnlocked === true,
     scaleUpHeadStartLevel: getScaleUpHeadStartLevel(saved),
     factoryTuning: normalizeFactoryTuning(saved),
     buyMaxUnlocked: saved.buyMaxUnlocked === true,

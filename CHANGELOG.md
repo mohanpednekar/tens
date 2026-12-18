@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Autobuyer Jump Start (20 PP) buys a tier’s first generator without waiting for its autobuyer timer. Later buys use the normal interval.
 
 ### Changed
 - Sprint booster rewards store automatically or use your Default Boost when full. The same preference controls login Auto Boost and starts on Eco.

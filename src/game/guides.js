@@ -177,6 +177,13 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
+    id: 'autobuyerJumpStart', introducedIn: 'next', updatedIn: 'next',
+    page: 'perks', manualSection: 'prestige section', priority: 96,
+    trigger: firstPurge,
+    eligible: state => state.autobuyerJumpStartUnlocked === true && !state.challenges?.active && !state.runLevers && !state.runPeaks,
+    steps: [step('Autobuyer Jump Start', 'An enabled autobuyer buys your first generator in an untouched tier as soon as you can afford it. The next buy waits the full interval. Production ticks stay the same.', '⚡')],
+  },
+  {
     id: 'scaleUpHeadStart', introducedIn: '0.60.0', updatedIn: '0.60.0',
     page: 'perks', manualSection: 'prestige section', priority: 96,
     trigger: firstPurge,
