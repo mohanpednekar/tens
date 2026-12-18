@@ -487,21 +487,24 @@ struct ResultView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 6) {
-                outcomeIcon
-                outcomeTitle
+            VStack(spacing: 4) {
+                HStack(spacing: 5) {
+                    outcomeIcon
+                    outcomeTitle
+                }
                 Text(frame.goal)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                VStack(spacing: 4) {
+                VStack(spacing: 3) {
                     ScoreRow(name: frame.mode == "free" ? "Score" : "You", value: frame.scoreText, leading: frame.result?.outcome == .win)
                     if let bot = frame.bot {
                         ScoreRow(name: bot.name, value: bot.scoreText, leading: frame.result?.outcome == .loss)
-                        DuelBar(you: frame.score, them: bot.score).frame(height: 4)
+                        DuelBar(you: frame.score, them: bot.score).frame(height: 3)
                     }
                 }
-                .padding(8)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
             }
             .frame(maxWidth: .infinity)
@@ -515,13 +518,14 @@ struct ResultView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(TensWatchStyle.accelerate)
+            .frame(maxWidth: .infinity)
             .background(.black)
         }
     }
 
     private var outcomeIcon: some View {
         Image(systemName: icon)
-            .font(.largeTitle.weight(.semibold))
+            .font(.headline.weight(.semibold))
             .foregroundStyle(tint)
             .accessibilityHidden(true)
             .visualEffect { content, geometry in
