@@ -12,4 +12,4 @@ Keep beta and internal announcements in the engineering changelog.
 - Charge Cells and combine them into bigger Boosts.
 - Reach a googol Bytes and Purge for permanent upgrades and automation.
 - Take on Factory Challenges while your main run waits.
-- Keep your progress and earn offline production between sessions.
+- Earn offline production between sessions, with an optional video to boost eligible gains when available.
