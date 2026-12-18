@@ -195,11 +195,15 @@ jobs:
           mkdir -p watch-screenshots
           shoot() {
             xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}"
-            sleep 6 # Showcase times count from launch, so each capture lands about 6 s later.
+            sleep 6
             xcrun simctl io "$udid" screenshot "watch-screenshots/$1.png"
           }
+          # The first showcase launch is slow (about 17 s on the runner), so warm it up first; after
+          # that, each capture lands about 6 s after launch. Showcase times include the 10 s countdown.
+          shoot 0-warm-up -TensWatchShowcaseMs 0
+          rm -f watch-screenshots/0-warm-up.png
           shoot 1-home
-          shoot 2-countdown -TensWatchShowcaseMs 1000
+          shoot 2-countdown -TensWatchShowcaseMs 0
           shoot 3-round -TensWatchShowcaseMs 30000
           shoot 4-final-seconds -TensWatchShowcaseMs 57000
           shoot 5-result -TensWatchShowcaseMs 75000

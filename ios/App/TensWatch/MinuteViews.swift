@@ -116,6 +116,7 @@ struct GoalLine: View {
         Text("Goal: \(frame.goal)")
             .font(.footnote.weight(.semibold))
             .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 }
 
