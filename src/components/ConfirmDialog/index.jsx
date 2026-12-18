@@ -183,6 +183,7 @@ const ConfirmDialog = ({
   onConfirm,
   confirmDisabled = false,
   cancelDisabled = false,
+  dismissible = true,
   trackCancellation = true,
   onCancel,
   ariaLabel,
@@ -191,8 +192,9 @@ const ConfirmDialog = ({
   titleIcon,
   subtitle,
 }) => {
-  const cancel = () => { if (!cancelDisabled) cancelConfirm(onCancel, trackCancellation) }
+  const cancel = () => { if (dismissible && !cancelDisabled) cancelConfirm(onCancel, trackCancellation) }
   const cancelRef = useRef(null)
+  const titleRef = useRef(null)
   const overlayRef = useRef(null)
   const bodyRef = useRef(null)
   const titleId = useId()
@@ -221,7 +223,7 @@ const ConfirmDialog = ({
   useModalFocus({
     active: open,
     modalRef: overlayRef,
-    initialFocusRef: cancelRef,
+    initialFocusRef: dismissible ? cancelRef : titleRef,
     remountKey: inPortal,
     onEscape: cancel,
   })
@@ -255,12 +257,12 @@ const ConfirmDialog = ({
       <Card $raised $prestige={prestige} $compactReset={compactReset}>
         {prestige ? <PrestigeHeader>
           {titleIcon && <div className="icon" aria-hidden="true">{titleIcon}</div>}
-          <Title id={titleId} $prestige>{title}</Title>
+          <Title id={titleId} ref={titleRef} tabIndex={-1} $prestige>{title}</Title>
           {subtitle && <p>{subtitle}</p>}
-        </PrestigeHeader> : <Title id={titleId} $compactReset={compactReset}>{title}</Title>}
-        <Body ref={bodyRef} tabIndex={-1} aria-label="Confirmation details">{children}</Body>
+        </PrestigeHeader> : <Title id={titleId} ref={titleRef} tabIndex={-1} $compactReset={compactReset}>{title}</Title>}
+        <Body ref={bodyRef} tabIndex={-1} aria-label={dismissible ? 'Confirmation details' : 'Reset details'}>{children}</Body>
         <Actions $prestige={prestige} $compactReset={compactReset}>
-          {prestige ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
+          {!dismissible ? confirmButton : prestige ? <>{confirmButton}{cancelButton}</> : <>{cancelButton}{confirmButton}</>}
         </Actions>
       </Card>
     </Overlay>

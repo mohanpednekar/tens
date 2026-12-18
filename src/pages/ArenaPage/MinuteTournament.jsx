@@ -5,7 +5,7 @@ import {
 } from 'game/minuteTournament'
 import { useTheme } from 'styled-components'
 import { PageTitle } from 'components/PageHeader'
-import { getMinuteClockPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
+import { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
 import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
 import {
   BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
@@ -152,17 +152,36 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
   </FactoryActions>
 }
 
-function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep, opponentScore }) {
+function LiveLeaderboard({ rows, objective }) {
+  const ordered = [...rows].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.seat - b.seat)
+  return <ol className="live-scores" role="list" aria-label="Live scores">
+    {ordered.map(row => {
+      const score = row.score == null ? null : formatMetric(row.score, objective.measure)
+      const rank = score == null ? null : 1 + ordered.filter(other => other.score != null && other.score > row.score).length
+      const tied = rank != null && ordered.some(other => other.seat !== row.seat && other.score === row.score)
+      const approximate = score != null && ordered.some(other => other.score != null && other.score !== row.score &&
+        formatMetric(other.score, objective.measure) === score)
+      const name = row.self ? 'You' : row.name || `Player ${row.seat + 1}`
+      return <li key={row.seat} data-self={row.self || undefined}>
+        <span className="live-place" aria-label={rank == null ? undefined : tied ? `Tied for place ${rank}` : `Place ${rank}`}>{rank == null ? '·' : tied ? `=${rank}` : rank}</span>
+        <span className="live-name" title={name}>{name}</span>
+        {score == null ? <span className="live-left">Left match</span> :
+          <strong title={formatExact(row.score, objective)}>{approximate ? '≈' : ''}{score}</strong>}
+      </li>
+    })}
+  </ol>
+}
+
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep, opponentScore, liveScores }) {
   const prepping = prepMs > 0
   const seconds = Math.ceil(timeLeft / 1000)
   const running = Boolean(choices && !prepping && !waiting && seconds > 0)
   const urgent = running && seconds <= 10
-  const showStanding = running && Number.isFinite(opponentScore)
-  const rank = !showStanding ? null : score > opponentScore ? 'Leading' : score === opponentScore ? 'Tied for first' : 'Behind'
+  const rows = running ? liveScores ?? (Number.isFinite(opponentScore) ? [
+    { seat: 0, self: true, score },
+    { seat: 1, self: false, name: 'Best opponent', score: opponentScore },
+  ] : null) : null
   const you = formatMetric(score, objective.measure)
-  const opponent = showStanding ? formatMetric(opponentScore, objective.measure) : null
-  // Compact strings can round two distinct scores to the same text.
-  const approximate = showStanding && score !== opponentScore && you === opponent ? '≈' : ''
   const seedBadge = <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
   const pulsedSecond = useRef(null)
   useEffect(() => {
@@ -181,9 +200,9 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
     </div> : <PageTitle>Min It</PageTitle>}
     {choices && <>
     <CenteredCard $raised aria-label="Factory balance" role="group"
-      style={showStanding ? { '--minute-balance-size': '1.25rem' } : undefined}>
+      style={rows ? { '--minute-balance-size': '1.25rem' } : undefined}>
       <MoneyHeroGroup>
-        <MoneyHero style={showStanding ? { fontSize: 'var(--minute-balance-size)', lineHeight: 1.2 } : undefined}>{balanceText}</MoneyHero>
+        <MoneyHero style={rows ? { fontSize: 'var(--minute-balance-size)', lineHeight: 1.2 } : undefined}>{balanceText}</MoneyHero>
         {balanceText !== exactBits && <BitsBalance aria-label={`balance in bits: ${exactBits}`}>{exactBits}</BitsBalance>}
       </MoneyHeroGroup>
       <BytePowerSegments aria-hidden="true">
@@ -193,9 +212,9 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     </>}
-    {choices ? <Stats aria-label="Round status" data-preparing={prepping} data-competing={showStanding || undefined}>
+    {choices ? <Stats aria-label="Round status" data-preparing={prepping} data-competing={rows || undefined}>
       <div data-stat="clock" data-urgent={urgent || undefined}>
-        <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
+        {rows ? <h2>Goal: {objective.label}</h2> : <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>}
         <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
           {prepping ? Math.ceil(prepMs / 1000) : timeText(timeLeft)}
         </strong>
@@ -204,16 +223,13 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
           aria-label={prepping ? 'Preparation time remaining' : 'Round time remaining'} />
       </div>
       <div data-stat="peak">
-        <div className="goal-heading"><h2>Goal: {objective.label}</h2>{showStanding && seedBadge}</div>
-        <div className="score-line" data-competing={showStanding || undefined}>
-          <span className="score-value own-score"><span className="stat-label">{showStanding ? 'You' : 'Score'}</span>
-            <strong title={showStanding ? formatExact(score, objective) : undefined}>{approximate}{you}</strong></span>
-          {showStanding ? <div className="opponent-reference">
-            <span className="score-value opponent-score"><span className="stat-label">Best opponent</span>
-              <strong title={formatExact(opponentScore, objective)}>{approximate}{opponent}</strong></span>
-            <span className="standing" role="status" data-leading={rank === 'Leading' || undefined}>{rank}</span>
-          </div> : seedBadge}
-        </div>
+        {rows ? <LiveLeaderboard rows={rows} objective={objective} /> : <>
+          <h2>Goal: {objective.label}</h2>
+          <div className="score-line">
+            <span className="score-value"><span className="stat-label">Score</span><strong>{you}</strong></span>
+            {seedBadge}
+          </div>
+        </>}
       </div>
       <div data-stat="taps">
         <span className="tap-label"><strong>{remaining}</strong> <span>taps left</span></span>
@@ -308,6 +324,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   useEffect(() => {
     if (practiceFinished || matchFinished) resultHeading.current?.focus()
   }, [practiceFinished, matchFinished])
+
+  // One result buzz when the round ends. The Apple Watch app plays the same rule.
+  const outcome = matchFinished && frame?.results ? getMinuteOutcome(frame.results, match.me) : null
+  const finished = practiceFinished || (matchFinished && Boolean(frame?.results))
+  useEffect(() => {
+    if (finished && eventHaptics && !document.hidden) playGameHaptic(getMinuteResultPulse(outcome))
+    // Only a new finish plays it, not a settings change on the result screen.
+  }, [finished]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!usesAttempts) return undefined
@@ -497,7 +521,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
-          opponentScore={frame.opponentScore} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
+          opponentScore={frame.opponentScore} liveScores={frame.liveScores} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (

@@ -10,13 +10,13 @@ import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, play
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
-import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -170,6 +170,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
+      let sleepBegan = null
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
       // replays applyOfflineProgress one simulated second at a time (up to MAX_OFFLINE_SECONDS worth),
@@ -248,12 +249,23 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
         trialPageHiddenRef.current = true
-        const stop = syncDailyViewing(null, Date.now())
+        const now = Date.now()
+        if (!sandboxIdRef.current && sleepBegan === null) {
+          sleepBegan = { slotId: getActiveSlotId(), at: now }
+          noteSleepBegan(now, sleepBegan.slotId)
+        }
+        const stop = syncDailyViewing(null, now)
         setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
           trialPageHiddenRef.current = false
+          if (!sandboxIdRef.current) {
+            const slotId = getActiveSlotId()
+            const start = takeSleepBegan(slotId) ?? (sleepBegan?.slotId === slotId ? sleepBegan.at : null)
+            if (start !== null) setState(recordSleepAbsence((Date.now() - start) / 1000))
+          }
+          sleepBegan = null
           runTick()
           // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
           // Queued after runTick's catch-up; a no-op when a Boost is already running.
@@ -484,6 +496,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       buyGlobalTickspeedMultiplier: () => buyOneOrMax(buyGlobalTickspeedMultiplier, repeatPurchaseMax(buyGlobalTickspeedMultiplier)),
       buyPlaytimeBonus: () => setState(buyPlaytimeBonus),
       buyCacheWarm: () => setState(buyCacheWarm),
+      buyAutobuyerJumpStart: () => setState(buyAutobuyerJumpStart),
       buyScaleUpHeadStart: () => buyOneOrMax(buyScaleUpHeadStart, repeatPurchaseMax(buyScaleUpHeadStart)),
       buyFactoryTuning: key => {
         const buy = buyFactoryTuning(key)

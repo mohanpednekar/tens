@@ -3,7 +3,7 @@ import path from 'node:path'
 
 export const WEB_GAME_BASE = '/web/'
 const GAME = WEB_GAME_BASE.slice(1, -1)
-const ROOT_PUBLIC = new Set(['_redirects', '_headers', 'beta.html', 'privacy.html', 'robots.txt', 'support.html', 'terms.html', 'tens'])
+const ROOT_PUBLIC = new Set(['_redirects', '_headers', 'app-ads.txt', 'beta.html', 'privacy.html', 'robots.txt', 'support.html', 'terms.html', 'tens'])
 const reserved = new Set([...ROOT_PUBLIC, GAME, 'sw.js', 'manifest.webmanifest', 'legacy-install.js', 'apple-touch-icon.png', 'favicon.ico'])
 
 const installedLink = '/legacy-install.js'

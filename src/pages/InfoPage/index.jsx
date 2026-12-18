@@ -50,6 +50,7 @@ import {
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
   CACHE_WARM_UNLOCK_COST,
+  AUTOBUYER_JUMP_START_COST,
   SLEEP_MODE_BASE_CAP_SECONDS,
   SLEEP_MODE_CAP_STEP_SECONDS,
   SLEEP_MODE_CAP_UPGRADE_COSTS,
@@ -1197,7 +1198,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
           </ul>
         </ManualSection>
-          <ManualSection {...section('prestige section', 'Purge', '⟳', seePurgeDividend ? 'purge reset points dividend' : 'purge reset points')}>
+          <ManualSection {...section('prestige section', 'Purge', '⟳', ['purge reset points', seePurgeDividend ? 'dividend' : '', seeLatePurge ? 'autobuyer jump start' : ''].join(' '))}>
           <ul>
             <li>
               <strong>Prestige</strong> is the umbrella term for every reset-for-rewards: Purge,{seeReboot ? ' Reboot,' : ''}
@@ -1244,6 +1245,12 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               run is unchanged. Costs 30, 300, 3,000 PP and so on, for up to ten Scale Ups.
               It does not apply in Challenges{SPRINTS_ENABLED ? ' or Sprints' : ''}.
             </li>
+            {seeLatePurge && <li>
+              <strong>Autobuyer Jump Start</strong> ({AUTOBUYER_JUMP_START_COST} PP on Firmware → Prestige) lets an
+              enabled autobuyer buy one generator at its usual price as soon as you can afford it on a tier
+              you haven’t bought from yet. Later buys wait the normal interval. Production timing doesn’t change.
+              It doesn’t apply in Challenges{SPRINTS_ENABLED ? ' or Sprints' : ''}.
+            </li>}
             <li>
               Cache Warm ({CACHE_WARM_UNLOCK_COST} PP on Firmware → Prestige) starts every Purge, Scale Up and Overclock with
               level 1 already complete for the tier of your highest unlocked Storage pool, with or without disks.
@@ -1276,6 +1283,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
+            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>

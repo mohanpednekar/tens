@@ -1,11 +1,11 @@
 import { getComputeBoostDescription, isFactoryTierBoosted } from 'components/BoostBadge'
 import BoostTimerBar from 'components/BoostTimerBar'
 import ChallengeBanner from 'components/ChallengeBanner'
-import { formatChallengeGoal } from 'game/challengeUi'
+import { formatChallengeGoal, getChallengeBeneficiary } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getLifetimePurges, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -109,7 +109,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const { actions, claimOfflineAdReward, dismissOfflineProgress, offlineProgress, state } = game
   const theme = useTheme()
   const { purge } = state
-  const mission = showMission && !game.goal ? getProgressionMission(state) : null
+  const progression = !game.goal ? getProgressionMission(state) : null
+  const mission = showMission ? progression : null
+  const beforeFirstPurge = getLifetimePurges(state) === 0 && (state.era?.count ?? 0) === 0 && !getActiveChallenge(state)
+  const showGoogolProgress = beforeFirstPurge && progression?.id === 'googol'
+  const showProgressBar = game.goal || !beforeFirstPurge || showGoogolProgress
   const canPurge = state.resources[MONEY_ID] >= getPurgeGoalBits(state)
   const isUnbounded = isOverflowModeUnlocked(state)
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
@@ -118,7 +122,9 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const prestigeBonus = getPrestigeProductionMultiplier(purge.count, prestigeBonusUnlocked)
   const achievementBonus = getAchievementProductionMultiplier(state)
   const prestigePointsPreview = getPrestigePointsAwarded(state.resources[MONEY_ID], doublePpLevel, isOverflowModeUnlocked(state))
-  const purgeProgressPercent = getPurgePercent(state.resources[MONEY_ID], getPurgeGoalBits(state))
+  const purgeProgressPercent = showGoogolProgress
+    ? progressPercent(progression.now.progress.current, progression.now.progress.target)
+    : getPurgePercent(state.resources[MONEY_ID], getPurgeGoalBits(state))
   const bytePowerProgressFraction = getCostScaledBytePowerFraction(state.resources[MONEY_ID], getBarScaleCostBits(state))
   const bytePowerProgressPercent = Math.round(bytePowerProgressFraction * 100)
   const moneyBits = state.resources[MONEY_ID]
@@ -231,8 +237,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // All production and purchasing freezes the instant Money reaches PURGE_THRESHOLD (see
   // isProductionFrozen in engine.js) — Prestige is the only remaining action. The first time
   // this ever happens (before the player has purged even once) it's a mandatory full-screen
-  // takeover; every time after that, it's a compact banner pinned to the top of the page instead,
-  // since the player already knows what Prestige does.
+  // takeover. Later halts also present the reward summary, with a pinned banner behind it.
   const isFrozen = isProductionFrozen(state)
   const activeChallenge = getActiveChallenge(state)
   const challengeDisabled = effect => activeChallenge?.effect === effect
@@ -246,7 +251,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // and growing over the course of a run; computed once here rather than per-tier below, since
   // every tier shares the same value.
   const purchaseBlockSize = getPurchaseBlockSize(state)
-  const firstPurgeFrozen = isFrozen && isFirstRun
+  const firstPurgeFrozen = isFrozen && isFirstRun && !activeChallenge
   const showTopPurgeBar = isFrozen
   // PurgeProgressBar is pinned to the bottom (above AppNav). Hide the page title only when
   // something actually occupies the top: challenge banner, purge-available banner, a daily-run
@@ -356,7 +361,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const canConsumeLastTierXp = isLastTierXpUnlocked && hasRestagePurchase && !isFrozen && !challengeDisabled('restageDisabled') && lastTierXpBalance >= lastTierXpMinConsumption
   const lastTierXpConsumeBonusLabel = formatBonusOrMultiplier(getLastTierXpTickspeedMultiplier(lastTierXpBalance))
   const resetScope = [game.savesMeta?.activeSlotId, game.sandboxActive, activeChallenge?.id, state.era?.count,
-    purge.count, state.scaleUpCount, scaleUpTargetTier.id, overclockLevel, lastTierXpConsumed].join(':')
+    purge.count, isFrozen, state.scaleUpCount, scaleUpTargetTier.id, overclockLevel, lastTierXpConsumed].join(':')
   const { requestReset, dialog: resetDialog } = useResetConfirmation(resetScope)
   const handleConsumeLastTierXp = () => {
     if (!canConsumeLastTierXp) return
@@ -377,16 +382,16 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     if (!canPurge) return
     const inChallenge = Boolean(activeChallenge)
     requestReset({
-      key: 'purge', showOnly: showOnly === true, prestige: true,
+      key: 'purge', showOnly: showOnly === true, prestige: true, summaryOnly: isFrozen,
       automated: (state.autoPurge ?? null) !== null && (state.autoPurgeEnabled ?? true),
-      title: firstPurgeFrozen ? 'Disk full' : inChallenge ? 'Complete challenge?' : 'Purge?',
+      title: firstPurgeFrozen ? 'Disk full' : inChallenge ? (isFrozen ? 'Challenge goal reached' : 'Complete challenge?') : isFrozen ? 'Purge ready' : 'Purge?',
       ariaLabel: firstPurgeFrozen ? 'Purge required' : undefined,
       status: isFrozen ? 'Production stopped' : undefined,
       icon: isFrozen ? '💾' : '✦',
-      rewardLabel: 'Purge reward',
+      rewardLabel: inChallenge ? 'Challenge reward' : 'Purge reward',
       confirmLabel: firstPurgeFrozen ? 'Purge now' : inChallenge ? 'Complete challenge' : 'Purge',
-      gain: isRepeatChallengeCompletion ? 'Challenge clear · no additional PP' : inChallenge
-        ? 'Challenge reward'
+      gain: isRepeatChallengeCompletion ? ['Challenge clear', 'No additional PP'] : inChallenge
+        ? `Unlock ${getChallengeBeneficiary(activeChallenge)} speed upgrades`
         : `+${formatAmount(purgeAwardPreview)} Purge Point${purgeAwardPreview === 1 ? '' : 's'}`,
       lose: inChallenge ? ['Progress in this challenge run'] : ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock progress'],
       keep: inChallenge ? ['Your main run', 'Foundry', 'Permanent progress'] : ['Foundry', 'Existing Purge Points', 'Upgrades', 'Active Power Boosts'],
@@ -400,7 +405,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       automated: Boolean(state.autoScaleUp && (state.autoScaleUpEnabled ?? true)),
       title: `Scale Up · ${scaleUpTargetTier.symbol}?`,
       confirmLabel: 'Scale Up',
-      gain: `×${scaleUpStepLabel} production${scaleUpUnlock ? ` · Unlock ${scaleUpUnlock.name}` : ''}`,
+      gain: [`×${scaleUpStepLabel} production`, ...(scaleUpUnlock ? [`Unlock ${scaleUpUnlock.name}`] : [])],
       lose: ['Factory balance', 'Tier levels', 'Accelerate progress'],
       keep: ['Foundry', 'Purge Points', 'Permanent upgrades', 'Prior Scale Up bonuses'],
       run: actions.scaleUp,
@@ -419,11 +424,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       run: actions.overclock,
     })
   }
-  // Show the first frozen Factory's prestige screen automatically, as before.
-  // Subsequent displays use the same specialized screen only when the player chooses Purge.
+  // Once production halts, show the next step without asking the player to
+  // open a confirmation first. Optional Overflow Purges still require a tap.
   const introPromptScope = useRef(null)
   useEffect(() => {
-    if (resetPreview || !firstPurgeFrozen || !canPurge || introPromptScope.current === resetScope) return
+    if (resetPreview || !isFrozen || !canPurge || introPromptScope.current === resetScope) return
     introPromptScope.current = resetScope
     handlePurge(true)
   })
@@ -495,7 +500,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   }, [])
 
   return (
-    <RootDiv $tabletSinglePage={tabletSinglePage} data-tablet-factory={tabletSinglePage ? "" : undefined} $sprint={Boolean(game.goal?.onToggle)}>
+    <RootDiv $hasProgressBar={Boolean(showProgressBar)} $tabletSinglePage={tabletSinglePage} data-tablet-factory={tabletSinglePage ? "" : undefined} $sprint={Boolean(game.goal?.onToggle)}>
       <ChallengeBanner onExit={actions.exitChallenge} state={state} />
       {showTopPurgeBar && (
         <>
@@ -518,10 +523,10 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       )}
 
       {/* `game.goal` (a Daily challenge run) replaces the Purge goal on the pinned bar: a run has no Purge. */}
-      <PurgeProgressBar $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : 'purge progress'}>
+      {showProgressBar && <PurgeProgressBar $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : showGoogolProgress ? 'googol progress' : 'purge progress'}>
         <VisuallyHidden
           role="progressbar"
-          aria-label={game.goal ? game.goal.ariaLabel : `progress toward ${purgeGoalText}, when Purge becomes available`}
+          aria-label={game.goal ? game.goal.ariaLabel : showGoogolProgress ? 'progress toward a googol' : `progress toward ${purgeGoalText}, when Purge becomes available`}
           aria-valuenow={game.goal ? game.goal.percent : purgeProgressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -546,10 +551,10 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           </>
         ) : (
           <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
-            <PurgeProgressLabel>{game.goal ? game.goal.label : `${purgeProgressPercent}% to Purge`}</PurgeProgressLabel>
+            <PurgeProgressLabel>{game.goal ? game.goal.label : `${purgeProgressPercent}% to ${showGoogolProgress ? 'Googol' : 'Purge'}`}</PurgeProgressLabel>
           </PurgeProgressTrack>
         )}
-      </PurgeProgressBar>
+      </PurgeProgressBar>}
 
       <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
 

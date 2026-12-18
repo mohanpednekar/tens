@@ -31,7 +31,7 @@ export const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: ${props => props.$sprint ? props.theme.space.xs : "var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${PURGE_PROGRESS_BAR_HEIGHT});
+  padding: ${props => props.$sprint ? props.theme.space.xs : "var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${props => props.$hasProgressBar ? PURGE_PROGRESS_BAR_HEIGHT : '0px'});
   font-variant-numeric: tabular-nums;
 
   ${props => props.$tabletSinglePage && css`

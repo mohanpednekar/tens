@@ -1,11 +1,13 @@
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite'
 import { readFileSync } from 'node:fs'
 import { VitePWA } from 'vite-plugin-pwa'
 import { assembleWebSitePlugin, WEB_GAME_BASE } from './scripts/lib/assemble-web-site.mjs'
 import { parsePlayerChangelog } from './scripts/lib/player-changelog.mjs'
 
 import releaseFeatures from './release-features.json' with { type: 'json' }
+import packageJson from './package.json' with { type: 'json' }
 
 export const FEATURES_MODULE_ID = 'virtual:tens-features'
 const DEV_PAGE_MODULE_ID = 'virtual:tens-dev-page'
@@ -66,6 +68,36 @@ export const addConnectSrcToCsp = (html, origin) => {
   })
   if (!found) throw new Error('tens-csp: index.html has no Content-Security-Policy connect-src directive')
   return out
+}
+
+/** Sentry organization and project that receive Tens error reports and source maps. */
+export const SENTRY_ORG = 'mohan-pednekar'
+export const SENTRY_PROJECT = 'tens'
+
+/**
+ * Options for the Sentry bundler plugin's source map upload, or null to skip it: only builds that
+ * report errors AND have a `SENTRY_AUTH_TOKEN` (CI secret) upload, so local, PR and Cloudflare builds
+ * are unchanged. The plugin turns on hidden source maps, adds debug IDs to the bundles, uploads the
+ * maps to the release the SDK reports (`tens@<version>`, `ERROR_REPORTING_RELEASE`) and leaves them
+ * out of `dist/` (`delete: true`, even when the upload fails), so the deployed game never serves them.
+ * A failed upload only warns: it never fails a deploy. No release injection (the SDK passes the release
+ * itself, keeping chunk hashes stable) and no commit association. No telemetry either: `telemetry: false`
+ * covers the plugin, and `SENTRY_CLI_NO_TELEMETRY` (set by `createViteConfig`) the bundled CLI that uploads.
+ */
+export const sentrySourceMapOptions = ({ features, env = {}, version = packageJson.version } = {}) => {
+  const authToken = typeof env.SENTRY_AUTH_TOKEN === 'string' ? env.SENTRY_AUTH_TOKEN.trim() : ''
+  if (!features?.ERROR_REPORTING_ENABLED || !authToken) return null
+  return {
+    org: env.SENTRY_ORG?.trim() || SENTRY_ORG,
+    project: env.SENTRY_PROJECT?.trim() || SENTRY_PROJECT,
+    authToken,
+    telemetry: false,
+    release: { name: `tens@${version}`, inject: false, setCommits: false, deploy: false },
+    sourcemaps: { delete: true },
+    errorHandler: error => {
+      console.warn(`[tens-sentry] source map upload failed, deploying without it: ${error?.message ?? error}`)
+    },
+  }
 }
 
 /** Lets the page reach the Sentry ingest host — only in builds that report errors. */
@@ -157,6 +189,9 @@ export function createViteConfig({
   legacyRootFixture = false,
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, localDev, env })
+  const sourceMapUpload = sentrySourceMapOptions({ features, env })
+  // The upload runs the `sentry` CLI, which reads this from the process env, not from plugin options.
+  if (sourceMapUpload) process.env.SENTRY_CLI_NO_TELEMETRY = '1'
   const cloudflare = !capacitor && env.CF_PAGES === '1'
   const webSite = cloudflare && !legacyRootFixture && !localDev
   const iconBase = webSite ? WEB_GAME_BASE : ''
@@ -201,6 +236,8 @@ export function createViteConfig({
                 ? ['pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'] : ['robots.txt'])],
               // Beta and policy pages are standalone documents, never the SPA shell.
               workbox: {
+                // Never ship service worker source maps, even when the Sentry upload turns on hidden maps.
+                sourcemap: false,
                 ...(webSite ? { navigateFallbackAllowlist: [/^\/web(?:[/?]|$)/] } : {}),
                 navigateFallbackDenylist: [STANDALONE_PAGE_PATH_PATTERN, DEV_BUILD_PATH_PATTERN, ...(cloudflare ? [LEGACY_SITE_PATH_PATTERN] : [])],
                 // This script is only fetched to retire the old registration.
@@ -233,6 +270,8 @@ export function createViteConfig({
             }),
             ...(webSite ? [assembleWebSitePlugin()] : []),
           ]),
+      // Sentry's plugins order themselves (`enforce: 'pre'`/`'post'`) to see the final chunks.
+      ...(sourceMapUpload ? sentryVitePlugin(sourceMapUpload) : []),
     ],
     resolve: {
       alias: {

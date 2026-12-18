@@ -63,7 +63,9 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
-   The Last Bit (only if played), First Compile, Byte Factory unlocked, Power unlocked, Go Googol, First Purge, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
+   Compile, Storage Pools, Factory, Data Lake, Power, Purge, Compute, DeGoogoled, Reboot. Only reached entries
+   are named, with one exception: the revealed Purge row is muted until performed. A fading dotted rail
+   shows that undiscovered milestones remain. Reboots · Kernels appears only after a Reboot. Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Saved Progress / Display / Feedback / Game Tools / Purchases / About, then Reset & erase; each `SettingsItem` row shows its
@@ -320,6 +322,8 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
+**Autobuyer Jump Start** (Firmware → Prestige, 20 PP): an enabled autobuyer on a tier with zero purchases buys one generator at its normal price on the first affordable update, even in level or bulk mode. The next buy starts a full normal interval. The unlock survives resets and saves, does not change production ticks, and is ignored in isolated runs.
+
 **Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart and Reboot; never inside challenges or when resuming a paused cycle. See `docs/ECONOMY_REFERENCE.md`.
 
 **Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/Restart current Purge/Reboot, but not while restoring a paused Factory cycle (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
@@ -378,6 +382,8 @@ game/
                           Owns Dev Mode's isolated `'dev'` slot and test Supporter entitlement ("Dev Mode").
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
+watch/                  ← Apple Watch Min It engine: `minuteWatch.js` facade over game/minute*.js, `host.js` (global `TensMinute`
+                          for QuickJS), `numberFormat.js` (en-US `Intl.NumberFormat` stand-in); bundled by scripts/build-watch-engine.mjs
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
   AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
                           Per-page rail on wide screens. Attention dots via navAttention.js.

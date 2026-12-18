@@ -45,7 +45,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive, loadGameState } from 'game/storage'
 import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import { POOL_2_VISIBLE_CAPACITY, FRESH_CYCLE_BLOCK_BITS, derivePurchaseFieldsFromCounts, seedMainGameState, expandSettingsSections, openSettings, openPerksTab, openFactorySync } from './appTestHarness'
-import App, { loadWithReload, RELOAD_FLAG } from './App'
+import App, { loadWithReload, RELOAD_FLAG, RELOAD_WINDOW_MS } from './App'
 import { trackNativeConfirm } from 'components/ConfirmDialog'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
@@ -146,7 +146,7 @@ test('the 16th Purge grants the Dividend and level 2 can be bought for 100 PP', 
   const fresh = createInitialGameState()
   seedMainGameState({
     resources: { base: PURGE_THRESHOLD },
-    purge: { ...fresh.purge, points: 99, count: 15 },
+    purge: { ...fresh.purge, points: 99, count: 15, unboundedUnlocked: true },
     guides: { ...fresh.guides, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(def => [def.id, version])) },
   })
   render(<App />)
@@ -155,8 +155,8 @@ test('the 16th Purge grants the Dividend and level 2 can be bought for 100 PP', 
   await user.click(prestige)
   expect(screen.queryByLabelText('purge dividend upgrade')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^open byte factory$/i }))
-  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
-  await user.click(within(screen.getByRole('dialog', { name: /^(purge|complete challenge)\?$/i })).getByRole('button', { name: /^(purge|complete challenge)$/i }))
+  await user.click(screen.getByRole('button', { name: 'purge points display', exact: true }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Purge?' })).getByRole('button', { name: 'Purge', exact: true }))
   await user.click(screen.getByRole('button', { name: /^open upgrades$/i }))
   const prestigeTab = await screen.findByRole('tab', { name: /open prestige/i })
   if (prestigeTab.getAttribute('aria-selected') !== 'true') await user.click(prestigeTab)
@@ -199,8 +199,7 @@ test('Purge 5 announces the first Factory Challenge without starting it', async 
   })
   render(<App />)
   expect(screen.queryByRole('button', { name: 'View Challenges' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: /^purge \(requires/i }))
-  await user.click(within(screen.getByRole('dialog', { name: /^(purge|complete challenge)\?$/i })).getByRole('button', { name: /^(purge|complete challenge)$/i }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Purge ready' })).getByRole('button', { name: 'Purge', exact: true }))
   const view = await screen.findByRole('button', { name: 'View Challenges' }, { timeout: 8000 })
   expect(view).toBeVisible()
   expect(screen.getByText('Half Duplex', { exact: true })).toBeVisible()
@@ -534,8 +533,8 @@ test('The bottom bar reaches Progress and Settings from any screen without progr
   // Progress owns the visible title; the subtab's own heading stays for screen readers only (no repeat).
   expect(await screen.findByRole('heading', { level: 1, name: /^progress$/i })).toBeInTheDocument()
   expect(await screen.findByRole('heading', { level: 2, name: /^milestones$/i })).toBeInTheDocument()
-  expect(screen.getByText('No completed milestones yet.')).toBeVisible()
-  expect(screen.queryByRole('list', { name: /milestones category/i })).not.toBeInTheDocument()
+  expect(screen.getByLabelText('More milestones to discover')).toBeVisible()
+  expect(screen.getByRole('list', { name: /milestones category/i }).textContent).toBe('')
 
   await user.click(screen.getByRole('button', { name: /open settings/i }))
   // Settings is a React.lazy chunk: its first import in a test file can exceed the 1 s default
@@ -1650,7 +1649,7 @@ test('the first time money reaches a googol, the dedicated reward dialog offers 
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
 })
 
-test('from the 2nd prestige onward, reaching a googol shows a top banner instead of the full-screen prompt', () => {
+test('from the 2nd prestige onward, a frozen Factory opens its single-action Purge summary', () => {
   seedMainGameState({
     resources: { base: PURGE_THRESHOLD },
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 100 },
@@ -1658,17 +1657,19 @@ test('from the 2nd prestige onward, reaching a googol shows a top banner instead
   render(<App />)
 
   expect(screen.queryByRole('dialog', { name: /purge required/i })).not.toBeInTheDocument()
+  const summary = screen.getByRole('dialog', { name: 'Purge ready' })
+  expect(within(summary).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+  expect(within(summary).getByRole('button', { name: 'Purge', exact: true })).toBeEnabled()
   expect(screen.getByLabelText(/^purge available banner$/i)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /purge \(requires/i })).toBeEnabled()
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i }).closest('header')).toBeNull()
 })
 
-test('the sticky PP display doubles as a Prestige button once Prestige is available', async () => {
+test('the sticky PP display doubles as an optional Prestige button in Overflow', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
     resources: { base: PURGE_THRESHOLD },
-    purge: { xp: 0, points: 0, count: 1, highestMilestone: 100 },
+    purge: { xp: 0, points: 0, count: 1, highestMilestone: 100, unboundedUnlocked: true },
   })
   render(<App />)
 
@@ -2841,6 +2842,7 @@ test('Firmware → Prestige upgrade names expand their description; values show 
 })
 
 test.each([
+  ['Autobuyer Jump Start', /unlock autobuyer jump start for 20 purge points/i, 20, /autobuyer jump start unlocked/i],
   ['Cache Warm', /unlock cache warm for 20 purge points/i, 20, /cache warm unlocked/i],
 ])('%s is bought with PP on Firmware → Prestige', async (_name, button, cost, ownedLabel) => {
   const user = userEvent.setup()
@@ -4063,6 +4065,34 @@ describe('loadWithReload', () => {
     expect(settled).not.toHaveBeenCalled()
     await expect(loadWithReload(fail, reload)).rejects.toThrow('404')
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a guard left over from an earlier deploy does not block the next reload', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '1')
+    loadWithReload(fail, reload, () => 10_000_000)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(RELOAD_FLAG)).toBe('10000000')
+  })
+
+  test('a failure soon after the reload rethrows, one after the window reloads again', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '5000000')
+    await expect(loadWithReload(fail, reload, () => 5_000_000 + RELOAD_WINDOW_MS - 1)).rejects.toThrow('404')
+    expect(reload).not.toHaveBeenCalled()
+    loadWithReload(fail, reload, () => 5_000_000 + RELOAD_WINDOW_MS)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a guard time in the future (clock moved back) does not block the reload', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '90000000')
+    loadWithReload(fail, reload, () => 90_000_000 - 86_400_000)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(RELOAD_FLAG)).toBe(String(90_000_000 - 86_400_000))
   })
 })
 

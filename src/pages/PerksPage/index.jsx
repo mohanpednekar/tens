@@ -17,6 +17,7 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyAutobuyerJumpStart,
   canBuyFactoryTuning,
   getScaleUpTunedBase,
   getOverclockTunedBase,
@@ -69,6 +70,7 @@ import {
 } from 'game/engine'
 import {
   AUTO_HYPERSCALER_EON_COST,
+  AUTOBUYER_JUMP_START_COST,
   AUTO_PURGE_BEST_MULTIPLIER_OPTIONS,
   AUTO_PURGE_MAX_PP_EXPONENT,
   AUTO_PURGE_MIN_SECONDS_OPTIONS,
@@ -776,13 +778,12 @@ const formatIntervalShort = ms => (ms >= 1000 ? `${Number((ms / 1000).toFixed(ms
 
 const formatMultiplier = value => String(Number(value.toFixed(2)))
 const formatHours = seconds => `${Number((seconds / 3600).toFixed(1))}h`
-// Compression in digits past 1 Googol (one power of ten = one more digit): "1 PP per 64 → 32 extra digits",
-// then "2 → 4 PP per extra digit".
+// Compression uses all powers of ten in the balance, not just those above Googol.
 const compressionStep = level => {
   const nextPpPerPower = getPrestigePpPerPower(level + 1)
-  if (nextPpPerPower > 1) return `${formatAmount(getPrestigePpPerPower(level))} → ${formatAmount(nextPpPerPower)} PP per extra digit`
+  if (nextPpPerPower > 1) return `${formatAmount(getPrestigePpPerPower(level))} → ${formatAmount(nextPpPerPower)} PP per digit`
   const [now, next] = [getPrestigePowersPerPp(level), getPrestigePowersPerPp(level + 1)]
-  return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} extra digit${next === 1 ? '' : 's'}`
+  return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} digit${next === 1 ? '' : 's'}`
 }
 
 // One upgrade: the name (the only toggle) opens its details; the line under it is one short, plain
@@ -1346,7 +1347,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="compression"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="compression upgrade"
-              details={{ stats: [['Until 1 digit per PP', '½ digits needed'], ['After that', '×2 PP per digit']], note: 'Applies to extra digits past 1 Googol Bytes.' }}
+              details={{ stats: [['Until 1 digit per PP', '½ digits needed'], ['After that', '×2 PP per digit']], note: 'Counts all powers of ten. Claim at 1 Googol Bytes.' }}
               icon="✦"
               name="Compression"
               value={compressionStep(doublePpLevel)}
@@ -1434,6 +1435,32 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                   onClick={actions.buyPurgeDividend}
                   points={points}
                   progressLabel="Purge Dividend unlock PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
+          [state.autobuyerJumpStartUnlocked ? null : AUTOBUYER_JUMP_START_COST, (
+            <UpgradeRow key="jump-start"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="autobuyer jump start upgrade"
+              details={{ stats: [['First generator', 'No autobuyer wait'], ['Later buys', 'Normal interval']], note: `Requires an active autobuyer, an untouched tier, and enough Bytes. Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.` }}
+              icon="⚡"
+              name="Autobuyer Jump Start"
+              value="Instant first autobuy"
+            >
+              {state.autobuyerJumpStartUnlocked ? (
+                <UnlockedBadge icon="⚡" name="Autobuyer Jump Start" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock Autobuyer Jump Start for ${AUTOBUYER_JUMP_START_COST} Purge Points`}
+                  color={theme.mode === 'dark' ? '#fbbf24' : '#b45309'}
+                  cost={AUTOBUYER_JUMP_START_COST}
+                  disabled={!canBuyAutobuyerJumpStart(state)}
+                  icon="🔓"
+                  label={`${AUTOBUYER_JUMP_START_COST} PP`}
+                  onClick={actions.buyAutobuyerJumpStart}
+                  points={points}
+                  progressLabel="Autobuyer Jump Start PP progress"
                 />
               )}
             </UpgradeRow>
