@@ -281,6 +281,7 @@ struct FactoryPad: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tierID: String?
     @State private var showsTiers: Bool = {
         #if DEBUG
@@ -356,7 +357,7 @@ struct FactoryPad: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible())], spacing: 4) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 64 : 44), spacing: 4)], spacing: 4) {
                 ForEach(frame.tiers) { tier in
                     let isSelected = tier.id == selected?.id
                     Button {
