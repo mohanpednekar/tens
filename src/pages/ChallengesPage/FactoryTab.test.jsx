@@ -26,6 +26,20 @@ const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {
+  it('keeps the challenge guide collapsed until requested', async () => {
+    wrapFactory(<ChallengesPage game={makeGame(owned())} />)
+    const summary = screen.getByText('How challenges work', { exact: true })
+    const guide = summary.closest('details')
+    expect(guide).not.toHaveAttribute('open')
+    await userEvent.click(summary)
+    expect(guide).toHaveAttribute('open')
+    expect(within(guide).getByText(/separate Factory run with a twist/)).toBeVisible()
+    expect(within(guide).getByText(/main Factory pauses/)).toBeVisible()
+    expect(within(guide).getByText(/first clear unlocks speed upgrades/)).toBeVisible()
+    await userEvent.click(summary)
+    expect(guide).not.toHaveAttribute('open')
+  })
+
   it.each(CHALLENGE_DEFINITIONS.map(def => [def.id, def]))('%s lists its name before the beneficiary and rule', async (id, def) => {
     wrapFactory(<ChallengesPage game={makeGame(owned())} />)
     await userEvent.click(screen.getByRole('button', { name: `${id} ${def.codename}, ready` }))

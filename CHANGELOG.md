@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- F1 Half Duplex guides the first clear with short, contextual tips as you play.
+- F1 Half Duplex guides the first clear with short, contextual tips as you play. The Factory Challenges page has a collapsible overview of its rules and rewards.
 
 ### Changed
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
