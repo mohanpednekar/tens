@@ -105,12 +105,13 @@ export const getMinuteMatchFrame = (match, to, now) => {
   const player = match.players.get(to)
   if (!player) return null
   let opponentScore = null
+  let liveScores = null
   if (!match.finished && now >= match.startAt) {
-    for (const other of match.players.values()) {
-      if (other.id !== to && !other.left && Number.isFinite(other.run.score) && other.run.score >= 0) {
-        opponentScore = Math.max(opponentScore ?? 0, other.run.score)
-      }
-    }
+    liveScores = [...match.players.values()].map((entry, seat) => {
+      const active = !entry.left && Number.isFinite(entry.run.score) && entry.run.score >= 0
+      if (entry.id !== to && active) opponentScore = Math.max(opponentScore ?? 0, entry.run.score)
+      return { seat, name: String(entry.name ?? '').slice(0, 48), self: entry.id === to, score: active ? entry.run.score : null }
+    })
   }
   return {
     hostNow: now,
@@ -120,7 +121,8 @@ export const getMinuteMatchFrame = (match, to, now) => {
     balance: player.run.game.resources[MONEY_ID],
     peak: player.run.peak,
     score: player.run.score,
-    opponentScore,
+    opponentScore, // Legacy receivers still use the best opponent only.
+    liveScores,
     problem: { id: match.problem.id, name: match.problem.profile.name, production: match.problem.profile.production, objective: match.problem.objective, resets: match.problem.profile.resets, overclock: match.problem.profile.overclock },
     choices: getMinuteChoices(player.run),
     factory: getMinuteFactory(player.run),

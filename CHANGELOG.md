@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
-- Min It places the lead indicator with your score, not your opponent’s.
+- Min It shows a live ranked list of all players and highlights your score.
 
 ### Security
 
