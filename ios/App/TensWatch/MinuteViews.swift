@@ -496,17 +496,24 @@ struct ResultView: View {
     let frame: MinuteFrame
     let done: () -> Void
 
+    @State private var compact = Self.showcaseCompact
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .foregroundStyle(tint)
-                Text(frame.goal).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            VStack(spacing: compact ? 4 : 6) {
+                if compact {
+                    HStack(spacing: 5) {
+                        outcomeIcon(.headline)
+                        outcomeTitle
+                    }
+                } else {
+                    outcomeIcon(.largeTitle)
+                    outcomeTitle
+                }
+                Text(frame.goal)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                 VStack(spacing: 4) {
                     ScoreRow(name: frame.mode == "free" ? "Score" : "You", value: frame.scoreText, leading: frame.result?.outcome == .win)
                     if let bot = frame.bot {
@@ -514,14 +521,49 @@ struct ResultView: View {
                         DuelBar(you: frame.score, them: bot.score).frame(height: 4)
                     }
                 }
-                .padding(8)
+                .padding(compact ? 6 : 8)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
-                Button("Done", action: done)
-                    .buttonStyle(.borderedProminent)
-                    .tint(TensWatchStyle.accelerate)
             }
             .frame(maxWidth: .infinity)
         }
+        // Let the system own scroll input, including the Digital Crown and VoiceOver.
+        // Shrink only decoration on the first scroll so the score card fits sooner.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 4
+        } action: { _, passedHeader in
+            if passedHeader { compact = true }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 2) {
+            Button(action: done) {
+                Text("Done").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(TensWatchStyle.accelerate)
+            .background(.black)
+        }
+    }
+
+    private func outcomeIcon(_ font: Font) -> some View {
+        Image(systemName: icon)
+            .font(font.weight(.semibold))
+            .foregroundStyle(tint)
+            .accessibilityHidden(true)
+    }
+
+    private var outcomeTitle: some View {
+        Text(title)
+            .font(.system(.title3, design: .rounded).weight(.heavy))
+            .foregroundStyle(tint)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private static var showcaseCompact: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseCompactResult")
+        #else
+        return false
+        #endif
     }
 
     private var title: String {
