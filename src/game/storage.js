@@ -634,6 +634,17 @@ const mergeState = rawSaved => {
     ...savedIntroClean
   } = saved.intro ?? {}
 
+  const earnedAchievements = { ...(saved.achievements?.earned ?? {}) }
+  const savedSleepHours = saved.achievements?.counters?.longestSleepHours
+  // Legacy Hibernate was earned at the current Sleep cap, which started at
+  // four hours. Move its star to Nap rather than assuming a full day away.
+  const legacyHibernate = earnedAchievements.hibernate === true
+    && !(Number.isFinite(savedSleepHours) && savedSleepHours >= 24)
+  if (legacyHibernate) {
+    delete earnedAchievements.hibernate
+    earnedAchievements.nap = true
+  }
+
   const merged = autoCompleteChallenges(applyAutobuyerMilestones(normalizePoolMemoryCapacity(applyFlopsAutobuyerMilestones({
     ...fresh,
     ...savedClean,
@@ -707,11 +718,12 @@ const mergeState = rawSaved => {
       pausedFactory: normalizePausedFactory(saved.challenges?.pausedFactory, saved.challenges?.active),
     },
     achievements: {
-      earned: { ...(saved.achievements?.earned ?? {}) },
+      earned: earnedAchievements,
       // Legacy saves lack `kernelsEarned`: seed it from the Kernel balance at load, before any spend can lower the bound.
       counters: {
         ...fresh.achievements.counters,
         ...(saved.achievements?.counters ?? {}),
+        ...(legacyHibernate ? { longestSleepHours: Math.max(4, Number.isFinite(savedSleepHours) ? savedSleepHours : 0) } : {}),
         ...(saved.eons?.balance > (saved.achievements?.counters?.kernelsEarned ?? 0)
           ? { kernelsEarned: saved.eons.balance } : {}),
       },

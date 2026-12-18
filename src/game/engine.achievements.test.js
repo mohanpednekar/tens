@@ -1099,12 +1099,10 @@ describe('sleep achievements', () => {
     expect(isAchievementEarned(after, 'nap')).toBe(false)
   }, 15000)
 
-  it('keeps an already earned legacy Hibernate but does not infer 24 hours from the old cap counter', () => {
+  it('does not infer 24 hours from the old cap counter', () => {
     const initial = createInitialGameState()
     const legacy = { ...initial, achievements: { earned: {}, counters: { fullSleeps: 1 } } }
     expect(isAchievementEarned(detectAchievements(legacy), 'hibernate')).toBe(false)
-    const earned = { ...legacy, achievements: { ...legacy.achievements, earned: { hibernate: true } } }
-    expect(isAchievementEarned(detectAchievements(earned), 'hibernate')).toBe(true)
   })
 })
 
