@@ -41,7 +41,7 @@ export const getF1HelpTip = state => {
   if (getOverclockLevel(state) > 0 || (state.owned?.[megabytes.id] ?? 0) > 0) return null
   if (isTierUnlocked(state)(megabytes)) return 'Buy Megabytes to move past the half-speed Kilobytes.'
   if ((state.owned?.[kilobytes.id] ?? 0) > 0) return 'Build up Kilobytes, then Scale Up to open Megabytes.'
-  return 'Buy a Kilobytes generator to get production going.'
+  return 'Let the Foundry supply your first Kilobytes.'
 }
 
 const secondsToNext = (elapsed, interval) => interval - (elapsed % interval)

@@ -92,7 +92,7 @@ describe('Factory challenge banner', () => {
     const view = next => <ThemeProvider mode="dark"><ChallengeBanner state={next} onExit={vi.fn()} /></ThemeProvider>
     const { rerender } = render(view(state))
     const tip = () => screen.getByRole('status', { name: 'F1 for help' })
-    expect(tip()).toHaveTextContent('Buy a Kilobytes generator')
+    expect(tip()).toHaveTextContent('Let the Foundry supply your first Kilobytes')
     const growing = { ...state, owned: { ...state.owned, tier01: 1 } }
     rerender(view(growing))
     expect(tip()).toHaveTextContent('Scale Up to open Megabytes')

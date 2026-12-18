@@ -1644,7 +1644,7 @@ State `daily` (`runs[formatId]`, `results[periodId][formatId]`) survives every r
 ### Challenge mode (epic #1037, engine slice #1038)
 
 **F1 for help.** F1 Half Duplex teaches the first clear in the regular Factory. A small, contextual
-hint starts with a Kilobytes purchase, points out Scale Up and Megabytes, and returns when Purge
+hint starts with Foundry supplying Kilobytes, points out Scale Up and Megabytes, and returns when Purge
 can finish the run. Other challenges and F1 replays do not show the guide. The F1 rules, Googol
 target, rewards, and existing achievement unlocks are unchanged.
 
