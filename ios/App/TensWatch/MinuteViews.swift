@@ -191,28 +191,67 @@ struct RoundView: View {
     let frame: MinuteFrame
     let tap: (String) -> Void
 
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @State private var tierPosition = Self.showcaseTierPosition
+    @FocusState private var crownFocused: Bool
+
     var body: some View {
         ViewThatFits(in: .vertical) {
-            playSurface.fixedSize(horizontal: false, vertical: true)
+            fittedSurface.fixedSize(horizontal: false, vertical: true)
             ScrollView { playSurface }
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Text(frame.clock)
-                    .font(.system(.title3, design: .rounded).bold().monospacedDigit())
-                    .foregroundStyle(frame.urgent ? TensWatchStyle.loss : Color.primary)
-                    .accessibilityLabel("Time left \(frame.clock)")
+                HStack(spacing: 5) {
+                    Text(frame.clock)
+                        .font(.system(.title3, design: .rounded).bold().monospacedDigit())
+                        .foregroundStyle(frame.urgent ? TensWatchStyle.loss : Color.primary)
+                        .accessibilityLabel("Time left \(frame.clock)")
+                    Text("\(frame.tapsLeft) taps")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(frame.tapsLeft) taps left")
+                }
+                .lineLimit(1)
             }
         }
     }
 
+    @ViewBuilder private var fittedSurface: some View {
+        if voiceOverEnabled || frame.tiers.count < 2 {
+            playSurface
+        } else {
+            playSurface
+                .focusable()
+                .focused($crownFocused)
+                .digitalCrownRotation(
+                    $tierPosition,
+                    from: 0,
+                    through: Double(frame.tiers.count - 1),
+                    sensitivity: .low,
+                    isContinuous: false,
+                    isHapticFeedbackEnabled: false,
+                    onChange: { _ in }
+                )
+                .onAppear { crownFocused = true }
+        }
+    }
+
     private var playSurface: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 5) {
             RoundHUD(frame: frame)
-            FactoryPad(frame: frame, tap: tap)
+            FactoryPad(frame: frame, tierPosition: $tierPosition, tap: tap)
         }
         .padding(.horizontal, 2)
         .padding(.bottom, 2)
+    }
+
+    private static var showcaseTierPosition: Double {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseLastTier") ? 4 : 0
+        #else
+        return 0
+        #endif
     }
 }
 
@@ -239,16 +278,8 @@ struct RoundHUD: View {
                         .accessibilityLabel("\(bot.name) score \(bot.scoreText)")
                 }
             }
-            HStack(spacing: 4) {
-                SlotBar(filled: frame.tapsLeft, total: frame.taps, tint: frame.urgent ? TensWatchStyle.loss : .white)
-                    .frame(height: 4)
-                Text("\(frame.tapsLeft) taps")
-                    .font(.caption2.monospacedDigit())
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(frame.tapsLeft) taps left")
+            SlotBar(filled: frame.tapsLeft, total: frame.taps, tint: frame.urgent ? TensWatchStyle.loss : .white)
+                .frame(height: 4)
         }
         .padding(.horizontal, 2)
     }
@@ -279,12 +310,15 @@ struct DuelBar: View {
 /// dispatches its original ID and is only enabled when the engine allows it.
 struct FactoryPad: View {
     let frame: MinuteFrame
+    @Binding var tierPosition: Double
     let tap: (String) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption2) private var tierLabelSize = 10.0
-    @State private var tierIndex = Self.showcaseTierIndex
 
-    private var selectedIndex: Int { min(tierIndex, max(0, frame.tiers.count - 1)) }
+    private var selectedIndex: Int {
+        min(max(0, Int(tierPosition.rounded())), max(0, frame.tiers.count - 1))
+    }
 
     private var selected: MinuteFrame.Tier? {
         frame.tiers.indices.contains(selectedIndex) ? frame.tiers[selectedIndex] : nil
@@ -295,22 +329,10 @@ struct FactoryPad: View {
             VStack(spacing: 4) {
                 HStack(spacing: 4) {
                     Button {
-                        tierIndex = (selectedIndex + 1) % frame.tiers.count
+                        tierPosition = Double((selectedIndex + 1) % frame.tiers.count)
                     } label: {
                         VStack(spacing: 1) {
-                            HStack(spacing: 1) {
-                                ForEach(frame.tiers) { option in
-                                    let active = option.id == tier.id
-                                    Text(option.symbol)
-                                        .font(.system(size: tierLabelSize, weight: active ? .heavy : .semibold, design: .rounded))
-                                        .foregroundStyle(active ? Color.white : Color.white.opacity(0.72))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 2)
-                                        .background(Capsule().fill(Color.white.opacity(active ? 0.24 : 0)))
-                                }
-                            }
+                            tierStrip
                             HStack(spacing: 3) {
                                 PriceText(tier.owned)
                                 Image(systemName: "chevron.right").font(.caption2)
@@ -321,7 +343,7 @@ struct FactoryPad: View {
                     .buttonStyle(GameKeyStyle(tint: tint(tier), progress: nil))
                     .accessibilityLabel("Next tier")
                     .accessibilityValue("\(Self.tierNames[tier.symbol] ?? tier.symbol), tier \(selectedIndex + 1) of \(frame.tiers.count), \(tier.owned) generators")
-                    .accessibilityHint("Cycles through tiers without spending a game tap.")
+                    .accessibilityHint("Switches tiers without spending a game tap.")
                     .accessibilityIdentifier("watch-next-tier")
 
                     if let accelerate = choice("accelerate") {
@@ -358,14 +380,29 @@ struct FactoryPad: View {
         "TB": "Terabytes", "PB": "Petabytes"
     ]
 
-    private static var showcaseTierIndex: Int {
-        #if DEBUG
-        // Render the same unmodified game screen after navigating to the last
-        // tier of the five-tier showcase seed.
-        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseLastTier") ? 4 : 0
-        #else
-        return 0
-        #endif
+    private var tierStrip: some View {
+        GeometryReader { geometry in
+            let count = frame.tiers.count
+            let rowWidth = geometry.size.width - CGFloat(max(0, count - 1))
+            let emphasisWidth = min(6, rowWidth / 8)
+            let baseWidth = max(0, (rowWidth - emphasisWidth) / CGFloat(max(1, count)))
+            HStack(spacing: 1) {
+                ForEach(Array(frame.tiers.enumerated()), id: \.element.id) { index, option in
+                    let active = index == selectedIndex
+                    let weight = reduceMotion ? (active ? 1.0 : 0.0) : max(0, 1 - abs(tierPosition - Double(index)))
+                    Text(option.symbol)
+                        .font(.system(size: tierLabelSize + 3 * weight, weight: active ? .heavy : .semibold, design: .rounded))
+                        .foregroundStyle(active ? Color.white : Color.white.opacity(0.72))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: baseWidth + emphasisWidth * weight, height: tierLabelSize + 7)
+                        .background(Capsule().fill(Color.white.opacity(active ? 0.24 : 0)))
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .frame(height: tierLabelSize + 7)
+        .accessibilityHidden(true)
     }
 
     private func choice(_ id: String) -> MinuteFrame.Choice? {
