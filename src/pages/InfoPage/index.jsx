@@ -1283,6 +1283,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               {OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed and show a “Resumed from sleep” summary.
             </li>
             {normalSave && adsAvailable && <li>If the summary offers a rewarded video, finishing it gives you full-speed progress for that return. You still get normal progress without it.</li>}
+            <li>Nap (4 h), Siesta (8 h), Sweet Dreams (16 h), and Hibernate (24 h) count one real absence, regardless of your Sleep mode cap.</li>
           </ul>
         </ManualSection>
           <ManualSection {...section('reboot section', 'Reboot', '⏻', 'reboot reset kernels')}>
