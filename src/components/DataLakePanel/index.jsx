@@ -584,7 +584,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                   aria-label={`flush the ${label} Storage Pool`}
                   onClick={() => requestReset({
                     key: 'compactPool', title: `Flush ${label} Storage Pool?`, confirmLabel: 'Flush Pool',
-                    gain: `+${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} permanent Tape Drive capacity · Free rebuild`,
+                    gain: [`+${tapeDriveSizeLabel(DATA_LAKE_THOUSAND_SIZE, label)} permanent Tape Drive capacity`, 'Free rebuild'],
                     lose: ['This pool’s live storage', 'This pool’s lake contents'],
                     keep: ['Other pools', 'Power', 'Earlier pool bonuses', 'Factory progress'],
                     run: () => actions.flushStoragePool(tierIndex),

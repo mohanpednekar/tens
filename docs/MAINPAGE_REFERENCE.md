@@ -1042,7 +1042,8 @@ dialog. Later Purges still announce availability in the pinned banner, and a man
 the same specialized reward layout while its confirmation budget lasts. The prestige variant uses
 the Disk Full card’s large icon, warning-colored reward, centered tradeoffs and full-width primary
 action. Reboot, Reformat, Restage, Scale Up and Overclock use the same treatment; smaller resets
-use the compact dialog. The first ten Scale Up actions show the next unlock as a symbol near the
+use the compact dialog. Gain, Keep and Lose list each item on its own line, with Gain above
+the two tradeoff columns. The first ten Scale Up actions show the next unlock as a symbol near the
 button. QB points to Overclock; repeat QB actions omit the unlock symbol.
 
 The device tracks the actual number of presentations under `tens_reset_confirmations_v1`,

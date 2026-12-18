@@ -496,7 +496,7 @@ function App() {
     if (isProductionFrozen(game.state)) return
     requestSettingsReset({
       key: 'restart', title: 'Restart current Purge?', confirmLabel: 'Restart Purge',
-      gain: 'Fresh Factory run · No PP',
+      gain: ['Fresh Factory run', 'No PP'],
       lose: ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock', 'Active Power Boosts'],
       note: 'A running Challenge restarts.',
       keep: ['Foundry', 'Existing PP', 'Purge count', 'Permanent upgrades', 'Reboot progress'],
