@@ -399,6 +399,7 @@ const removeSlotStorage = slotId => {
   try {
     localStorage.removeItem(slotStateKey(slotId))
     localStorage.removeItem(slotTimestampKey(slotId))
+    localStorage.removeItem(slotSleepBeganKey(slotId))
     localStorage.removeItem(iCloudPriorKey(slotId))
   } catch {
     // Silently ignore
@@ -845,6 +846,28 @@ export const loadGameState = storage => {
 // null if there's no record of one (never saved, or an older save predating this feature). Used
 // to compute how long the game was closed for offline progress; a missing/invalid value means
 // "unknown", not "just now" — callers should skip offline progress rather than guess.
+// Separate device-local marker from the production save clock: background ticks
+// can keep saving without ending a continuous absence.
+const slotSleepBeganKey = slotId => `${slotTimestampKey(slotId)}_sleep_began`
+
+export const noteSleepBegan = (nowMs, slotId = getActiveSlotId()) => {
+  try {
+    const key = slotSleepBeganKey(slotId)
+    const existing = Number(localStorage.getItem(key))
+    if (existing > 0 && existing <= nowMs) return
+    localStorage.setItem(key, String(nowMs))
+  } catch { /* the currently open game also keeps a memory-only fallback */ }
+}
+
+export const takeSleepBegan = (slotId = getActiveSlotId()) => {
+  try {
+    const key = slotSleepBeganKey(slotId)
+    const start = Number(localStorage.getItem(key))
+    localStorage.removeItem(key)
+    return Number.isFinite(start) && start > 0 ? start : null
+  } catch { return null }
+}
+
 export const loadLastSaveTimestamp = () => {
   const slotId = getActiveSlotId()
   try {
