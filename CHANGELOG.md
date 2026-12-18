@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Reset confirmations show each gain on its own line.
 - Min It shows a live ranked list of all players and highlights your score.
 
 ### Security

@@ -385,7 +385,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       icon: isFrozen ? '💾' : '✦',
       rewardLabel: 'Purge reward',
       confirmLabel: firstPurgeFrozen ? 'Purge now' : inChallenge ? 'Complete challenge' : 'Purge',
-      gain: isRepeatChallengeCompletion ? 'Challenge clear · no additional PP' : inChallenge
+      gain: isRepeatChallengeCompletion ? ['Challenge clear', 'No additional PP'] : inChallenge
         ? 'Challenge reward'
         : `+${formatAmount(purgeAwardPreview)} Purge Point${purgeAwardPreview === 1 ? '' : 's'}`,
       lose: inChallenge ? ['Progress in this challenge run'] : ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock progress'],
@@ -400,7 +400,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       automated: Boolean(state.autoScaleUp && (state.autoScaleUpEnabled ?? true)),
       title: `Scale Up · ${scaleUpTargetTier.symbol}?`,
       confirmLabel: 'Scale Up',
-      gain: `×${scaleUpStepLabel} production${scaleUpUnlock ? ` · Unlock ${scaleUpUnlock.name}` : ''}`,
+      gain: [`×${scaleUpStepLabel} production`, ...(scaleUpUnlock ? [`Unlock ${scaleUpUnlock.name}`] : [])],
       lose: ['Factory balance', 'Tier levels', 'Accelerate progress'],
       keep: ['Foundry', 'Purge Points', 'Permanent upgrades', 'Prior Scale Up bonuses'],
       run: actions.scaleUp,

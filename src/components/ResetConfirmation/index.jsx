@@ -90,7 +90,9 @@ const Reward = styled.div`
   text-align: center;
   overflow-wrap: anywhere;
 
-  .label { margin-inline-end: 0.55em; color: ${p => p.theme.color.textMuted}; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  ul { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+  li + li { font-size: ${p => p.theme.type.scale.sm.size}; line-height: 1.3; }
+  .label { color: ${p => p.theme.color.textMuted}; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
 `
 const warnOnce = keyframes`
   0%, 100% { opacity: 1; }
@@ -111,6 +113,10 @@ const Remaining = styled.div`
   `}
 `
 
+function GainRows({ items }) {
+  return <ul role="list" aria-label="Gain">{[items].flat().map(item => <li key={item}>{item}</li>)}</ul>
+}
+
 function TradeoffColumn({ label, symbol, items, listId }) {
   return <div className={label.toLowerCase()}>
     <dt><span className="symbol" aria-hidden="true">{symbol}</span><span>{label}</span></dt>
@@ -125,7 +131,7 @@ function ResetTradeoffs({ prestige, gain, keep, lose, keepExtra = [], loseExtra 
   const loseId = `${id}-lose`
   const hasExtras = keepExtra.length > 0 || loseExtra.length > 0
   return <Tradeoffs $prestige={prestige}>
-    {!prestige && <div className="gain"><dt><span className="symbol" aria-hidden="true">+</span><span>Gain</span></dt><dd>{gain}</dd></div>}
+    {!prestige && <div className="gain"><dt><span className="symbol" aria-hidden="true">+</span><span>Gain</span></dt><dd><GainRows items={gain} /></dd></div>}
     <TradeoffColumn label="Keep" symbol="✓" listId={keepId} items={expanded ? [...keep, ...keepExtra] : keep} />
     <TradeoffColumn label="Lose" symbol="−" listId={loseId} items={expanded ? [...lose, ...loseExtra] : lose} />
     {note && <div className="note"><dt>Note</dt><dd>{note}</dd></div>}
@@ -184,7 +190,7 @@ export function useResetConfirmation(scope) {
       </Remaining> : <>
         {active.prestige && <Reward>
           <span className="label">Gain</span>
-          <strong role="group" aria-label={active.rewardLabel}>{active.gain}</strong>
+          <div role="group" aria-label={active.rewardLabel ?? `${active.confirmLabel} reward`}><GainRows items={active.gain} /></div>
         </Reward>}
         <ResetTradeoffs {...active} />
         <Remaining $prestige={active.prestige} $final={last}>
