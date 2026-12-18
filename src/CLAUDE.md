@@ -322,6 +322,8 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
+**Autobuyer Jump Start** (Firmware → Prestige, 20 PP): an enabled autobuyer on a tier with zero purchases buys one generator at its normal price on the first affordable update, even in level or bulk mode. The next buy starts a full normal interval. The unlock survives resets and saves, does not change production ticks, and is ignored in isolated runs.
+
 **Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart and Reboot; never inside challenges or when resuming a paused cycle. See `docs/ECONOMY_REFERENCE.md`.
 
 **Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/Restart current Purge/Reboot, but not while restoring a paused Factory cycle (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
