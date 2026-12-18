@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Clarified that Compression counts all powers of ten, with a googol required to claim PP.
 - After an update, opening a page in a tab that had already reloaded once for an earlier update now reloads again instead of showing an error.
 - Reset confirmations show each gain on its own line.
 - Factory challenge completion and frozen Purges use a single-action summary instead of a confirmation.
