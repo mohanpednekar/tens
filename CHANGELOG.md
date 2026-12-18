@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The iOS Grand Premiere candidate supports optional rewarded video for offline production.
 
 ### Changed
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.

@@ -289,7 +289,7 @@ jobs:
       TESTFLIGHT_CADENCE_LANE: ${{ needs.testflight-preflight.outputs.lane }}
       TESTFLIGHT_CADENCE_PERIOD: ${{ needs.testflight-preflight.outputs.period }}
       TESTFLIGHT_CADENCE_SHA: ${{ needs.testflight-preflight.outputs.sha }}
-      # Demo AdMob is compiled only into trusted Internal Only builds; external/manual stays ad-free.
+      # Internal Only uses demo AdMob; a private Production candidate must separately pass the live-ad guard.
       VITE_TENS_ADS_ENABLED: ${{ needs.testflight-preflight.outputs.lane == 'internal' && 'true' || 'false' }}
       VITE_TENS_DEMO_ADS_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' && 'true' || 'false' }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -322,6 +322,23 @@ jobs:
           node scripts/bump-version.mjs --validate-app-store-date-version="$TENS_RC_APP_STORE_VERSION"
           node scripts/store-release-notes.mjs --testflight "$version" production >/dev/null
           echo "Release Candidate: assign the uploaded build only to the private Release Candidate group." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify live AdMob configuration for the private candidate
+        if: env.TENS_RELEASE_PROFILE == 'production'
+        run: |
+          if [ "$(node -p 'require("./release-features.json").ads.production')" != true ]; then
+            exit 0
+          fi
+          app_path="${TENS_ADMOB_APP_ID_IOS:-}"
+          reward_path="${VITE_ADMOB_REWARDED_ID_IOS:-}"
+          if ! [[ "$app_path" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ &&
+                  "$reward_path" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ &&
+                  "${app_path%~*}" = "${reward_path%/*}" &&
+                  "${app_path%~*}" != ca-app-pub-3940256099942544 ]]; then
+            echo "::error::Set matching live iOS AdMob app and rewarded unit variables in store-release; sample IDs are not allowed."
+            exit 1
+          fi
+          echo "VITE_TENS_ADS_ENABLED=true" >> "$GITHUB_ENV"
 
       - name: Check required secrets
         env:
