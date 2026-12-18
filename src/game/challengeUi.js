@@ -1,5 +1,5 @@
-import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
-import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, isChallengeUnlocked } from './engine.js'
+import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers.js'
+import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, getOverclockLevel, isChallengeCompleted, isChallengeUnlocked, isTierUnlocked } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
 export const getAvailableFactoryChallengeIds = state => state?.intro?.mainGameUnlocked
@@ -28,6 +28,20 @@ export const getChallengeBeneficiary = def => {
   if (def.automation?.kind === 'tierAutobuyer') return `${def.target} autobuyer`
   if (def.automation?.kind === 'tierTickspeed') return `${def.target.replace(/^⚙ /, '')} tickspeed`
   return def.target
+}
+
+// F1 is the guided first clear, not a different run or a new progression requirement.
+export const showF1Help = (state, challengeId) => challengeId === 'F1' && !isChallengeCompleted(state, 'F1')
+
+export const getF1HelpTip = state => {
+  const challenge = getActiveChallenge(state)
+  if (!showF1Help(state, challenge?.id)) return null
+  if ((state.resources[MONEY_ID] ?? 0) >= challenge.goal) return 'Purge to finish Half Duplex.'
+  const [kilobytes, megabytes] = TIER_DEFINITIONS
+  if (getOverclockLevel(state) > 0 || (state.owned?.[megabytes.id] ?? 0) > 0) return null
+  if (isTierUnlocked(state)(megabytes)) return 'Buy Megabytes to move past the half-speed Kilobytes.'
+  if ((state.owned?.[kilobytes.id] ?? 0) > 0) return 'Build up Kilobytes, then Scale Up to open Megabytes.'
+  return 'Buy a Kilobytes generator to get production going.'
 }
 
 const secondsToNext = (elapsed, interval) => interval - (elapsed % interval)

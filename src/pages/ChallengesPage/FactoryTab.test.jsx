@@ -4,7 +4,7 @@ import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
 import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
-import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, TIER_DEFINITIONS } from 'game/layers'
+import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
 import { ChallengeStartDialog } from './FactoryTab'
 import PerksPage from 'pages/PerksPage'
@@ -87,6 +87,34 @@ describe('Firmware Challenges tab', () => {
 })
 
 describe('Factory challenge banner', () => {
+  it('guides F1 through early purchases and the final Purge, without showing tips on replays or in other challenges', () => {
+    const state = enterChallenge('F1')(owned())
+    const view = next => <ThemeProvider mode="dark"><ChallengeBanner state={next} onExit={vi.fn()} /></ThemeProvider>
+    const { rerender } = render(view(state))
+    const tip = () => screen.getByRole('status', { name: 'F1 for help' })
+    expect(tip()).toHaveTextContent('Buy a Kilobytes generator')
+    const growing = { ...state, owned: { ...state.owned, tier01: 1 } }
+    rerender(view(growing))
+    expect(tip()).toHaveTextContent('Scale Up to open Megabytes')
+    const revealed = {
+      ...growing,
+      everUnlockedTierIds: { ...growing.everUnlockedTierIds, tier02: true },
+      purchaseLevels: { ...growing.purchaseLevels, tier01: 3 },
+    }
+    rerender(view(revealed))
+    expect(tip()).toHaveTextContent('Buy Megabytes')
+    const underway = { ...revealed, owned: { ...revealed.owned, tier02: 1 } }
+    rerender(view(underway))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    const finish = { ...underway, resources: { ...underway.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    rerender(view(finish))
+    expect(tip()).toHaveTextContent('Purge to finish Half Duplex.')
+    rerender(view({ ...finish, challenges: { ...finish.challenges, completed: { F1: true } } }))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    rerender(view(enterChallenge('F2')(owned())))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+  })
+
   it('only shows Write Lock production status while it is halted', () => {
     const state = enterChallenge('F2')(owned())
     const withTheme = state => <ThemeProvider mode="dark"><ChallengeBanner state={state} onExit={vi.fn()} /></ThemeProvider>

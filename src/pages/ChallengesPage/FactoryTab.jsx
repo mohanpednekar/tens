@@ -2,7 +2,7 @@ import Button from 'components/Button'
 import ChallengeExitButton from 'components/ChallengeExitButton'
 import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
-import { formatChallengeGoal, formatChallengeTime, getChallengeBeneficiary, getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
+import { formatChallengeGoal, formatChallengeTime, getChallengeBeneficiary, getChallengeTitle, getChallengeUnlockCondition, showF1Help } from 'game/challengeUi'
 import { getActiveChallenge, getChallengeUnlockPurges, isChallengeCompleted, isChallengeUnlocked } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'game/layers'
 import { useState } from 'react'
@@ -256,6 +256,7 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
                     getChallengeUnlockCondition(selected.def)}
                 </DetailStatus>
                 <h2>{getChallengeTitle(selected.def)}</h2>
+                {selected.unlocked && showF1Help(state, selected.def.id) && <DetailStatus>Guided challenge</DetailStatus>}
               </div>
             </DetailHeader>
             {selected.unlocked && <Rule>{selected.def.rule}</Rule>}
