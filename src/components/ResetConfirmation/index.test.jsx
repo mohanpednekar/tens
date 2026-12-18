@@ -9,7 +9,7 @@ function SettingsReset({ purge, onRestart }) {
   return <>
     <button type="button" onClick={() => requestReset({
       key: 'restart', title: 'Restart current Purge?', confirmLabel: 'Restart Purge',
-      gain: 'A fresh run', lose: ['Factory progress', 'Tier levels'], keep: ['Foundry'], run: onRestart,
+      gain: ['A fresh run', 'No PP'], lose: ['Factory progress', 'Tier levels'], keep: ['Foundry'], run: onRestart,
     })}>Restart current Purge</button>
     {dialog}
   </>
@@ -24,6 +24,8 @@ test('an auto-advanced run cannot be restarted by the old dialog', async () => {
   await user.click(screen.getByRole('button', { name: 'Restart current Purge', exact: true }))
   const dialog = screen.getByRole('dialog', { name: 'Restart current Purge?' })
   expect(within(dialog).getByRole('button', { name: 'Restart Purge' })).toBeVisible()
+  expect(within(within(dialog).getByRole('list', { name: 'Gain' })).getAllByRole('listitem').map(item => item.textContent))
+    .toEqual(['A fresh run', 'No PP'])
   expect(within(dialog).getByText('You will see this confirmation only 9 more times.').nextElementSibling)
     .toHaveTextContent(/^Please read carefully$/)
   expect(within(within(dialog).getByRole('list', { name: 'Keep' })).getByRole('listitem')).toHaveTextContent('Foundry')

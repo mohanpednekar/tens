@@ -26,6 +26,19 @@
 		BEE50C41466E4A099E1F8222 /* ManualAssistantPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE50C41466E4A099E1F8221 /* ManualAssistantPlugin.swift */; };
 		F16A2C0CE54A4B64A79520A2 /* GameHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16A2C0CE54A4B64A79520A1 /* GameHapticsPlugin.swift */; };
 		DFBA2414CF1749B094D37012 /* FactoryOrientationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFBA2414CF1749B094D37011 /* FactoryOrientationPlugin.swift */; };
+		A7C0FFEE0000000000000011 /* TensWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000001 /* TensWatchApp.swift */; };
+		A7C0FFEE0000000000000012 /* MinuteViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000002 /* MinuteViews.swift */; };
+		A7C0FFEE0000000000000013 /* MinuteModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000003 /* MinuteModel.swift */; };
+		A7C0FFEE0000000000000014 /* MinuteFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000004 /* MinuteFrame.swift */; };
+		A7C0FFEE0000000000000015 /* AttemptBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000005 /* AttemptBank.swift */; };
+		A7C0FFEE0000000000000016 /* JSMinuteEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000006 /* JSMinuteEngine.swift */; };
+		A7C0FFEE0000000000000017 /* TensQuickJS.c in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000007 /* TensQuickJS.c */; };
+		A7C0FFEE0000000000000018 /* quickjs.c in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000008 /* quickjs.c */; settings = {COMPILER_FLAGS = "-w"; }; };
+		A7C0FFEE0000000000000019 /* libregexp.c in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE0000000000000009 /* libregexp.c */; settings = {COMPILER_FLAGS = "-w"; }; };
+		A7C0FFEE000000000000001A /* libunicode.c in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE000000000000000A /* libunicode.c */; settings = {COMPILER_FLAGS = "-w"; }; };
+		A7C0FFEE000000000000001B /* dtoa.c in Sources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE000000000000000B /* dtoa.c */; settings = {COMPILER_FLAGS = "-w"; }; };
+		A7C0FFEE000000000000001C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE000000000000000C /* Assets.xcassets */; };
+		A7C0FFEE000000000000001D /* minute-engine.js in Resources */ = {isa = PBXBuildFile; fileRef = A7C0FFEE000000000000000D /* minute-engine.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +64,23 @@
 		BEE50C41466E4A099E1F8221 /* ManualAssistantPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualAssistantPlugin.swift; sourceTree = "<group>"; };
 		F16A2C0CE54A4B64A79520A1 /* GameHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameHapticsPlugin.swift; sourceTree = "<group>"; };
 		DFBA2414CF1749B094D37011 /* FactoryOrientationPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FactoryOrientationPlugin.swift; sourceTree = "<group>"; };
+		A7C0FFEE000000000000001E /* TensWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TensWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7C0FFEE0000000000000001 /* TensWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TensWatchApp.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000002 /* MinuteViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinuteViews.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000003 /* MinuteModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinuteModel.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000004 /* MinuteFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinuteFrame.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000005 /* AttemptBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttemptBank.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000006 /* JSMinuteEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSMinuteEngine.swift; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000007 /* TensQuickJS.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = TensQuickJS.c; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000008 /* quickjs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = quickjs.c; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000009 /* libregexp.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = libregexp.c; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000A /* libunicode.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = libunicode.c; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000B /* dtoa.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = dtoa.c; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000D /* minute-engine.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "minute-engine.js"; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000E /* TensQuickJS.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TensQuickJS.h; sourceTree = "<group>"; };
+		A7C0FFEE000000000000000F /* TensWatch-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "TensWatch-Bridging-Header.h"; sourceTree = "<group>"; };
+		A7C0FFEE0000000000000010 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +92,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7C0FFEE0000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -70,6 +107,7 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				A7C0FFEE000000000000001F /* TensWatch */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -78,6 +116,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				A7C0FFEE000000000000001E /* TensWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -109,6 +148,45 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A7C0FFEE000000000000001F /* TensWatch */ = {
+			isa = PBXGroup;
+			children = (
+				A7C0FFEE0000000000000001 /* TensWatchApp.swift */,
+				A7C0FFEE0000000000000002 /* MinuteViews.swift */,
+				A7C0FFEE0000000000000003 /* MinuteModel.swift */,
+				A7C0FFEE0000000000000004 /* MinuteFrame.swift */,
+				A7C0FFEE0000000000000005 /* AttemptBank.swift */,
+				A7C0FFEE0000000000000006 /* JSMinuteEngine.swift */,
+				A7C0FFEE000000000000000E /* TensQuickJS.h */,
+				A7C0FFEE0000000000000007 /* TensQuickJS.c */,
+				A7C0FFEE000000000000000F /* TensWatch-Bridging-Header.h */,
+				A7C0FFEE000000000000000C /* Assets.xcassets */,
+				A7C0FFEE0000000000000020 /* QuickJS */,
+				A7C0FFEE0000000000000021 /* Generated */,
+			);
+			path = TensWatch;
+			sourceTree = "<group>";
+		};
+		A7C0FFEE0000000000000020 /* QuickJS */ = {
+			isa = PBXGroup;
+			children = (
+				A7C0FFEE0000000000000008 /* quickjs.c */,
+				A7C0FFEE0000000000000009 /* libregexp.c */,
+				A7C0FFEE000000000000000A /* libunicode.c */,
+				A7C0FFEE000000000000000B /* dtoa.c */,
+				A7C0FFEE0000000000000010 /* LICENSE */,
+			);
+			path = QuickJS;
+			sourceTree = "<group>";
+		};
+		A7C0FFEE0000000000000021 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				A7C0FFEE000000000000000D /* minute-engine.js */,
+			);
+			path = Generated;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -132,6 +210,23 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A7C0FFEE0000000000000022 /* TensWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A7C0FFEE0000000000000026 /* Build configuration list for PBXNativeTarget "TensWatch" */;
+			buildPhases = (
+				A7C0FFEE0000000000000023 /* Sources */,
+				A7C0FFEE0000000000000025 /* Frameworks */,
+				A7C0FFEE0000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TensWatch;
+			productName = TensWatch;
+			productReference = A7C0FFEE000000000000001E /* TensWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -144,6 +239,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					A7C0FFEE0000000000000022 = {
+						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -165,6 +264,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				A7C0FFEE0000000000000022 /* TensWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -185,6 +285,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7C0FFEE0000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7C0FFEE000000000000001C /* Assets.xcassets in Resources */,
+				A7C0FFEE000000000000001D /* minute-engine.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -202,6 +311,24 @@
 				EE166A2B83BA428A8A571001 /* AppIconPlugin.swift in Sources */,
 				547DEA14278849A6B8A3CEBC /* GameServicesPlugin.swift in Sources */,
 				DFBA2414CF1749B094D37012 /* FactoryOrientationPlugin.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A7C0FFEE0000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7C0FFEE0000000000000011 /* TensWatchApp.swift in Sources */,
+				A7C0FFEE0000000000000012 /* MinuteViews.swift in Sources */,
+				A7C0FFEE0000000000000013 /* MinuteModel.swift in Sources */,
+				A7C0FFEE0000000000000014 /* MinuteFrame.swift in Sources */,
+				A7C0FFEE0000000000000015 /* AttemptBank.swift in Sources */,
+				A7C0FFEE0000000000000016 /* JSMinuteEngine.swift in Sources */,
+				A7C0FFEE0000000000000017 /* TensQuickJS.c in Sources */,
+				A7C0FFEE0000000000000018 /* quickjs.c in Sources */,
+				A7C0FFEE0000000000000019 /* libregexp.c in Sources */,
+				A7C0FFEE000000000000001A /* libunicode.c in Sources */,
+				A7C0FFEE000000000000001B /* dtoa.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,6 +511,69 @@
 			};
 			name = Release;
 		};
+		A7C0FFEE0000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Tens;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.mohanpednekar.tens;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohanpednekar.tens.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_OBJC_BRIDGING_HEADER = "TensWatch/TensWatch-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		A7C0FFEE0000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Tens;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.mohanpednekar.tens;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mohanpednekar.tens.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_OBJC_BRIDGING_HEADER = "TensWatch/TensWatch-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -401,6 +591,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A7C0FFEE0000000000000026 /* Build configuration list for PBXNativeTarget "TensWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7C0FFEE0000000000000027 /* Debug */,
+				A7C0FFEE0000000000000028 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

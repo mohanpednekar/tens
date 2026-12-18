@@ -8254,6 +8254,86 @@ describe('getOfflineEffectiveSeconds', () => {
   })
 })
 
+describe('Autobuyer Jump Start', () => {
+  const id = TIER_DEFINITIONS[0].id
+  const firstCost = getTierCost(TIER_DEFINITIONS[0], 1)
+  const update = seconds => tickGame(seconds, boostEngine.AUTOBUYER_UNIT_BATCH)
+  const starting = (balance = 1e8, points = 20) => {
+    const initial = createInitialGameState()
+    return {
+      ...initial,
+      resources: { ...initial.resources, [MONEY_ID]: balance },
+      autobuyers: { ...initial.autobuyers, [id]: 1 },
+      purge: { ...initial.purge, count: 1, points },
+    }
+  }
+  const buy = boostEngine.buyAutobuyerJumpStart
+
+  it('costs 20 PP once, changes no production clock, and survives restarting the Factory', () => {
+    const state = starting()
+    const owned = buy(state)
+    expect(owned.autobuyerJumpStartUnlocked).toBe(true)
+    expect(owned.purge.points).toBe(0)
+    expect(owned.tierProductionAccumulators).toBe(state.tierProductionAccumulators)
+    expect(owned.purchased).toBe(state.purchased)
+    expect(buy(owned)).toBe(owned)
+    const poor = starting(1e8, 19)
+    expect(buy(poor)).toBe(poor)
+    expect(boostEngine.restartPurge(owned).autobuyerJumpStartUnlocked).toBe(true)
+  })
+
+  it('buys exactly one even in level mode, pays full price, then waits a full interval', () => {
+    const input = buy(starting())
+    expect(update(0.1)(starting()).purchased[id]).toBe(0)
+    const funded = tickGame(0.1)(input)
+    expect(funded.purchased[id]).toBe(1)
+    expect(funded.resources[MONEY_ID]).toBe(input.resources[MONEY_ID] - firstCost)
+    expect(funded.autobuyerAttemptBudgets[id]).toBe(0)
+    const almost = update(0.99)(funded)
+    expect(almost.purchased[id]).toBe(1)
+    expect(update(0.01)(almost).purchased[id]).toBe(2)
+  })
+
+  it('waits for funds and does not spend banked attempts on the second buy immediately', () => {
+    const broke = update(4)(buy(starting(0)))
+    expect(broke.purchased[id]).toBe(0)
+    const after = update(0.1)({ ...broke, resources: { ...broke.resources, [MONEY_ID]: 1e8 } })
+    expect(after.purchased[id]).toBe(1)
+    expect(after.autobuyerAttemptBudgets[id]).toBe(0)
+  })
+
+  it('does not affect disabled autobuyers, isolated runs, or a tier already bought by hand', () => {
+    const live = buy(starting())
+    expect(update(0.1)({ ...live, autobuyersEnabled: { ...live.autobuyersEnabled, [id]: false } }).purchased[id]).toBe(0)
+    expect(update(0.1)({ ...live, runLevers: {} }).purchased[id]).toBe(0)
+    expect(update(0.1)(buyTier(id)(live)).purchased[id]).toBe(1)
+  })
+
+  it('applies independently when a later tier unlocks', () => {
+    const live = buy(starting())
+    const later = TIER_DEFINITIONS[1]
+    const prepared = {
+      ...live,
+      autobuyers: { ...live.autobuyers, [later.id]: 1 },
+      purchased: { ...live.purchased, [id]: 1 },
+      everUnlockedTierIds: { ...live.everUnlockedTierIds, [later.id]: true },
+    }
+    expect(update(0.1)(prepared).purchased[later.id]).toBe(0)
+    const revealed = { ...prepared, purchaseLevels: { ...prepared.purchaseLevels, [id]: 3 } }
+    const first = update(0.1)(revealed)
+    expect(first.purchased[later.id]).toBe(1)
+    expect(first.purchased[id]).toBe(1)
+    expect(update(1.9)(first).purchased[later.id]).toBe(1)
+    expect(update(2)(first).purchased[later.id]).toBe(2)
+  })
+
+  it('uses the same first-buy rule during offline progress', () => {
+    const live = buy(starting())
+    expect(applyOfflineProgress(1, boostEngine.AUTOBUYER_UNIT_BATCH)(live).purchased[id]).toBe(1)
+    expect(applyOfflineProgress(2, boostEngine.AUTOBUYER_UNIT_BATCH)(live).purchased[id]).toBe(2)
+  })
+})
+
 describe('Cache Warm', () => {
   const kb = TIER_DEFINITIONS[0].id
   const blockSize = DEFAULT_PURCHASE_BLOCK_SIZE

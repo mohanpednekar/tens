@@ -27,6 +27,11 @@ describe('Sentry adapter', () => {
     expect(installed.some(name => /tracing|replay|feedback/i.test(name))).toBe(false)
   })
 
+  it('identifies reports only by the anonymous player ID, when there is one', () => {
+    expect(buildSentryOptions({ dsn: DSN, playerId: 'c'.repeat(32) }).initialScope).toEqual({ user: { id: 'c'.repeat(32) } })
+    expect(buildSentryOptions({ dsn: DSN })).not.toHaveProperty('initialScope')
+  })
+
   it('tags later events, e.g. which save a Dev Mode build is playing', () => {
     setTag('dev_save', 'on')
     expect(getIsolationScope().getScopeData().tags).toMatchObject({ dev_save: 'on' })

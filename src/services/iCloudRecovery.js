@@ -14,7 +14,7 @@ const hasFlag = value => value === true || number(value) > 0
 const union = (a, b) => [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])]
 const upgrades = [
   'scaleUpHeadStartLevel', 'sleepModeCapLevel', 'prestigeDoublePpLevel',
-  'playtimeBonusUnlocked', 'cacheWarmUnlocked', 'prestigeSpeedBonusUnlocked',
+  'playtimeBonusUnlocked', 'cacheWarmUnlocked', 'autobuyerJumpStartUnlocked', 'prestigeSpeedBonusUnlocked',
   'autoPurge', 'autoScaleUp', 'autoXpTickspeed', 'autoGlobalTickspeed',
 ]
 const earnedSigns = (a, b) => union(a, b).map(key => Number(hasFlag(a?.[key])) - Number(hasFlag(b?.[key])))

@@ -1,8 +1,8 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
+import { createInitialGameState, getMaxOfflineSeconds, getOfflineEffectiveSeconds, applyOfflineProgress, recordSleepAbsence, applyLoginAutoBoost, AUTOBUYER_UNIT_BATCH, latchComputeFlopsPageUnlocked } from './engine.js'
 import { isAnyTrialAutoPauseOn, syncDailyViewing } from './dailyChallenges'
 import { OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS } from './layers'
-import { discardIncompatibleActiveSaveIfNeeded, loadBuyUnitPreference, loadGameState, loadLastSaveTimestamp, loadSavesMeta } from './storage'
+import { discardIncompatibleActiveSaveIfNeeded, loadBuyUnitPreference, loadGameState, loadLastSaveTimestamp, loadSavesMeta, takeSleepBegan } from './storage'
 
 // React-free session logic (initial load, offline catch-up, Sandbox catch-up) used by useIncrementalGame.
 
@@ -67,6 +67,7 @@ export const computeInitialGame = () => {
   loadSavesMeta()
   const incompatibleSaveReason = discardIncompatibleActiveSaveIfNeeded()
   const loaded = loadGameState()
+  const sleepBegan = typeof document === 'undefined' || document.visibilityState === 'visible' ? takeSleepBegan() : null
   if (!loaded) {
     return {
       state: createInitialGameState(),
@@ -78,13 +79,14 @@ export const computeInitialGame = () => {
   }
 
   const lastSaveTimestamp = loadLastSaveTimestamp()
-  const elapsedRealSeconds = lastSaveTimestamp ? (Date.now() - lastSaveTimestamp) / 1000 : 0
+  const now = Date.now()
+  const elapsedRealSeconds = lastSaveTimestamp ? (now - lastSaveTimestamp) / 1000 : 0
   const caughtUp = computeOfflineCatchUp(elapsedRealSeconds, loaded, autobuyerBatchFor(loadBuyUnitPreference()))
   const result = caughtUp ?? { state: prepareLoadedTrialClock(loaded), offlineProgress: null }
   return {
     ...result,
     // Opening the game is a login: Auto Boost starts after the away time is caught up (applyLoginAutoBoost).
-    state: applyLoginAutoBoost(latchComputeFlopsPageUnlocked(result.state)),
+    state: applyLoginAutoBoost(latchComputeFlopsPageUnlocked(sleepBegan === null ? result.state : recordSleepAbsence((now - sleepBegan) / 1000)(result.state))),
     incompatibleSaveReason: null,
     // Earned map before offline catch-up, so AchievementToasts announces away-time unlocks.
     baselineEarned: loaded.achievements?.earned ?? {},

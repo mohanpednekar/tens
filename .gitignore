@@ -140,3 +140,6 @@ fastlane/test_output/
 build/ios/
 vendor/bundle/
 .bundle/
+
+# Apple Watch Min It engine bundle (scripts/build-watch-engine.mjs)
+ios/App/TensWatch/Generated/

@@ -177,6 +177,13 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
+    id: 'autobuyerJumpStart', introducedIn: 'next', updatedIn: 'next',
+    page: 'perks', manualSection: 'prestige section', priority: 96,
+    trigger: firstPurge,
+    eligible: state => state.autobuyerJumpStartUnlocked === true && !state.challenges?.active && !state.runLevers && !state.runPeaks,
+    steps: [step('Autobuyer Jump Start', 'An enabled autobuyer buys your first generator in an untouched tier as soon as you can afford it. The next buy waits the full interval. Production ticks stay the same.', '⚡')],
+  },
+  {
     id: 'scaleUpHeadStart', introducedIn: '0.60.0', updatedIn: '0.60.0',
     page: 'perks', manualSection: 'prestige section', priority: 96,
     trigger: firstPurge,
@@ -221,10 +228,10 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Compute (Flops)', `Compute opens at ${COMPUTE_FLOPS_REVEAL_PP} PP. Spend PP on Compute tiers to generate Flops and boost Factory production.`, '🖥️')],
   },
   {
-    id: 'sleep', introducedIn: '0.9.1', updatedIn: '0.37.0',
+    id: 'sleep', introducedIn: '0.9.1', updatedIn: 'next',
     page: 'perks', manualSection: 'sleep mode section', priority: 65,
     trigger: firstPurge,
-    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
+    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
   },
   {
     id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.59.0', whatsNew: { '0.59.0': 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },

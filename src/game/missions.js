@@ -109,10 +109,10 @@ const deriveMission = state => {
   }
   if (!isOverflowModeUnlocked(state) && power >= NEAR_PURGE_POWER) {
     return mission(purged ? PURGE_MISSION : 'googol', factoryPage, {
-      title: 'Reach a googol to Purge',
+      title: purged ? 'Reach a googol to Purge' : 'Reach a googol',
       hint: 'Build more levels and upgrade Accelerate to push the balance higher.',
       progress: progress(power, 100, 'powers of ten'),
-    }, { title: purged ? 'Purge' : 'Make your first Purge' }, purged ? compute : undefined)
+    }, purged ? { title: 'Purge' } : undefined, compute)
   }
 
   const isUnlocked = isTierUnlocked(state)

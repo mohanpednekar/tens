@@ -1,5 +1,5 @@
 import { test, expect } from './player-test.js'
-import { createInitialGameState } from '../src/game/engine.js'
+import { applyAutobuyerMilestones, createInitialGameState, enterChallenge, getPurgeGoalBits } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { ERA_ELIGIBILITY_PP, PURGE_THRESHOLD } from '../src/game/layers.js'
 import { RESET_CONFIRMATION_KEY } from '../src/game/resetConfirmation.js'
@@ -30,12 +30,13 @@ const screenshot = async (page, dialog, name) => {
   await dialog.screenshot({ path: `/tmp/tens-reset-${name}.png` })
 }
 
-test('the last manual Purge confirmation shows the reward and requires acknowledgement before the reset', async ({ page }) => {
+test('the last optional Overflow Purge confirmation shows the reward and requires acknowledgement before the reset', async ({ page }) => {
   test.setTimeout(60000)
   await boot(page, state => ({
-    ...state, resources: { ...state.resources, base: PURGE_THRESHOLD }, purge: { ...state.purge, count: 2 },
+    ...state, resources: { ...state.resources, base: PURGE_THRESHOLD }, purge: { ...state.purge, count: 2, unboundedUnlocked: true },
   }), { purge: 9 })
-  const purge = page.getByLabel('purge available banner').getByRole('button', { name: /^Purge / })
+  await expect(page.getByRole('dialog', { name: 'Purge ready', exact: true })).toHaveCount(0)
+  const purge = page.getByRole('button', { name: 'purge points display', exact: true })
   await purge.click()
   const dialog = page.getByRole('dialog', { name: 'Purge?', exact: true })
   await expect(dialog.getByRole('group', { name: 'Purge reward' })).toHaveText('+1 Purge Point')
@@ -65,6 +66,44 @@ test('the last manual Purge confirmation shows the reward and requires acknowled
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).purge, RESET_CONFIRMATION_KEY)).toBe(10)
 })
 
+test('a frozen Factory opens its Purge summary directly, without using the confirmation counter', async ({ page }) => {
+  await boot(page, state => ({
+    ...state, resources: { ...state.resources, base: PURGE_THRESHOLD }, purge: { ...state.purge, count: 2 },
+  }), { purge: 9 })
+  const summary = page.getByRole('dialog', { name: 'Purge ready', exact: true })
+  await expect(summary.getByRole('group', { name: 'Purge reward' })).toHaveText('+1 Purge Point')
+  await expect(summary.getByRole('button')).toHaveText(['Purge'])
+  await expect(summary.getByText(/confirmation|read carefully/i)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(summary).toBeVisible()
+  await summary.getByRole('button', { name: 'Purge', exact: true }).click()
+  await expect(summary).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.count)).toBe(3)
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).purge, RESET_CONFIRMATION_KEY)).toBe(9)
+})
+
+test('a halted challenge opens an informational reward screen and resumes the main run', async ({ page }) => {
+  await boot(page, state => {
+    const entered = enterChallenge('F1')(applyAutobuyerMilestones({
+      ...state, purge: { ...state.purge, count: 5, points: 2 },
+      purchaseLevels: { ...state.purchaseLevels, tier01: 3 },
+    }))
+    if (entered.challenges.active !== 'F1') throw new Error('F1 seed did not enter the challenge')
+    return { ...entered, resources: { ...entered.resources, base: getPurgeGoalBits(entered) } }
+  }, { purge: 9 })
+  const summary = page.getByRole('dialog', { name: 'Challenge goal reached', exact: true })
+  await expect(summary.getByRole('group', { name: 'Challenge reward' })).toHaveText('Unlock Kilobytes autobuyer speed upgrades')
+  await expect(summary.getByRole('button')).toHaveText(['Complete challenge'])
+  await expect(summary.getByText(/confirmation|read carefully/i)).toHaveCount(0)
+  await summary.getByRole('button', { name: 'Complete challenge', exact: true }).click()
+  await expect(summary).toHaveCount(0)
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
+  await expect.poll(async () => (await save()).challenges.active).toBeNull()
+  await expect.poll(async () => (await save()).challenges.completed.F1).toBe(true)
+  await expect.poll(async () => (await save()).purchaseLevels.tier01).toBe(3)
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).purge, RESET_CONFIRMATION_KEY)).toBe(9)
+})
+
 test('QB Scale Up starts with twenty confirmations even after KB is exhausted', async ({ page }) => {
   test.setTimeout(60000)
   await boot(page, state => ({
@@ -81,6 +120,11 @@ test('QB Scale Up starts with twenty confirmations even after KB is exhausted', 
   await page.getByRole('button', { name: /^Scale Up \(requires 3 completed Quettabytes levels\)/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Scale Up · QB?', exact: true })
   await expect(dialog.getByText('You will see this confirmation only 19 more times.', { exact: true })).toBeVisible()
+  const gains = dialog.getByRole('list', { name: 'Gain', exact: true }).getByRole('listitem')
+  await expect(gains).toHaveText([/^×.+ production$/, 'Unlock Overclock'])
+  const primary = await gains.nth(0).boundingBox()
+  const secondary = await gains.nth(1).boundingBox()
+  expect(secondary.y).toBeGreaterThanOrEqual(primary.y + primary.height)
   await screenshot(page, dialog, 'qb')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(dialog).toHaveCount(0)

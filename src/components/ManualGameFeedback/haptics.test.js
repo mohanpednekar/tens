@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMinuteClockPulse, getAcceptedTapControl, readHapticPreference, skipTapHaptic, trackTapHaptic } from './haptics'
+import { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse, getAcceptedTapControl, readHapticPreference, skipTapHaptic, trackTapHaptic } from './haptics'
 
 const tap = (target, detail = {}) => ({ target, isTrusted: true, button: 0, ...detail })
 
@@ -65,7 +65,20 @@ describe('haptic preferences', () => {
   })
 })
 
-it('Min It clock gives quiet ticks, then alternating stronger ticks, and stops at zero', () => {
-  expect([60, 25, 11, 10, 9, 2, 1, 0].map(getMinuteClockPulse))
-    .toEqual(['tap', 'tap', 'tap', 'light', 'medium', 'light', 'medium', null])
+it('Min It clock opens with a start buzz, gives quiet ticks, then alternating stronger ticks, and stops at zero', () => {
+  expect([60, 59, 25, 11, 10, 9, 2, 1, 0].map(getMinuteClockPulse))
+    .toEqual(['start', 'tap', 'tap', 'tap', 'light', 'medium', 'light', 'medium', null])
+})
+
+it('Min It result buzz follows the outcome, and a solo round ends on the win buzz', () => {
+  expect(['win', 'loss', 'tie', null, 'none'].map(getMinuteResultPulse)).toEqual(['win', 'loss', 'tie', 'win', null])
+})
+
+it('Min It outcome matches the result heading, with no buzz when nobody won', () => {
+  expect(getMinuteOutcome({ winners: [1] }, 1)).toBe('win')
+  expect(getMinuteOutcome({ winners: [0, 1] }, 1)).toBe('tie')
+  expect(getMinuteOutcome({ winners: [0] }, 1)).toBe('loss')
+  // The opponent left, so only one player finished: the heading reads "No winner".
+  expect(getMinuteOutcome({ winners: [] }, 1)).toBe('none')
+  expect(getMinuteResultPulse(getMinuteOutcome({ winners: [] }, 1))).toBeNull()
 })
