@@ -45,7 +45,7 @@ import { COST_ICON } from 'components/icons'
 import { isDevModeActive, loadGameState } from 'game/storage'
 import { SANDBOX_RETURN_WINDOW_MS } from 'game/sandboxStorage'
 import { POOL_2_VISIBLE_CAPACITY, FRESH_CYCLE_BLOCK_BITS, derivePurchaseFieldsFromCounts, seedMainGameState, expandSettingsSections, openSettings, openPerksTab, openFactorySync } from './appTestHarness'
-import App, { loadWithReload, RELOAD_FLAG } from './App'
+import App, { loadWithReload, RELOAD_FLAG, RELOAD_WINDOW_MS } from './App'
 import { trackNativeConfirm } from 'components/ConfirmDialog'
 import DiskArrayRow from 'components/DiskArrayRow'
 import ByteFoundryPage, { formatBitsTransition, getBufferSecondsToFull } from 'pages/ByteFoundryPage'
@@ -4063,6 +4063,25 @@ describe('loadWithReload', () => {
     expect(reload).toHaveBeenCalledTimes(1)
     expect(settled).not.toHaveBeenCalled()
     await expect(loadWithReload(fail, reload)).rejects.toThrow('404')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a guard left over from an earlier deploy does not block the next reload', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '1')
+    loadWithReload(fail, reload, () => 10_000_000)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(sessionStorage.getItem(RELOAD_FLAG)).toBe('10000000')
+  })
+
+  test('a failure soon after the reload rethrows, one after the window reloads again', async () => {
+    const fail = () => Promise.reject(new Error('404'))
+    sessionStorage.setItem(RELOAD_FLAG, '5000000')
+    await expect(loadWithReload(fail, reload, () => 5_000_000 + RELOAD_WINDOW_MS - 1)).rejects.toThrow('404')
+    expect(reload).not.toHaveBeenCalled()
+    loadWithReload(fail, reload, () => 5_000_000 + RELOAD_WINDOW_MS)
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
     expect(reload).toHaveBeenCalledTimes(1)
   })
 })

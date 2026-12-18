@@ -87,9 +87,13 @@ const useMaskedHinge = bookFold => {
 export const RELOAD_FLAG = 'tens_chunk_reload'
 
 // Wraps a dynamic page import: a deploy can delete an old tab's hashed chunks, so on a failed load
-// reload once (sessionStorage-guarded) to pick up the new build. A successful load clears the guard
-// so a later deploy in the same tab is also recoverable.
-export const loadWithReload = (loader, reload = () => window.location.reload()) =>
+// reload once to pick up the new build. The guard holds the time of that reload, so a second failure
+// right after it surfaces the error instead of looping, while a later deploy in the same tab can
+// still recover even if no lazy page loaded in between (a sticky flag blocked that: Sentry TENS-1).
+// A successful load clears the guard.
+export const RELOAD_WINDOW_MS = 60_000
+
+export const loadWithReload = (loader, reload = () => window.location.reload(), now = Date.now) =>
   loader().then(
     module => {
       try { sessionStorage.removeItem(RELOAD_FLAG) } catch { /* storage unavailable */ }
@@ -97,8 +101,9 @@ export const loadWithReload = (loader, reload = () => window.location.reload()) 
     },
     error => {
       try {
-        if (!sessionStorage.getItem(RELOAD_FLAG)) {
-          sessionStorage.setItem(RELOAD_FLAG, '1')
+        const last = Number(sessionStorage.getItem(RELOAD_FLAG))
+        if (!(last > 0 && now() - last < RELOAD_WINDOW_MS)) {
+          sessionStorage.setItem(RELOAD_FLAG, String(now()))
           reload()
           return new Promise(() => {})
         }
