@@ -1197,4 +1197,10 @@ describe("Moore's Law", () => {
     const refused = scaleUpGame({ ...fresh(), activePlaySeconds: 50 })
     expect(refused.achievements.counters.lastScaleUpPlaySeconds).toBeUndefined()
   })
+  it('stays hidden until Scale Up itself is revealed, so its trigger never spoils Scale Up', () => {
+    const def = ACHIEVEMENT_DEFINITIONS.find(d => d.id === 'mooresLaw')
+    const factory = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    expect(isAchievementRevealed(factory, def)).toBe(false)
+    expect(isAchievementRevealed({ ...factory, guides: { ...factory.guides, scaleUpRevealed: true } }, def)).toBe(true)
+  })
 })
