@@ -282,7 +282,14 @@ struct FactoryPad: View {
     let tap: (String) -> Void
 
     @State private var tierID: String?
-    @State private var showsTiers = false
+    @State private var showsTiers: Bool = {
+        #if DEBUG
+        // Capture the real picker on the Watch simulator; gameplay is unmodified.
+        return ProcessInfo.processInfo.arguments.contains("-TensWatchShowcaseTiers")
+        #else
+        return false
+        #endif
+    }()
 
     private var selected: MinuteFrame.Tier? {
         frame.tiers.first { $0.id == tierID } ?? frame.tiers.first
