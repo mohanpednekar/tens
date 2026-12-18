@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Reset confirmations show each gain on its own line.
+- Factory challenge completion and frozen Purges use a single-action summary instead of a confirmation.
 - Min It shows a live ranked list of all players and highlights your score.
 
 ### Security

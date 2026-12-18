@@ -156,14 +156,14 @@ export function useResetConfirmation(scope) {
       setPending(null)
     }
   }, [scope])
-  const requestReset = ({ key, automated = false, showOnly = false, run, ...tradeoffs }) => {
+  const requestReset = ({ key, automated = false, showOnly = false, summaryOnly = false, run, ...tradeoffs }) => {
     if (pendingRef.current?.scope === scope) return
-    const remaining = takeResetConfirmation(key, automated, undefined, { deferLast: true })
-    if (remaining === null) {
+    const remaining = summaryOnly ? null : takeResetConfirmation(key, automated, undefined, { deferLast: true })
+    if (remaining === null && (!summaryOnly || automated)) {
       if (!showOnly) run()
       return
     }
-    const next = { scope, resetKey: key, run, remaining, ...tradeoffs }
+    const next = { scope, resetKey: key, run, remaining, summaryOnly, ...tradeoffs }
     pendingRef.current = next
     setPending(next)
   }
@@ -171,7 +171,7 @@ export function useResetConfirmation(scope) {
   const last = active?.remaining === 0
   const confirmingLast = last && active.confirmingLast
   const dialog = active && (
-    <ConfirmDialog key={confirmingLast ? 'confirm-last' : 'review'} open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={last && !confirmingLast ? 'Continue' : active.confirmLabel} onCancel={dismiss}
+    <ConfirmDialog key={confirmingLast ? 'confirm-last' : 'review'} open title={active.title} ariaLabel={active.ariaLabel} confirmLabel={last && !confirmingLast ? 'Continue' : active.confirmLabel} onCancel={dismiss} dismissible={!active.summaryOnly}
       prestige={active.prestige} compactReset={!active.prestige} titleIcon={active.icon} subtitle={active.status}
       onConfirm={() => {
         if (pendingRef.current !== active) return
@@ -193,11 +193,11 @@ export function useResetConfirmation(scope) {
           <div role="group" aria-label={active.rewardLabel ?? `${active.confirmLabel} reward`}><GainRows items={active.gain} /></div>
         </Reward>}
         <ResetTradeoffs {...active} />
-        <Remaining $prestige={active.prestige} $final={last}>
+        {!active.summaryOnly && <Remaining $prestige={active.prestige} $final={last}>
           <p>{active.remaining === 0 ? 'This is the last time you will see this confirmation.' :
             `You will see this confirmation only ${active.remaining} more ${active.remaining === 1 ? 'time' : 'times'}.`}</p>
           <p>Please read carefully</p>
-        </Remaining>
+        </Remaining>}
       </>}
     </ConfirmDialog>
   )

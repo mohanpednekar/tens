@@ -1,7 +1,7 @@
 import { getComputeBoostDescription, isFactoryTierBoosted } from 'components/BoostBadge'
 import BoostTimerBar from 'components/BoostTimerBar'
 import ChallengeBanner from 'components/ChallengeBanner'
-import { formatChallengeGoal } from 'game/challengeUi'
+import { formatChallengeGoal, getChallengeBeneficiary } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
@@ -231,8 +231,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // All production and purchasing freezes the instant Money reaches PURGE_THRESHOLD (see
   // isProductionFrozen in engine.js) — Prestige is the only remaining action. The first time
   // this ever happens (before the player has purged even once) it's a mandatory full-screen
-  // takeover; every time after that, it's a compact banner pinned to the top of the page instead,
-  // since the player already knows what Prestige does.
+  // takeover. Later halts also present the reward summary, with a pinned banner behind it.
   const isFrozen = isProductionFrozen(state)
   const activeChallenge = getActiveChallenge(state)
   const challengeDisabled = effect => activeChallenge?.effect === effect
@@ -246,7 +245,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   // and growing over the course of a run; computed once here rather than per-tier below, since
   // every tier shares the same value.
   const purchaseBlockSize = getPurchaseBlockSize(state)
-  const firstPurgeFrozen = isFrozen && isFirstRun
+  const firstPurgeFrozen = isFrozen && isFirstRun && !activeChallenge
   const showTopPurgeBar = isFrozen
   // PurgeProgressBar is pinned to the bottom (above AppNav). Hide the page title only when
   // something actually occupies the top: challenge banner, purge-available banner, a daily-run
@@ -356,7 +355,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const canConsumeLastTierXp = isLastTierXpUnlocked && hasRestagePurchase && !isFrozen && !challengeDisabled('restageDisabled') && lastTierXpBalance >= lastTierXpMinConsumption
   const lastTierXpConsumeBonusLabel = formatBonusOrMultiplier(getLastTierXpTickspeedMultiplier(lastTierXpBalance))
   const resetScope = [game.savesMeta?.activeSlotId, game.sandboxActive, activeChallenge?.id, state.era?.count,
-    purge.count, state.scaleUpCount, scaleUpTargetTier.id, overclockLevel, lastTierXpConsumed].join(':')
+    purge.count, isFrozen, state.scaleUpCount, scaleUpTargetTier.id, overclockLevel, lastTierXpConsumed].join(':')
   const { requestReset, dialog: resetDialog } = useResetConfirmation(resetScope)
   const handleConsumeLastTierXp = () => {
     if (!canConsumeLastTierXp) return
@@ -377,16 +376,16 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
     if (!canPurge) return
     const inChallenge = Boolean(activeChallenge)
     requestReset({
-      key: 'purge', showOnly: showOnly === true, prestige: true,
+      key: 'purge', showOnly: showOnly === true, prestige: true, summaryOnly: isFrozen,
       automated: (state.autoPurge ?? null) !== null && (state.autoPurgeEnabled ?? true),
-      title: firstPurgeFrozen ? 'Disk full' : inChallenge ? 'Complete challenge?' : 'Purge?',
+      title: firstPurgeFrozen ? 'Disk full' : inChallenge ? (isFrozen ? 'Challenge goal reached' : 'Complete challenge?') : isFrozen ? 'Purge ready' : 'Purge?',
       ariaLabel: firstPurgeFrozen ? 'Purge required' : undefined,
       status: isFrozen ? 'Production stopped' : undefined,
       icon: isFrozen ? '💾' : '✦',
-      rewardLabel: 'Purge reward',
+      rewardLabel: inChallenge ? 'Challenge reward' : 'Purge reward',
       confirmLabel: firstPurgeFrozen ? 'Purge now' : inChallenge ? 'Complete challenge' : 'Purge',
       gain: isRepeatChallengeCompletion ? ['Challenge clear', 'No additional PP'] : inChallenge
-        ? 'Challenge reward'
+        ? `Unlock ${getChallengeBeneficiary(activeChallenge)} speed upgrades`
         : `+${formatAmount(purgeAwardPreview)} Purge Point${purgeAwardPreview === 1 ? '' : 's'}`,
       lose: inChallenge ? ['Progress in this challenge run'] : ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock progress'],
       keep: inChallenge ? ['Your main run', 'Foundry', 'Permanent progress'] : ['Foundry', 'Existing Purge Points', 'Upgrades', 'Active Power Boosts'],
@@ -419,11 +418,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       run: actions.overclock,
     })
   }
-  // Show the first frozen Factory's prestige screen automatically, as before.
-  // Subsequent displays use the same specialized screen only when the player chooses Purge.
+  // Once production halts, show the next step without asking the player to
+  // open a confirmation first. Optional Overflow Purges still require a tap.
   const introPromptScope = useRef(null)
   useEffect(() => {
-    if (resetPreview || !firstPurgeFrozen || !canPurge || introPromptScope.current === resetScope) return
+    if (resetPreview || !isFrozen || !canPurge || introPromptScope.current === resetScope) return
     introPromptScope.current = resetScope
     handlePurge(true)
   })
