@@ -13,6 +13,7 @@ import {
 } from 'game/layers'
 import {
   canBuyAutoHyperscaler,
+  canBuyAutobuyerJumpStart,
   canBuyComputeFlopsTier,
   canBuyPurgeDividend,
   canBuyScaleUpHeadStart,
@@ -215,6 +216,7 @@ const affordablePrestigePerks = state => {
     points >= getPrestigeDoublePpUpgradeCost(state.prestigeDoublePpLevel ?? 0),
     !state.prestigeSpeedBonusUnlocked && points >= PRESTIGE_SPEED_BONUS_UNLOCK_COST,
     !state.cacheWarmUnlocked && points >= CACHE_WARM_UNLOCK_COST,
+    canBuyAutobuyerJumpStart(state),
     canBuyPurgeDividend(state),
     canBuyScaleUpHeadStart(state),
     sleepCost !== null && points >= sleepCost,

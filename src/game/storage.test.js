@@ -13,6 +13,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('preserves an owned Autobuyer Jump Start without granting it to old saves', () => {
+  const fresh = createInitialGameState()
+  const { autobuyerJumpStartUnlocked: _absent, ...old } = fresh
+  saveGameState(old)
+  expect(loadGameState().autobuyerJumpStartUnlocked).toBe(false)
+  saveGameState({ ...old, autobuyerJumpStartUnlocked: true })
+  expect(loadGameState().autobuyerJumpStartUnlocked).toBe(true)
+})
+
 it('loads eligible older saves with the free Dividend, without paying or replacing an owned level', () => {
   const fresh = createInitialGameState()
   const state = { ...fresh, purge: { ...fresh.purge, count: 2, points: 35 },
