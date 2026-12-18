@@ -75,10 +75,11 @@ Sentry receives crash and error reports (stack trace, app version, browser/OS an
 time zone, the page URL and referrer (query strings stripped) and recent breadcrumbs: taps, navigation, network
 requests and console messages; no IP address, cookies or URL query strings — `dataCollection` in
 `services/errorReporting/sentryAdapter.js`) plus an anonymous random per-install ID
-(`services/errorReporting/playerId.js`). Add **App info and performance →
+(`getOrCreatePlayerId` in `services/errorReporting/index.js`). Add **App info and performance →
 Crash logs** and **→ Diagnostics**, and **Device or other IDs → Device or other IDs** (Collected: Yes,
 Shared: No, purpose App functionality / Analytics) on Play, and **Diagnostics → Crash Data** and
-**Identifiers → Device ID** (not linked to the user, no tracking, purpose App Functionality) on Apple.
+**Identifiers → User ID** (an app-assigned ID, as for RevenueCat's app user ID below; not linked to the
+user, no tracking, purpose App Functionality) on Apple.
 `public/privacy.html` §5 already describes these reports; keep it in step with `dataCollection`.
 
 ### When ads are enabled (AdMob, per Google's AdMob Data safety guidance)

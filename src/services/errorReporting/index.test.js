@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ERROR_REPORTING_RELEASE, createErrorReporter, getErrorReporter, getErrorReportingEnvironment } from 'services/errorReporting'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  ERROR_REPORTING_RELEASE,
+  PLAYER_ID_STORAGE_KEY,
+  createErrorReporter,
+  getErrorReporter,
+  getErrorReportingEnvironment,
+  getOrCreatePlayerId,
+} from 'services/errorReporting'
 import {
   SENTRY_ORG,
   SENTRY_PROJECT,
@@ -208,19 +215,67 @@ describe('error reporting build wiring', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('401 Unauthorized'))
   })
 
-  it('adds the Sentry upload plugin last, and only with a DSN and an auth token', () => {
+  it('adds the Sentry upload plugins only with a DSN and an auth token, with CLI telemetry off', () => {
+    vi.stubEnv('SENTRY_CLI_NO_TELEMETRY', '')
     const names = env => createViteConfig({ capacitor: false, srcPath: '/src', env }).plugins.flat(Infinity).filter(Boolean).map(p => p.name)
     const isSentryUpload = name => name.startsWith('sentry-vite')
     expect(names({ VITE_SENTRY_DSN: DSN }).some(isSentryUpload)).toBe(false)
     expect(names({ SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(false)
-    const withUpload = names({ VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' })
-    expect(withUpload.some(isSentryUpload)).toBe(true)
-    expect(isSentryUpload(withUpload.at(-1))).toBe(true)
+    expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('')
+    expect(names({ VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(true)
+    expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('1')
     const capacitor = createViteConfig({ capacitor: true, srcPath: '/src', env: { VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' } })
     expect(capacitor.plugins.flat(Infinity).filter(Boolean).some(p => isSentryUpload(p.name))).toBe(true)
+    vi.unstubAllEnvs()
   })
 
   it('fails the build rather than ship a CSP that blocks Sentry', () => {
     expect(() => addConnectSrcToCsp('<html></html>', 'https://o1.ingest.sentry.io')).toThrow(/connect-src/)
+  })
+})
+
+const memoryStorage = (initial = {}) => {
+  const data = new Map(Object.entries(initial))
+  return {
+    getItem: vi.fn(key => (data.has(key) ? data.get(key) : null)),
+    setItem: vi.fn((key, value) => data.set(key, String(value))),
+  }
+}
+
+describe('anonymous error-reporting player ID', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('creates a random 128-bit hex ID once and keeps it in local storage', () => {
+    const id = getOrCreatePlayerId()
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+    expect(localStorage.getItem(PLAYER_ID_STORAGE_KEY)).toBe(id)
+    expect(getOrCreatePlayerId()).toBe(id)
+  })
+
+  it('gives different installs different IDs', () => {
+    const a = getOrCreatePlayerId({ storage: memoryStorage() })
+    const b = getOrCreatePlayerId({ storage: memoryStorage() })
+    expect(a).not.toBe(b)
+  })
+
+  it.each(['', 'not-hex', 'A'.repeat(32), 'a'.repeat(31), '{"id":"x"}'])('replaces a malformed stored value %j', stored => {
+    const storage = memoryStorage({ [PLAYER_ID_STORAGE_KEY]: stored })
+    const id = getOrCreatePlayerId({ storage })
+    expect(id).toMatch(/^[0-9a-f]{32}$/)
+    expect(storage.setItem).toHaveBeenCalledWith(PLAYER_ID_STORAGE_KEY, id)
+  })
+
+  it('still returns an ID for this page load when storage is blocked', () => {
+    const storage = { getItem: () => { throw new Error('denied') }, setItem: () => { throw new Error('denied') } }
+    expect(getOrCreatePlayerId({ storage })).toMatch(/^[0-9a-f]{32}$/)
+    expect(getOrCreatePlayerId({ storage: null })).toMatch(/^[0-9a-f]{32}$/)
+  })
+
+  it('returns null, storing nothing, without a secure random source', () => {
+    const storage = memoryStorage()
+    expect(getOrCreatePlayerId({ storage, cryptoApi: null })).toBeNull()
+    expect(storage.setItem).not.toHaveBeenCalled()
   })
 })

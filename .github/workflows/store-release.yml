@@ -412,8 +412,9 @@ jobs:
         env:
           # Internal and external iOS TestFlight use an explicit opt-in, with no web-config fallback.
           VITE_SENTRY_DSN: ${{ env.TENS_RELEASE_PROFILE != 'production' && vars.VITE_SENTRY_DSN_IOS_TESTFLIGHT || '' }}
-          # Source map upload (skipped without the secret or the DSN; viteConfigFactory.js).
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # Source map upload (skipped without the secret or the DSN; viteConfigFactory.js). Like the DSN,
+          # never given to the production Release Candidate.
+          SENTRY_AUTH_TOKEN: ${{ env.TENS_RELEASE_PROFILE != 'production' && secrets.SENTRY_AUTH_TOKEN || '' }}
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.
           export TENS_IOS_INTERNAL_DEV_MODE=0

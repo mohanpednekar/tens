@@ -81,7 +81,8 @@ export const SENTRY_PROJECT = 'tens'
  * maps to the release the SDK reports (`tens@<version>`, `ERROR_REPORTING_RELEASE`) and leaves them
  * out of `dist/` (`delete: true`, even when the upload fails), so the deployed game never serves them.
  * A failed upload only warns: it never fails a deploy. No release injection (the SDK passes the release
- * itself, keeping chunk hashes stable), no commit association and no plugin telemetry.
+ * itself, keeping chunk hashes stable) and no commit association. No telemetry either: `telemetry: false`
+ * covers the plugin, and `SENTRY_CLI_NO_TELEMETRY` (set by `createViteConfig`) the bundled CLI that uploads.
  */
 export const sentrySourceMapOptions = ({ features, env = {}, version = packageJson.version } = {}) => {
   const authToken = typeof env.SENTRY_AUTH_TOKEN === 'string' ? env.SENTRY_AUTH_TOKEN.trim() : ''
@@ -189,6 +190,8 @@ export function createViteConfig({
 } = {}) {
   const features = resolveFeatureFlags({ capacitor, localDev, env })
   const sourceMapUpload = sentrySourceMapOptions({ features, env })
+  // The upload runs the `sentry` CLI, which reads this from the process env, not from plugin options.
+  if (sourceMapUpload) process.env.SENTRY_CLI_NO_TELEMETRY = '1'
   const cloudflare = !capacitor && env.CF_PAGES === '1'
   const webSite = cloudflare && !legacyRootFixture && !localDev
   const iconBase = webSite ? WEB_GAME_BASE : ''
@@ -267,7 +270,7 @@ export function createViteConfig({
             }),
             ...(webSite ? [assembleWebSitePlugin()] : []),
           ]),
-      // Last, as Sentry requires, so it sees the final chunks.
+      // Sentry's plugins order themselves (`enforce: 'pre'`/`'post'`) to see the final chunks.
       ...(sourceMapUpload ? sentryVitePlugin(sourceMapUpload) : []),
     ],
     resolve: {
