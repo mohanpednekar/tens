@@ -146,6 +146,10 @@ describe('error reporting service', () => {
 })
 
 describe('error reporting build wiring', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it.each([
     [undefined, null],
     ['', null],
@@ -226,7 +230,6 @@ describe('error reporting build wiring', () => {
     expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('1')
     const capacitor = createViteConfig({ capacitor: true, srcPath: '/src', env: { VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' } })
     expect(capacitor.plugins.flat(Infinity).filter(Boolean).some(p => isSentryUpload(p.name))).toBe(true)
-    vi.unstubAllEnvs()
   })
 
   it('fails the build rather than ship a CSP that blocks Sentry', () => {

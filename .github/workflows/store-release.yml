@@ -415,6 +415,8 @@ jobs:
           # Source map upload (skipped without the secret or the DSN; viteConfigFactory.js). Like the DSN,
           # never given to the production Release Candidate.
           SENTRY_AUTH_TOKEN: ${{ env.TENS_RELEASE_PROFILE != 'production' && secrets.SENTRY_AUTH_TOKEN || '' }}
+          # Only when the iOS DSN belongs to another Sentry project than `tens`; empty uses `tens`.
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_IOS_TESTFLIGHT }}
         run: |
           # Use the same trusted channel flag passed to the Internal Only archive step.
           export TENS_IOS_INTERNAL_DEV_MODE=0

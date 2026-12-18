@@ -116,7 +116,9 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   failed upload only warns, and `SENTRY_CLI_NO_TELEMETRY` keeps the uploading CLI from sending telemetry.
   The token is a Sentry organization auth token (`org:ci` scope) stored as a **repository** secret
   (`docs/STORE_RELEASE.md` secrets table), since `deploy.yml` can't read `store-release` environment
-  secrets; the production iOS Release Candidate never receives it. With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  secrets; the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
+  points at a separate Sentry project, set repo variable `SENTRY_PROJECT_IOS_TESTFLIGHT` to its slug so
+  the iOS maps upload there (debug IDs are looked up per project). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
   `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this

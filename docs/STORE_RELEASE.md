@@ -377,10 +377,10 @@ not unlocks. These identifiers do not create or publish native store products.
 | `IOS_DISTRIBUTION_P12_BASE64` | Single-line Base64 of the Apple Distribution PKCS#12 |
 | `IOS_DISTRIBUTION_P12_PASSWORD` | Password used to encrypt that PKCS#12 |
 | `IOS_APP_STORE_PROFILE_BASE64` | Single-line Base64 of the matching App Store Connect profile |
-| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token (scope `org:ci`, org `mohan-pednekar`) for source map upload. Add it as a **repository** secret: `deploy.yml` runs outside the `store-release` environment and can't read environment secrets. |
+| `SENTRY_AUTH_TOKEN` | Optional. Sentry organization auth token for source map upload (Sentry → Settings → Organization → Auth Tokens → Create New Token, org `mohan-pednekar`; it has the `org:ci` scope). Add it as a **repository** secret, unlike the others: `deploy.yml` runs outside the `store-release` environment and can't read environment secrets. |
 
 Recommended: Settings → Environments → `store-release` (created on the first run) → Required
-reviewers = you, and keep these secrets as environment secrets there.
+reviewers = you, and keep these secrets (except `SENTRY_AUTH_TOKEN`) as environment secrets there.
 
 ### Signing rotation
 Upload the three signing values to the protected `store-release` environment only. Do not send
