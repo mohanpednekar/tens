@@ -2323,8 +2323,7 @@ describe('Compute auto-charge automation', () => {
 // engine.test.js level, not here).
 
 test('a real Prestige from MainPage keeps Data Stream balance and keeps Factory reachable — mainGameUnlocked no longer resets', () => {
-  // purge.count: 1 skips the mandatory first-time full-screen prompt (see the test above) in
-  // favor of the ordinary top banner, so MainPage's own heading is actually on-screen to assert on.
+  // A later frozen run shows the ordinary Purge summary rather than first-run Disk Full.
   seedMainGameState({
     resources: { base: PURGE_THRESHOLD },
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 100 },
@@ -2336,7 +2335,7 @@ test('a real Prestige from MainPage keeps Data Stream balance and keeps Factory 
   // A synchronous click, then an immediate read: a real timer tick can't fire in between. (An
   // awaited userEvent click yields to the event loop, and under CPU load a live tick credits the
   // Data Stream bits before the `bits === 0` assertion below — the old, intermittent failure.)
-  fireEvent.click(screen.getByRole('button', { name: /purge \(requires/i }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Purge ready' })).getByRole('button', { name: 'Purge', exact: true }))
 
   // mainGameUnlocked is now PERMANENT (see latchMainGameUnlocked in engine.js) — a real Prestige
   // never re-gates it, so Factory stays on screen with no navigation to the Byte Foundry.
