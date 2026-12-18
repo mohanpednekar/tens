@@ -382,6 +382,8 @@ game/
                           Owns Dev Mode's isolated `'dev'` slot and test Supporter entitlement ("Dev Mode").
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
+watch/                  ← Apple Watch Min It engine: `minuteWatch.js` facade over game/minute*.js, `host.js` (global `TensMinute`
+                          for QuickJS), `numberFormat.js` (en-US `Intl.NumberFormat` stand-in); bundled by scripts/build-watch-engine.mjs
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
   AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
                           Per-page rail on wide screens. Attention dots via navAttention.js.

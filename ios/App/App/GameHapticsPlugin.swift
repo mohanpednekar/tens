@@ -90,8 +90,22 @@ final class GameHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
                 return
             }
+            // Min It's start and result buzzes (getMinuteClockPulse / getMinuteResultPulse).
+            let notice: UINotificationFeedbackGenerator.FeedbackType?
+            switch pulse {
+            case "win": notice = .success
+            case "loss": notice = .error
+            case "tie": notice = .warning
+            default: notice = nil
+            }
+            if let notice {
+                UINotificationFeedbackGenerator().notificationOccurred(notice)
+                call.resolve()
+                return
+            }
             let style: UIImpactFeedbackGenerator.FeedbackStyle
             switch pulse {
+            case "start": style = .heavy
             case "light": style = .light
             case "medium": style = .medium
             case "heavy": style = .heavy

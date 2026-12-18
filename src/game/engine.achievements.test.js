@@ -37,7 +37,7 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 5, fullSleeps: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
+        reformats: 5, longestSleepHours: 24, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
         handsFreePurges: 1, factoryChallengeRepeatWin: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
@@ -1071,14 +1071,42 @@ describe('isAchievementRevealed (spoiler gate)', () => {
   })
 })
 
-describe('reward carriers for the achievements that became secrets (#1349)', () => {
-  it('Hibernate: earned only by an absence that fills the Sleep mode cap', () => {
+describe('sleep achievements', () => {
+  const ids = ['nap', 'siesta', 'sweetDreams', 'hibernate']
+
+  test.each([
+    [3, []], [4, ['nap']], [7, ['nap']], [8, ['nap', 'siesta']],
+    [15, ['nap', 'siesta']], [16, ['nap', 'siesta', 'sweetDreams']],
+    [23, ['nap', 'siesta', 'sweetDreams']], [24, ids],
+  ])('unlocks the correct achievements at %i whole hours away', (hours, expected) => {
     const initial = createInitialGameState()
-    const cap = getMaxOfflineSeconds(initial)
-    expect(isAchievementEarned(applyOfflineProgress(cap - 1)(initial), 'hibernate')).toBe(false)
-    expect(isAchievementEarned(applyOfflineProgress(cap)(initial), 'hibernate')).toBe(true)
+    const current = detectAchievements({ ...initial, achievements: { earned: {}, counters: { longestSleepHours: hours } } })
+    expect(ids.filter(id => isAchievementEarned(current, id))).toEqual(expected)
   })
 
+  it('measures the actual absence even though the starting payout cap is 4 hours', () => {
+    const initial = createInitialGameState()
+    expect(getMaxOfflineSeconds(initial)).toBe(4 * 3600)
+    const after = applyOfflineProgress(24 * 3600)(initial)
+    expect(after.achievements.counters.longestSleepHours).toBe(24)
+    expect(ids.every(id => isAchievementEarned(after, id))).toBe(true)
+  }, 15000)
+
+  it('does not add separate naps together', () => {
+    const nap = applyOfflineProgress(2 * 3600)
+    const after = nap(nap(createInitialGameState()))
+    expect(after.achievements.counters.longestSleepHours).toBe(2)
+    expect(isAchievementEarned(after, 'nap')).toBe(false)
+  }, 15000)
+
+  it('does not infer 24 hours from the old cap counter', () => {
+    const initial = createInitialGameState()
+    const legacy = { ...initial, achievements: { earned: {}, counters: { fullSleeps: 1 } } }
+    expect(isAchievementEarned(detectAchievements(legacy), 'hibernate')).toBe(false)
+  })
+})
+
+describe('reward carriers for the achievements that became secrets (#1349)', () => {
   it('Broadband: earned at the fifth lifetime Reformat', () => {
     const at = reformats => detectAchievements({ ...createInitialGameState(), achievements: { earned: {}, counters: { pings: 0, reformats } } })
     expect(isAchievementEarned(at(BROADBAND_REFORMATS - 1), 'broadband')).toBe(false)

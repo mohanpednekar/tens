@@ -571,6 +571,8 @@ with fastlane (`fastlane/` listing text is the source of truth; `Gemfile`) via `
 parked: its job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` — don't enable or depend on it until the maintainer says) —
 **read `docs/STORE_RELEASE.md`** before touching either; agents follow the `store-release` skill. Paid theme products in App Store Connect come from
 `asc-iap-products.yml` (`scripts/asc-iap-products.mjs`, review screenshot `fastlane/iap-review/`; docs/AUTOMATION.md).
+The iOS app embeds an Apple Watch app (`ios/App/TensWatch/`, Min It only) that runs `src/watch/` bundled by
+`scripts/build-watch-engine.mjs` in embedded QuickJS; read `docs/NATIVE_APPS_REFERENCE.md` "Apple Watch — Min It" before touching either.
 
 ## Funding & License
 

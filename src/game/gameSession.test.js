@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { AUTOBUYER_UNIT_BATCH, createInitialGameState } from './engine.js'
-import { saveGameState } from './storage'
+import { noteSleepBegan, saveGameState, takeSleepBegan } from './storage'
+import { ACHIEVEMENTS_FEATURE } from './layers'
 import {
   autobuyerBatchFor,
   BACKGROUND_TICK_GAP_THRESHOLD_SECONDS,
@@ -87,6 +88,25 @@ describe('computeInitialGame', () => {
     expect(result.incompatibleSaveReason).toBeNull()
     expect(result.baselineEarned).toEqual({ test_ach: 1 })
     expect(result.state.guides.openingScene).toBeUndefined()
+  })
+
+  test('background autosaves do not shorten one absence or inflate the production catch-up', () => {
+    const enabled = ACHIEVEMENTS_FEATURE.enabled
+    ACHIEVEMENTS_FEATURE.enabled = true
+    try {
+      const initial = createInitialGameState()
+      noteSleepBegan(NOW - 16 * 3600 * 1000)
+      noteSleepBegan(NOW - 60 * 1000)
+      saveGameState(initial)
+      const result = computeInitialGame()
+      expect(result.offlineProgress).toBeNull()
+      expect(result.state.achievements.earned).toMatchObject({ nap: true, siesta: true, sweetDreams: true })
+      expect(result.state.achievements.earned.hibernate).toBeUndefined()
+      expect(result.state.achievements.counters.longestSleepHours).toBe(16)
+      expect(takeSleepBegan()).toBeNull()
+    } finally {
+      ACHIEVEMENTS_FEATURE.enabled = enabled
+    }
   })
 
   test('opening the game is a login: Auto Boost starts a 10-hour Eco boost when none is running', () => {

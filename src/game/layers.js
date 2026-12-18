@@ -434,7 +434,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
   // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
   { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: "A snooze button for your snooze button", condition: { kind: 'purgeWait' } },
-  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away until your Sleep mode cap is full', short: 'Max out a Sleep mode nap', condition: { kind: 'counter', key: 'fullSleeps', min: 1 } },
+  { id: 'nap', name: 'Nap', group: 'firstPurge', trigger: 'Stay away for 4 hours in one go', short: '4 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 4 } },
+  { id: 'siesta', name: 'Siesta', group: 'firstPurge', trigger: 'Stay away for 8 hours in one go', short: '8 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 8 } },
+  { id: 'sweetDreams', name: 'Sweet Dreams', group: 'firstPurge', trigger: 'Stay away for 16 hours in one go', short: '16 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 16 } },
+  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away for 24 hours in one go', short: '24 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 24 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },

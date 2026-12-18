@@ -14,6 +14,9 @@ const MINUTE_SEED_VERSION = 1
 export const MINUTE_COUNTDOWN_MS = 10_000
 export const MINUTE_LENGTH_MS = 60_000
 export const MINUTE_TAPS = 10
+
+export { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse } from './minuteHaptics.js'
+
 export const MINUTE_STEP_MS = 250
 const DAY_MS = 86_400_000
 const RESET_OFFSET_MS = 7 * 3_600_000
