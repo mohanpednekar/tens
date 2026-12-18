@@ -4,14 +4,17 @@ import { captureReactException, init as sentryInit, setTag as sentrySetTag } fro
 // so a build without one never bundles the Sentry SDK. Errors only: no tracing, no session replay and
 // no release-health session pings. `dataCollection` keeps personal data out: the SDK (v11) otherwise
 // asks Sentry to infer and store the client IP (`userInfo`) and sends cookies and URL query strings.
+// The only user field is `playerId`, the anonymous random per-install ID from playerId.js, which lets
+// Sentry count how many players an error hits.
 const DROPPED_INTEGRATIONS = new Set(['BrowserSession'])
 
-export const buildSentryOptions = ({ dsn, release, environment }) => ({
+export const buildSentryOptions = ({ dsn, release, environment, playerId }) => ({
   dsn,
   release,
   environment,
   dataCollection: { userInfo: false, cookies: false, urlQueryParams: false },
   integrations: defaults => defaults.filter(integration => !DROPPED_INTEGRATIONS.has(integration.name)),
+  ...(playerId ? { initialScope: { user: { id: playerId } } } : {}),
 })
 
 export const init = options => {

@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_REPORTING_RELEASE, createErrorReporter, getErrorReporter, getErrorReportingEnvironment } from 'services/errorReporting'
-import { addConnectSrcToCsp, buildFeaturesModule, createViteConfig, resolveFeatureFlags, sentryIngestOrigin } from '../../../viteConfigFactory.js'
+import {
+  SENTRY_ORG,
+  SENTRY_PROJECT,
+  addConnectSrcToCsp,
+  buildFeaturesModule,
+  createViteConfig,
+  resolveFeatureFlags,
+  sentryIngestOrigin,
+  sentrySourceMapOptions,
+} from '../../../viteConfigFactory.js'
 import { version } from '../../../package.json'
 
 const DSN = 'https://abc123@o42.ingest.us.sentry.io/7'
@@ -39,12 +48,30 @@ describe('error reporting service', () => {
     expect(createErrorReporter({ load: vi.fn(), dsn: '   ' }).enabled).toBe(false)
   })
 
-  it('initialises the adapter with the DSN, release and environment', async () => {
+  it('initialises the adapter with the DSN, release, environment and anonymous player ID', async () => {
     const adapter = fakeAdapter()
-    const reporter = createErrorReporter({ load: async () => adapter, dsn: DSN, environment: 'production' })
+    const getPlayerId = () => 'a'.repeat(32)
+    const reporter = createErrorReporter({ load: async () => adapter, dsn: DSN, environment: 'production', getPlayerId })
+    expect(await reporter.init()).toBe(true)
+    expect(adapter.init).toHaveBeenCalledWith({ dsn: DSN, release: `tens@${version}`, environment: 'production', playerId: 'a'.repeat(32) })
+    expect(ERROR_REPORTING_RELEASE).toBe(`tens@${version}`)
+  })
+
+  it.each([
+    ['no ID', () => null],
+    ['a failing ID lookup', () => { throw new Error('storage blocked') }],
+  ])('still initialises, with no player ID, given %s', async (_, getPlayerId) => {
+    const adapter = fakeAdapter()
+    const reporter = createErrorReporter({ load: async () => adapter, dsn: DSN, environment: 'production', getPlayerId })
     expect(await reporter.init()).toBe(true)
     expect(adapter.init).toHaveBeenCalledWith({ dsn: DSN, release: `tens@${version}`, environment: 'production' })
-    expect(ERROR_REPORTING_RELEASE).toBe(`tens@${version}`)
+  })
+
+  it('never creates a player ID when reporting is off', async () => {
+    const getPlayerId = vi.fn(() => 'b'.repeat(32))
+    await createErrorReporter({ load: null, dsn: DSN, getPlayerId }).init()
+    await createErrorReporter({ load: vi.fn(), dsn: '', getPlayerId }).init()
+    expect(getPlayerId).not.toHaveBeenCalled()
   })
 
   it('reports React root errors, queueing those raised before the adapter loads', async () => {
@@ -150,6 +177,47 @@ describe('error reporting build wiring', () => {
     const connect = csp.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'))
     expect(connect.endsWith(' https://o42.ingest.us.sentry.io')).toBe(true)
     expect(out.replace(' https://o42.ingest.us.sentry.io', '')).toBe(html)
+  })
+
+  it('uploads source maps only from builds that report errors and have a Sentry auth token', () => {
+    const on = resolveFeatureFlags({ env: { VITE_SENTRY_DSN: DSN } })
+    const off = resolveFeatureFlags({ env: {} })
+    expect(sentrySourceMapOptions({ features: on, env: {} })).toBeNull()
+    expect(sentrySourceMapOptions({ features: on, env: { SENTRY_AUTH_TOKEN: '  ' } })).toBeNull()
+    expect(sentrySourceMapOptions({ features: off, env: { SENTRY_AUTH_TOKEN: 'token' } })).toBeNull()
+
+    const options = sentrySourceMapOptions({ features: on, env: { SENTRY_AUTH_TOKEN: ' token\n' } })
+    expect(options).toMatchObject({
+      org: SENTRY_ORG,
+      project: SENTRY_PROJECT,
+      authToken: 'token',
+      telemetry: false,
+      // Same release the SDK reports, so traces resolve against these maps.
+      release: { name: ERROR_REPORTING_RELEASE, inject: false, setCommits: false, deploy: false },
+      // Maps never ship in dist/, even when the upload fails.
+      sourcemaps: { delete: true },
+    })
+    expect(sentrySourceMapOptions({ features: on, env: { SENTRY_AUTH_TOKEN: 't', SENTRY_ORG: 'org', SENTRY_PROJECT: 'proj' } }))
+      .toMatchObject({ org: 'org', project: 'proj' })
+  })
+
+  it('warns instead of failing the build when the upload fails', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { errorHandler } = sentrySourceMapOptions({ features: { ERROR_REPORTING_ENABLED: true }, env: { SENTRY_AUTH_TOKEN: 't' } })
+    expect(() => errorHandler(new Error('401 Unauthorized'))).not.toThrow()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('401 Unauthorized'))
+  })
+
+  it('adds the Sentry upload plugin last, and only with a DSN and an auth token', () => {
+    const names = env => createViteConfig({ capacitor: false, srcPath: '/src', env }).plugins.flat(Infinity).filter(Boolean).map(p => p.name)
+    const isSentryUpload = name => name.startsWith('sentry-vite')
+    expect(names({ VITE_SENTRY_DSN: DSN }).some(isSentryUpload)).toBe(false)
+    expect(names({ SENTRY_AUTH_TOKEN: 'token' }).some(isSentryUpload)).toBe(false)
+    const withUpload = names({ VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' })
+    expect(withUpload.some(isSentryUpload)).toBe(true)
+    expect(isSentryUpload(withUpload.at(-1))).toBe(true)
+    const capacitor = createViteConfig({ capacitor: true, srcPath: '/src', env: { VITE_SENTRY_DSN: DSN, SENTRY_AUTH_TOKEN: 'token' } })
+    expect(capacitor.plugins.flat(Infinity).filter(Boolean).some(p => isSentryUpload(p.name))).toBe(true)
   })
 
   it('fails the build rather than ship a CSP that blocks Sentry', () => {

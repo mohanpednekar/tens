@@ -73,10 +73,12 @@ lists for Authentication and Firestore.
 
 Sentry receives crash and error reports (stack trace, app version, browser/OS and device model, language and
 time zone, the page URL and referrer (query strings stripped) and recent breadcrumbs: taps, navigation, network
-requests and console messages; no IP address, cookies, URL query strings or user id — `dataCollection` in
-`services/errorReporting/sentryAdapter.js`). Add **App info and performance →
-Crash logs** and **→ Diagnostics** (Collected: Yes, Shared: No, purpose App functionality / Analytics)
-on Play, and **Diagnostics → Crash Data** (not linked to the user, no tracking) on Apple.
+requests and console messages; no IP address, cookies or URL query strings — `dataCollection` in
+`services/errorReporting/sentryAdapter.js`) plus an anonymous random per-install ID
+(`services/errorReporting/playerId.js`). Add **App info and performance →
+Crash logs** and **→ Diagnostics**, and **Device or other IDs → Device or other IDs** (Collected: Yes,
+Shared: No, purpose App functionality / Analytics) on Play, and **Diagnostics → Crash Data** and
+**Identifiers → Device ID** (not linked to the user, no tracking, purpose App Functionality) on Apple.
 `public/privacy.html` §5 already describes these reports; keep it in step with `dataCollection`.
 
 ### When ads are enabled (AdMob, per Google's AdMob Data safety guidance)

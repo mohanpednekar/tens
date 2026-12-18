@@ -1,5 +1,6 @@
 import { IS_NATIVE_BUILD, loadErrorReportingModule } from 'virtual:tens-features'
 import { version } from '../../../package.json'
+import { getOrCreatePlayerId } from './playerId.js'
 
 /**
  * Crash and error reporting (Sentry), compiled in only when the build has `VITE_SENTRY_DSN`. With no
@@ -21,7 +22,12 @@ export const getErrorReportingEnvironment = ({
 // React errors raised before the Sentry chunk has loaded wait here (bounded) and are sent once it has.
 const MAX_PENDING = 10
 
-export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawDsn = import.meta.env.VITE_SENTRY_DSN, environment } = {}) => {
+export const createErrorReporter = ({
+  load = loadErrorReportingModule,
+  dsn: rawDsn = import.meta.env.VITE_SENTRY_DSN,
+  environment,
+  getPlayerId = getOrCreatePlayerId,
+} = {}) => {
   // Trimmed as the build flag's check does (viteConfigFactory.js sentryIngestOrigin).
   const dsn = typeof rawDsn === 'string' ? rawDsn.trim() : ''
   const enabled = Boolean(load && dsn)
@@ -44,7 +50,19 @@ export const createErrorReporter = ({ load = loadErrorReportingModule, dsn: rawD
     if (!enabled) return Promise.resolve(false)
     return load()
       .then(module => {
-        module.init({ dsn, release: ERROR_REPORTING_RELEASE, environment: environment ?? getErrorReportingEnvironment() })
+        // Anonymous per-install ID (playerId.js), so Sentry counts the players an error hits.
+        let playerId = null
+        try {
+          playerId = getPlayerId()
+        } catch {
+          // Reporting must never break the game; reports then carry no user.
+        }
+        module.init({
+          dsn,
+          release: ERROR_REPORTING_RELEASE,
+          environment: environment ?? getErrorReportingEnvironment(),
+          ...(playerId ? { playerId } : {}),
+        })
         adapter = module
         tags.forEach((value, key) => adapter.setTag?.(key, value))
         const queued = pending
