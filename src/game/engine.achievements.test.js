@@ -1072,11 +1072,12 @@ describe('isAchievementRevealed (spoiler gate)', () => {
 })
 
 describe('sleep achievements', () => {
-  const ids = ['nap', 'sweetDreams', 'hibernate']
+  const ids = ['nap', 'siesta', 'sweetDreams', 'hibernate']
 
   test.each([
-    [3, []], [4, ['nap']], [11, ['nap']], [12, ['nap', 'sweetDreams']],
-    [23, ['nap', 'sweetDreams']], [24, ids],
+    [3, []], [4, ['nap']], [7, ['nap']], [8, ['nap', 'siesta']],
+    [15, ['nap', 'siesta']], [16, ['nap', 'siesta', 'sweetDreams']],
+    [23, ['nap', 'siesta', 'sweetDreams']], [24, ids],
   ])('unlocks the correct achievements at %i whole hours away', (hours, expected) => {
     const initial = createInitialGameState()
     const current = detectAchievements({ ...initial, achievements: { earned: {}, counters: { longestSleepHours: hours } } })
