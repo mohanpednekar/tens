@@ -4,7 +4,7 @@ import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
 import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
-import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, TIER_DEFINITIONS } from 'game/layers'
+import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
 import { ChallengeStartDialog } from './FactoryTab'
 import PerksPage from 'pages/PerksPage'
@@ -26,6 +26,20 @@ const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {
+  it('keeps the challenge guide collapsed until requested', async () => {
+    wrapFactory(<ChallengesPage game={makeGame(owned())} />)
+    const summary = screen.getByText('How challenges work', { exact: true })
+    const guide = summary.closest('details')
+    expect(guide).not.toHaveAttribute('open')
+    await userEvent.click(summary)
+    expect(guide).toHaveAttribute('open')
+    expect(within(guide).getByText(/separate Factory run with a twist/)).toBeVisible()
+    expect(within(guide).getByText(/main Factory pauses/)).toBeVisible()
+    expect(within(guide).getByText(/first clear unlocks speed upgrades/)).toBeVisible()
+    await userEvent.click(summary)
+    expect(guide).not.toHaveAttribute('open')
+  })
+
   it.each(CHALLENGE_DEFINITIONS.map(def => [def.id, def]))('%s lists its name before the beneficiary and rule', async (id, def) => {
     wrapFactory(<ChallengesPage game={makeGame(owned())} />)
     await userEvent.click(screen.getByRole('button', { name: `${id} ${def.codename}, ready` }))
@@ -87,6 +101,34 @@ describe('Firmware Challenges tab', () => {
 })
 
 describe('Factory challenge banner', () => {
+  it('guides F1 through early purchases and the final Purge, without showing tips on replays or in other challenges', () => {
+    const state = enterChallenge('F1')(owned())
+    const view = next => <ThemeProvider mode="dark"><ChallengeBanner state={next} onExit={vi.fn()} /></ThemeProvider>
+    const { rerender } = render(view(state))
+    const tip = () => screen.getByRole('status', { name: 'F1 for help' })
+    expect(tip()).toHaveTextContent('Let the Foundry supply your first Kilobytes')
+    const growing = { ...state, owned: { ...state.owned, tier01: 1 } }
+    rerender(view(growing))
+    expect(tip()).toHaveTextContent('Scale Up to open Megabytes')
+    const revealed = {
+      ...growing,
+      everUnlockedTierIds: { ...growing.everUnlockedTierIds, tier02: true },
+      purchaseLevels: { ...growing.purchaseLevels, tier01: 3 },
+    }
+    rerender(view(revealed))
+    expect(tip()).toHaveTextContent('Buy Megabytes')
+    const underway = { ...revealed, owned: { ...revealed.owned, tier02: 1 } }
+    rerender(view(underway))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    const finish = { ...underway, resources: { ...underway.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    rerender(view(finish))
+    expect(tip()).toHaveTextContent('Purge to finish Half Duplex.')
+    rerender(view({ ...finish, challenges: { ...finish.challenges, completed: { F1: true } } }))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    rerender(view(enterChallenge('F2')(owned())))
+    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+  })
+
   it('only shows Write Lock production status while it is halted', () => {
     const state = enterChallenge('F2')(owned())
     const withTheme = state => <ThemeProvider mode="dark"><ChallengeBanner state={state} onExit={vi.fn()} /></ThemeProvider>

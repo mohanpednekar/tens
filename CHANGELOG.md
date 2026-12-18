@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Internal TestFlight only: Min It on Apple Watch. Play the free round and bot duels on your wrist. The watch app comes with the iPhone app and plays by the same rules, with its own attempts. <!-- internal -->
 - Min It buzzes when a round starts and gives a win, loss or tie buzz when it ends (none when nobody wins) on iPhone.
 - Autobuyer Jump Start (20 PP) buys a tier’s first generator without waiting for its autobuyer timer. Later buys use the normal interval.
+- F1 Half Duplex guides the first clear with short, contextual tips as you play. The Factory Challenges page has a collapsible overview of its rules and rewards.
 
 ### Changed
 - Milestones hide undiscovered chapters. The first Factory goal meter appears when its mission starts.
