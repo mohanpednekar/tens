@@ -1,36 +1,34 @@
 import { isAchievementConditionMet, isOverflowModeUnlocked } from './engine.js'
-import { GUIDE_BY_ID, isGuideSeen, OPENING_GUIDE_ID, OPENING_PRELUDE_ID } from './guides.js'
+import { GUIDE_BY_ID, isGuideSeen } from './guides.js'
 
-const chapter = (state, id) => {
-  const { milestone: label, milestoneTrigger, trigger } = GUIDE_BY_ID[id]
-  return {
-    id,
-    label,
-    // An acknowledgment can preserve a reached unlock after a reset. Reboot is
-    // an action milestone instead: seeing its guide never counts as doing it.
-    reached: isAchievementConditionMet(state, milestoneTrigger ?? trigger)
-      || (!milestoneTrigger && isGuideSeen(state, id)),
-  }
+const chapterReached = (state, id) => {
+  const { milestoneTrigger, trigger } = GUIDE_BY_ID[id]
+  // An acknowledgment can preserve an unlock after a reset. But reading about
+  // an action milestone such as Reboot never counts as doing it.
+  return isAchievementConditionMet(state, milestoneTrigger ?? trigger)
+    || (!milestoneTrigger && isGuideSeen(state, id))
 }
 
-export const getVisibleMilestones = state => {
-  const factory = chapter(state, 'factory')
-  const compile = chapter(state, 'byteFoundry')
-  // The Factory latch is also evidence of the first Compile in older progress.
+export const getMilestoneTimeline = state => {
+  const factory = chapterReached(state, 'factory')
+  const reboot = chapterReached(state, 'reboot')
   const milestones = [
-    { ...compile, reached: compile.reached || factory.reached },
-    factory,
-    chapter(state, 'power'),
-    chapter(state, 'purge'),
-    { id: 'firstPurge', label: 'First Purge', reached: isAchievementConditionMet(state, { kind: 'lifetimePurges', min: 1 }) },
-    { id: 'compute', label: 'Open Compute', reached: isAchievementConditionMet(state, GUIDE_BY_ID.compute.trigger) },
+    { id: 'byteFoundry', label: 'Compile', reached: factory || chapterReached(state, 'byteFoundry') },
+    { id: 'storage', label: 'Storage Pools', reached: factory || chapterReached(state, 'storage') },
+    { id: 'factory', label: 'Factory', reached: factory },
+    { id: 'dataLakes', label: 'Data Lake', reached: factory || chapterReached(state, 'dataLakes') },
+    { id: 'power', label: 'Power', reached: chapterReached(state, 'power') },
+    {
+      id: 'firstPurge', label: 'Purge',
+      reached: reboot || isAchievementConditionMet(state, { kind: 'lifetimePurges', min: 1 }),
+      revealed: chapterReached(state, 'purge') || chapterReached(state, 'googol'),
+    },
+    { id: 'compute', label: 'Compute', reached: chapterReached(state, 'compute') },
     { id: 'overflow', label: 'DeGoogoled', reached: isOverflowModeUnlocked(state) },
-    chapter(state, 'reboot'),
+    { id: 'reboot', label: 'Reboot', reached: reboot },
   ]
-  const next = milestones.findIndex(({ reached }) => !reached)
-  const shown = milestones.filter(({ reached }, index) => reached || index === next)
-  // It ran only for new games; never imply returning players missed a required step.
-  return isGuideSeen(state, OPENING_PRELUDE_ID) || (isGuideSeen(state, OPENING_GUIDE_ID) && isGuideSeen(state, 'byteFoundry'))
-    ? [{ id: OPENING_GUIDE_ID, label: 'The Last Bit', reached: true }, ...shown]
-    : shown
+  return {
+    visible: milestones.filter(({ reached, revealed }) => reached || revealed),
+    hasMore: milestones.some(({ reached, revealed }) => !reached && !revealed),
+  }
 }
