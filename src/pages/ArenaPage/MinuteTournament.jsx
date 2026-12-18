@@ -5,7 +5,7 @@ import {
 } from 'game/minuteTournament'
 import { useTheme } from 'styled-components'
 import { PageTitle } from 'components/PageHeader'
-import { getMinuteClockPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
+import { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
 import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
 import {
   BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
@@ -324,6 +324,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   useEffect(() => {
     if (practiceFinished || matchFinished) resultHeading.current?.focus()
   }, [practiceFinished, matchFinished])
+
+  // One result buzz when the round ends. The Apple Watch app plays the same rule.
+  const outcome = matchFinished && frame?.results ? getMinuteOutcome(frame.results, match.me) : null
+  const finished = practiceFinished || (matchFinished && Boolean(frame?.results))
+  useEffect(() => {
+    if (finished && eventHaptics && !document.hidden) playGameHaptic(getMinuteResultPulse(outcome))
+    // Only a new finish plays it, not a settings change on the result screen.
+  }, [finished]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!usesAttempts) return undefined

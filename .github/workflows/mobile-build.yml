@@ -19,6 +19,9 @@ on:
       - 'viteConfigFactory.js'
       - 'package.json'
       - 'yarn.lock'
+      - 'src/watch/**'
+      - 'src/game/minute*.js'
+      - 'scripts/build-watch-engine.mjs'
       - '.github/workflows/mobile-build.yml'
   pull_request:
     paths:
@@ -28,6 +31,9 @@ on:
       - 'viteConfigFactory.js'
       - 'package.json'
       - 'yarn.lock'
+      - 'src/watch/**'
+      - 'src/game/minute*.js'
+      - 'scripts/build-watch-engine.mjs'
       - '.github/workflows/mobile-build.yml'
 
 permissions:
@@ -157,6 +163,78 @@ jobs:
             -derivedDataPath ios/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      # The Apple Watch Min It app (ios/App/TensWatch) runs the bundled rules from
+      # yarn build:capacitor in an embedded QuickJS. It ships inside the iPhone app only
+      # in signed internal-only TestFlight archives (scripts/prepare-ios-watch.mjs), so build it here on its own.
+      - name: Build Apple Watch app for watchOS Simulator
+        run: |
+          if ! xcodebuild -showsdks | grep -q watchsimulator; then
+            echo "watchOS Simulator SDK missing; downloading the watchOS platform."
+            xcodebuild -downloadPlatform watchOS
+          fi
+          test -s ios/App/TensWatch/Generated/minute-engine.js
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme TensWatch \
+            -configuration Debug \
+            -sdk watchsimulator \
+            -destination 'generic/platform=watchOS Simulator' \
+            -derivedDataPath ios/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      # Screenshots of the watch app for review. Best effort: simulator device and
+      # runtime names vary between runner images, so a failure here doesn't fail the build.
+      - name: Capture Apple Watch screenshots
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # Pick the newest watchOS runtime and a device type that runtime supports (the newest
+          # device type overall can be newer than the installed runtime: "Incompatible device").
+          read -r runtime device < <(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("isAvailable") and x.get("platform")=="watchOS" and x.get("supportedDeviceTypes")]; print(r[-1]["identifier"], r[-1]["supportedDeviceTypes"][-1]["identifier"]) if r else print("")') || true
+          [ -n "$runtime" ] && [ -n "$device" ] || { echo "::warning::No watchOS simulator runtime or device type is available."; exit 1; }
+          udid="$(xcrun simctl create tens-watch "$device" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" ios/DerivedData/Build/Products/Debug-watchsimulator/TensWatch.app
+          mkdir -p watch-screenshots
+          # Artifact downloads go through a blob host that some review tools can't reach, so the
+          # log also carries each screenshot as Base64, folded away in its own group. It runs on
+          # exit, so the shots taken so far still print if a later one fails.
+          print_shots() {
+            for f in watch-screenshots/*.png; do
+              [ -f "$f" ] || continue
+              echo "::group::Base64 $(basename "$f")"
+              base64 -i "$f" | tr -d '\n'; echo
+              echo "::endgroup::"
+            done
+          }
+          trap print_shots EXIT
+          shoot() {
+            # The simulator now and then refuses a relaunch ("Scene update failed"); one retry.
+            xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}" ||
+              { sleep 3; xcrun simctl launch --terminate-running-process "$udid" com.mohanpednekar.tens.watchkitapp "${@:2}"; }
+            sleep 6
+            xcrun simctl io "$udid" screenshot "watch-screenshots/$1.png"
+          }
+          # The first showcase launch is slow (about 17 s on the runner), so warm it up first; after
+          # that, each capture lands about 6 s after launch. Showcase times include the 10 s countdown.
+          shoot 0-warm-up -TensWatchShowcaseMs 0
+          rm -f watch-screenshots/0-warm-up.png
+          shoot 1-home
+          shoot 2-countdown -TensWatchShowcaseMs 0
+          shoot 3-round -TensWatchShowcaseMs 30000
+          shoot 4-final-seconds -TensWatchShowcaseMs 57000
+          shoot 5-result -TensWatchShowcaseMs 75000
+          xcrun simctl shutdown "$udid" || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tens-watch-screenshots
+          path: watch-screenshots
+          if-no-files-found: ignore
 
       - name: Package simulator app
         run: |

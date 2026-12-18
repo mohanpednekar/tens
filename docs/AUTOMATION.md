@@ -679,7 +679,8 @@ session):
 
 Deterministic (no agent, no secrets, `contents: read`) — the CI half of the Capacitor native
 apps (#70). Runs on `workflow_dispatch` and on push-to-`main`/PRs whose diff touches `android/**`,
-`ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock` or the
+`ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock`, the Apple
+Watch engine (`src/watch/**`, `src/game/minute*.js`, `scripts/build-watch-engine.mjs`) or the
 workflow itself. `android` (ubuntu, JDK 21) runs `yarn build:capacitor` → `cap sync android` →
 `./gradlew assembleDebug` and uploads the unsigned debug APK. `android-release` generates a
 throwaway upload key in `$RUNNER_TEMP`, builds the R8-minified `bundleRelease` + `assembleRelease`,
@@ -687,7 +688,11 @@ boots the release APK on an API 34 emulator (`reactivecircus/android-emulator-ru
 `scripts/android-boot-smoke.sh` — fails on a crash or if the game UI never renders) and uploads the
 CI-signed AAB + R8 mapping (not uploadable to Play: wrong key). `ios` (macos) syncs, runs `yarn
 ios:configure`, then `xcodebuild` builds the `App` scheme for the iOS Simulator with
-`CODE_SIGNING_ALLOWED=NO` and uploads the zipped `App.app`. Its artifacts are never store-uploadable;
+`CODE_SIGNING_ALLOWED=NO` and uploads the zipped `App.app`. It then builds the `TensWatch` scheme
+for the watchOS Simulator and, best effort, boots a watch simulator and captures Min It screenshots
+(home, countdown, round, last seconds, result) through the debug-only `-TensWatchShowcaseMs`
+launch argument. They upload as the `tens-watch-screenshots` artifact and are also printed as
+Base64 in the job log, since artifact downloads can be unavailable to agents. Its artifacts are never store-uploadable;
 store builds come from `store-release.yml` (below) or a local build with the real upload key.
 
 ### Store assets (`store-assets.yml`)
