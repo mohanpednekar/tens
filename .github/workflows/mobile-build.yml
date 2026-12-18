@@ -226,7 +226,8 @@ jobs:
           shoot 1-home
           shoot 2-countdown -TensWatchShowcaseMs 0
           shoot 3-round -TensWatchShowcaseMs 30000
-          shoot 3b-tier-chooser -TensWatchShowcaseMs 30000 -TensWatchShowcaseTiers
+          shoot 3b-five-tiers-first -TensWatchShowcaseMs 30000 -TensWatchShowcaseFiveTiers
+          shoot 3c-five-tiers-last -TensWatchShowcaseMs 30000 -TensWatchShowcaseFiveTiers -TensWatchShowcaseLastTier
           shoot 4-final-seconds -TensWatchShowcaseMs 57000
           shoot 5-result -TensWatchShowcaseMs 75000
           shoot 5b-result-scrolled -TensWatchShowcaseMs 75000 -TensWatchShowcaseScrolledResult
