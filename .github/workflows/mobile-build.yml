@@ -229,6 +229,7 @@ jobs:
           shoot 3b-tier-chooser -TensWatchShowcaseMs 30000 -TensWatchShowcaseTiers
           shoot 4-final-seconds -TensWatchShowcaseMs 57000
           shoot 5-result -TensWatchShowcaseMs 75000
+          shoot 5b-result-scrolled -TensWatchShowcaseMs 75000 -TensWatchShowcaseScrolledResult
           xcrun simctl shutdown "$udid" || true
 
       - uses: actions/upload-artifact@v7
