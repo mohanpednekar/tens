@@ -129,7 +129,7 @@ describe('TestFlight triggers and slots', () => {
     const wrong = { ...group, attributes: { ...group.attributes, isInternalGroup: true } };
     expect(groupMatches([group, wrong], 'Tens Public', false)).toEqual([group]);
     expect(groupMatches([group, wrong], 'public-id', false)).toEqual([group]);
-    expect(groupMatches([group, wrong], 'Tens Internal', true)).toEqual([]);
+    expect(groupMatches([group, wrong], 'Tens Dev', true)).toEqual([]);
   });
 
   it('fails closed on corrupt state rather than acting like a fresh ledger', () => {
@@ -177,7 +177,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     }
     if (path === '/v1/apps') return data({ data: [{ id: 'TENS' }] });
     if (path === '/v1/apps/TENS/betaGroups') return data({ data: wrongGroup ? [group] : [
-      { id: 'internal-id', attributes: { isInternalGroup: true, name: 'Tens Internal' } }, group,
+      { id: 'internal-id', attributes: { isInternalGroup: true, name: 'Tens Dev' } }, group,
     ] });
     if (path === '/v1/betaGroups/public-id/relationships/builds') return data({ data: externalMembers });
     if (path === '/v1/apps/TENS/buildUploads') {
