@@ -3,6 +3,15 @@ import { detectAchievements } from '../src/game/engine.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
+// Exercise the screen and its Settings action separately from Apple's signed-device
+// contract. The real browser never supplies an adult decision.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/src/services/ageAccess.js*', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: 'export const ageRangeAvailable = () => true; export const requestAdultAccess = async () => true;',
+  }))
+})
+
 const seed = async (page, theme, extraEarned = {}) => {
   await page.addInitScript(({ theme, extraEarned }) => {
     localStorage.setItem('tens_theme_preference', theme)
@@ -15,6 +24,13 @@ const seed = async (page, theme, extraEarned = {}) => {
 }
 
 const openDarkWeb = async page => {
+  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const share = page.getByRole('button', { name: 'Share age range', exact: true })
+  for (let i = 0; i < 4 && !await share.isVisible(); i++) {
+    await tools.click()
+    try { await share.waitFor({ timeout: 1000 }) } catch { /* Cycle to Settings. */ }
+  }
+  await share.click()
   const progress = page.getByRole('button', { name: 'open progress', exact: true })
   await progress.click()
   const darkWeb = page.getByRole('tab', { name: 'open darkweb' })

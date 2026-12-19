@@ -5,7 +5,7 @@ import AchievementToasts from 'components/AchievementToasts'
 
 const mk = ids => ({ achievements: { earned: Object.fromEntries(ids.map(id => [id, true])), counters: {} } })
 const ui = (state, baseline = { epoch: 0, earned: {} }, durationSeconds, paused = false) => (
-  <ThemeProvider mode="dark"><AchievementToasts paused={paused} baseline={baseline} durationSeconds={durationSeconds} state={state} /></ThemeProvider>
+  <ThemeProvider mode="dark"><AchievementToasts allowDarkWeb paused={paused} baseline={baseline} durationSeconds={durationSeconds} state={state} /></ThemeProvider>
 )
 const toasts = () => within(screen.getByRole('status', { name: 'achievement notifications' })).queryAllByText('Achievement unlocked')
 

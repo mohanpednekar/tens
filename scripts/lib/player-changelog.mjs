@@ -16,6 +16,9 @@ const dropIssueRefs = text => text
 
 const tidy = text => dropIssueRefs(firstSentence(dropIssueRefs(plain(text))))
 
+// Keep the age-gated feature out of the in-game release notes for everyone.
+const describesDarkWeb = /\bdark[ -]web\b|\bonion (?:site|address|routing)\b/i
+
 const VERSION_HEADING = /^## \[([^\]]+)\](?:\s*-\s*(\d{4}-\d{2}-\d{2}))?/
 
 // Returns released versions, newest first: [{ version, date, sections: [{ kind, label, items: [{ text, details }] }] }].
@@ -72,7 +75,10 @@ export const parsePlayerChangelog = markdown => {
         .map(({ kind, label, raw }) => {
           const seen = new Set()
           const items = raw
-            .filter(entry => isPlayerFacing([entry.text, ...entry.details].join(' ')))
+            .filter(entry => {
+              const all = [entry.text, ...entry.details].join(' ')
+              return isPlayerFacing(all) && !describesDarkWeb.test(all)
+            })
             .map(entry => ({ text: tidy(entry.text), details: entry.details.map(tidy).filter(Boolean) }))
             .filter(entry => entry.text && !seen.has(entry.text) && seen.add(entry.text))
           return { kind, label, items }
