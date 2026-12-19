@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
 
 ### Changed
 
@@ -20,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.69.0] - 2026-12-19
+
+### Added
+- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
 
 ## [0.68.0] - 2026-12-19
 
