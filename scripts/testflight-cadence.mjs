@@ -135,7 +135,10 @@ function apple(env) {
   return async (path, parameters, options) => {
     let uri = new URL(path, origin);
     if (parameters) uri.search = new URLSearchParams(parameters).toString();
-    if (options) return json(uri.toString(), `${encoded}.${signature}`, options);
+    if (options) {
+      if (uri.origin !== origin) throw new Error('Out-of-origin App Store Connect request.');
+      return json(uri.toString(), `${encoded}.${signature}`, options);
+    }
     const found = [];
     do {
       if (uri.origin !== origin) throw new Error('App Store Connect returned an out-of-origin link.');
