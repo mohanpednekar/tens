@@ -88,7 +88,7 @@ import DeclaredAgeRange
 final class AgeAccessPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "AgeAccessPlugin"
     let jsName = "TensAgeAccess"
-    let pluginMethods = [CAPPluginMethod(name: "requestAdultAccess", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "requestAdultAccess", returnType: CAPPluginReturnPromise)]
 
     @objc func requestAdultAccess(_ call: CAPPluginCall) {
         Task { @MainActor in
