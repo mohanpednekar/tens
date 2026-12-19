@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { confirmedCi, groupMatches, lanes, nextAction, parseState, periodFor, priorRunFailed, run, schedules, transition, triggerFor, uploadedStatus } from './testflight-cadence.mjs';
+import { confirmedCi, groupMatches, lanes, nextAction, parseState, periodFor, promoteNightly, priorRunFailed, run, schedules, transition, triggerFor, uploadedStatus } from './testflight-cadence.mjs';
 
 const sha = 'a'.repeat(40);
 const prior = 'b'.repeat(40);
@@ -481,5 +481,71 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     const api = setupNetwork();
     await run({ ...env, GITHUB_RUN_ATTEMPT: '2' }, ['preflight']);
     expect(api).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Tens Nightly', () => {
+  const buildGroup = (id, name, isInternalGroup = true, hasAccessToAllBuilds = false) =>
+    ({ id, attributes: { name, isInternalGroup, hasAccessToAllBuilds } });
+  function setup({ nightly = buildGroup('night', 'Tens Nightly'), internal = true,
+    delivered = true, pendingDelivery = false, hasSource = true } = {}) {
+    const ledger = { ...state, floor: 85, uploaded: target, needsDistribution: pendingDelivery,
+      previousUploaded: pendingDelivery && delivered ? { ...target, number: '84' } : null };
+    const gh = vi.fn(async (path) => path.startsWith('/git/ref/') ? {} : {
+      type: 'file', encoding: 'base64', content: Buffer.from(JSON.stringify(ledger)).toString('base64'),
+    });
+    let assigned = false;
+    const asc = vi.fn(async (path, params, options) => {
+      if (path === '/v1/apps') return [{ id: 'app' }];
+      if (path === '/v1/apps/app/betaGroups') return [buildGroup('dev', 'Tens Dev'), nightly, group];
+      if (path === '/v1/builds') {
+        expect(params['filter[version]']).toBe(pendingDelivery ? '84' : '85');
+        return [{ ...appleReady, attributes: { ...appleReady.attributes, expired: false,
+          buildAudienceType: internal ? 'INTERNAL_ONLY' : 'APP_STORE_ELIGIBLE' } }];
+      }
+      if (path === '/v1/betaGroups/dev/relationships/builds') return hasSource ? [{ id: '1' }] : [];
+      if (path === '/v1/betaGroups/night/relationships/builds') {
+        if (options?.method === 'POST') {
+          expect(options.body).toEqual({ data: [{ id: '1', type: 'builds' }] });
+          assigned = true;
+          return null;
+        }
+        return assigned ? [{ id: '1' }] : [];
+      }
+      throw new Error('Unexpected Apple path ' + path);
+    });
+    return { gh, asc, writes: () => asc.mock.calls.filter(([, , options]) => options?.method === 'POST') };
+  }
+
+  it('assigns the exact delivered build only to Tens Nightly and is idempotent', async () => {
+    const { gh, asc, writes } = setup();
+    await promoteNightly(gh, asc);
+    await promoteNightly(gh, asc);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('uses the confirmed prior build while a newer delivery is pending', async () => {
+    const { gh, asc, writes } = setup({ pendingDelivery: true });
+    await promoteNightly(gh, asc);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('does not send an unconfirmed first build', async () => {
+    const { gh, asc, writes } = setup({ pendingDelivery: true, delivered: false });
+    await promoteNightly(gh, asc);
+    expect(asc).not.toHaveBeenCalled();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it.each([
+    [{ nightly: buildGroup('night', 'Tens Nightly', false) }, /Expected one internal/],
+    [{ nightly: buildGroup('night', 'Tens Nightly', true, true) }, /all-build access off/],
+    [{ internal: false }, /unexpected TestFlight audience/],
+    [{ hasSource: false }, /not assigned to Tens Dev/],
+  ])('fails closed without touching any group (%o)', async (opts, error) => {
+    const { gh, asc, writes } = setup(opts);
+    await expect(promoteNightly(gh, asc)).rejects.toThrow(error);
+    expect(writes()).toHaveLength(0);
   });
 });
