@@ -8,7 +8,13 @@
     "number": "245"
   },
   "previousUploaded": null,
-  "pending": null,
+  "pending": {
+    "sha": "7af5816422b53e8ec80549a9e7e47419fe0a4038",
+    "version": "26.12.19",
+    "number": "248",
+    "runId": "50484421697",
+    "reservedAt": "2026-12-19T12:04:51.623Z"
+  },
   "needsDistribution": false,
-  "floor": 245
+  "floor": 248
 }
