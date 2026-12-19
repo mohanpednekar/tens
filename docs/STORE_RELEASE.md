@@ -202,7 +202,7 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` — when `STORE_AUTO_RELEASE=true`, release to the Play **internal** track
   with listing updates if Android is enabled. Tags do not upload iOS.
-- **Automatic iOS** — **Tens Internal** after every successful CI run on a same-repository push
+- **Automatic iOS** — **Tens Dev** after every successful CI run on a same-repository push
   to main (`workflow_run`), for that exact SHA; a run that starts after main has moved on skips,
   because the newer push uploads instead. Automatic runs only distribute Internal Only builds.
   They do not populate Tens Public, edit the App Store listing or submit for App Review.
@@ -229,15 +229,15 @@ store secrets into that environment. App Review submission only considers App St
 
 ## iOS testing groups and release timing
 
-- **Tens Internal (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
-- **Tens Nightly (internal invite only):** At 00:07 UTC (05:37 IST), assign the latest confirmed, non-expired Internal Only build from Tens Internal. No rebuild and no public link. If the build is unchanged and already assigned, do nothing. Keep Apple's all-build automatic distribution off for this group, and invite only named internal testers.
+- **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
+- **Tens Nightly (internal invite only):** At 00:07 UTC (05:37 IST), assign the latest confirmed, non-expired Internal Only build from Tens Dev. No rebuild and no public link. If the build is unchanged and already assigned, do nothing. Keep Apple's all-build automatic distribution off for this group, and invite only named internal testers.
 - **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
 - **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
 - **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.
 
 The public group has no nightly or manual CI snapshot path. Public promotion uses App Store Connect; it does not make a new binary. Record the App Review receipt, build ID, TestFlight status and saved release floor in the release handoff.
 
-Keep an internal group named exactly **Tens Internal**. Automatic distribution verifies successful same-repository push CI at the exact latest main SHA and records the upload and assignment in `automation/testflight-internal`. This is a private, secret-free state branch, not a release tag. For an internal delivery repair, verify the exact upload and run:
+Keep an internal group named exactly **Tens Dev**. Automatic distribution verifies successful same-repository push CI at the exact latest main SHA and records the upload and assignment in `automation/testflight-internal`. This is a private, secret-free state branch, not a release tag. For an internal delivery repair, verify the exact upload and run:
 
 ```sh
 bundle exec fastlane ios internal_beta version:26.12.17 build_number:218
@@ -338,11 +338,11 @@ there is no automatic-signing fallback or per-build profile creation.
 CI warns 30 days before the profile or certificate expires. Rotate by issuing a replacement CI
 distribution certificate and matching profile, then updating the three environment secrets while no
 iOS release is active. Do not revoke a working identity to test the replacement. Verify two distinct
-fresh-runner automatic uploads are marked **Internal Only** and assigned to **Tens Internal**. Compare
+fresh-runner automatic uploads are marked **Internal Only** and assigned to **Tens Dev**. Compare
 the certificate inventory before and after both runs; neither run should create any Apple certificate.
 Uploads for the App Store remain subject to the existing release gates.
 
-**Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits for the build to appear in the group and passes as soon as it does. Apple's auto-add often takes longer than 10 min and sometimes longer than 25 min (builds 223 to 228 on 2026-12-17), so the distribute job waits until 55 min after `internal_beta` started (counting the processing wait and the notes), which leaves room inside the job's 65 min limit. The manual upload path still waits 25 min. If the wait runs out, the error names the newest build that Tens Internal does list. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
+**Tens Dev** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits for the build to appear in the group and passes as soon as it does. Apple's auto-add often takes longer than 10 min and sometimes longer than 25 min (builds 223 to 228 on 2026-12-17), so the distribute job waits until 55 min after `internal_beta` started (counting the processing wait and the notes), which leaves room inside the job's 65 min limit. The manual upload path still waits 25 min. If the wait runs out, the error names the newest build that Tens Dev does list. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
 
 ### Internal iOS rewarded-ad QA
 
@@ -436,7 +436,7 @@ and production schema are ready.
 
 | Track | Who gets it | What goes in it |
 | --- | --- | --- |
-| Alpha | Internal TestFlight (Tens Internal) | CI-green main builds, including unfinished work and internal tools. |
+| Alpha | Internal TestFlight (Tens Dev) | CI-green main builds, including unfinished work and internal tools. |
 | Beta | External TestFlight (Tens Public) | Deliberate builds for public testing. Keep Dev Mode out; test one upcoming feature at a time. |
 | Production | iPhone and iPad App Store | The core game for the Grand Premiere. After that, ship one new feature per tested update. |
 
