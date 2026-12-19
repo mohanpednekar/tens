@@ -520,7 +520,7 @@ jobs:
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest
-    # Up to 30 min for Apple to process the build, then up to 25 min for Tens Internal to list it.
+    # Up to 30 min for Apple to process the build, then up to 25 min for Tens Dev to list it.
     timeout-minutes: 65
     environment: store-release
     permissions:
