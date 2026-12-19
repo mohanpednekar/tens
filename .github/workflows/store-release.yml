@@ -63,6 +63,8 @@ on:
         description: Also upload listing text, screenshots and graphics
         type: boolean
         default: true
+  schedule:
+    - cron: '7 0 * * *' # 05:37 IST: assign an existing Internal Only build to Tens Nightly.
   push:
     tags: ['v*']
   workflow_run: # Internal Only TestFlight for each green main push.
@@ -88,14 +90,14 @@ env:
   VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
+  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
 
 jobs:
   android:
     # Parked until the maintainer enables it: requires STORE_ANDROID_ENABLED == 'true' (see top).
     if: >-
       vars.STORE_ANDROID_ENABLED == 'true' && (
-      (github.event_name == 'workflow_dispatch' && inputs.ios_action != 'public_testflight' && inputs.ios_release_profile != 'production' && inputs.platforms != 'ios') ||
+      (github.event_name == 'workflow_dispatch' && inputs.ios_release_profile != 'production' && inputs.platforms != 'ios') ||
       (github.event_name == 'push' && vars.STORE_AUTO_RELEASE == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -218,6 +220,29 @@ jobs:
             from:"$PLAY_PROMOTE_FROM" to:"$PLAY_TRACK" status:"$PLAY_STATUS" rollout:"$PLAY_ROLLOUT" \
             metadata:"$UPLOAD_LISTING"
 
+
+  tens-nightly:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: store-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Assign one confirmed Internal Only build to Tens Nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node scripts/testflight-cadence.mjs promote-nightly
 
   testflight-preflight:
     if: >-
