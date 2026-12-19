@@ -1168,10 +1168,10 @@
     "@rdlabo/capacitor-docgen" "^0.4.1"
     "@webview-native-ui/engine" "^1.0.10"
 
-"@capacitor/android@^8.6.2":
-  version "8.6.2"
-  resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-8.6.2.tgz#f2869feec5de6b2e1eba9538dee4a051639eaa89"
-  integrity sha512-dWXnXmOVTtxU91n5h11MzoQ7PAMjyzU1qguw0mBJZiwSuhGvLKTG/IlsQ75H8qeE0a1acV2f573x15wYvyzuVA==
+"@capacitor/android@^8.6.3":
+  version "8.6.3"
+  resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-8.6.3.tgz#daf253da5928c5e7356c43846874b97caaa807fc"
+  integrity sha512-hTRLGYBUr7UoFSvn+1dnTwgPV7q0FgcTAVA6Y2i0wYzEkq3vR3oSaIs6ERO8WiqeIAupbbL74iG3OwM7BA1bcQ==
 
 "@capacitor/cli@^8.5.3":
   version "8.6.0"
