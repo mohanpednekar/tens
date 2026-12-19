@@ -40,7 +40,7 @@ export function confirmedCi(data, sha, repo) {
 export function nextAction(state, period, sha, lane = 'internal') {
   if (state.pending) return 'reconcile';
   if (state.needsDistribution) {
-    // A newer green push replaces an internal build that never reached Tens Internal, so a failed
+    // A newer green push replaces an internal build that never reached Tens Dev, so a failed
     // distribution can't hold back every later push now that no hourly slot retries it.
     return lane === 'internal' && state.uploaded.sha !== sha ? 'supersede' : 'distribute';
   }
@@ -176,9 +176,9 @@ export async function promoteNightly(gh, asc) {
   const app = await appId(asc);
   const groups = await asc(`/v1/apps/${encodeURIComponent(app)}/betaGroups`);
   const nightly = groupMatches(groups, 'Tens Nightly', true);
-  const source = groupMatches(groups, 'Tens Internal', true);
+  const source = groupMatches(groups, 'Tens Dev', true);
   if (nightly.length !== 1 || source.length !== 1 || nightly[0].attributes.hasAccessToAllBuilds !== false) {
-    throw new Error('Expected one internal Tens Nightly group with automatic all-build access off, and one Tens Internal group.');
+    throw new Error('Expected one internal Tens Nightly group with automatic all-build access off, and one Tens Dev group.');
   }
   const builds = await findBuild(asc, target, app);
   if (uploadedStatus(builds, 'internal') !== 'uploaded' ||
@@ -188,7 +188,7 @@ export async function promoteNightly(gh, asc) {
   const buildId = builds[0].id;
   const path = (group) => `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`;
   const contains = async (group) => (await asc(path(group))).some((build) => build.id === buildId);
-  if (!await contains(source[0])) throw new Error('The selected build is not assigned to Tens Internal.');
+  if (!await contains(source[0])) throw new Error('The selected build is not assigned to Tens Dev.');
   if (!await contains(nightly[0])) {
     try {
       await asc(path(nightly[0]), null, { method: 'POST', body: { data: [{ type: 'builds', id: buildId }] } });
@@ -368,7 +368,7 @@ async function preflight(env, gh) {
       return;
     }
   }
-  const group = lane === 'internal' ? 'Tens Internal' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
+  const group = lane === 'internal' ? 'Tens Dev' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
   if (!group) throw new Error('Set TENS_TESTFLIGHT_EXTERNAL_GROUP before scheduling a public TestFlight build.');
   const asc = apple(env);
   const app = await appId(asc);
