@@ -1,6 +1,6 @@
 {
   "devMode": { "alpha": true, "beta": false, "production": false },
-  "ads": { "alpha": true, "beta": false, "production": false },
+  "ads": { "alpha": true, "beta": false, "production": true },
   "purchases": { "alpha": true, "beta": false, "production": false },
   "gameServices": { "alpha": true, "beta": false, "production": false },
   "cloudSave": { "alpha": true, "beta": false, "production": false },
