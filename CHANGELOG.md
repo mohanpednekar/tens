@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 
 
+## [1.0.0] - 2026-12-23
+
+### Added
+- The Grand Premiere brings the core TENS game to iPhone and iPad.
+- Boost eligible offline production with an optional rewarded video when available.
+- Autobuyer Jump Start skips the first eligible autobuy wait.
+- Added four sleep achievements and the Moore’s Law achievement.
+
+### Changed
+- Milestones stay spoiler-free, and the first Purge goal shows progress to a googol when the mission starts.
+- Compression now explains that a googol is the minimum to claim Purge Points.
+
 ## [0.68.0] - 2026-12-19
 
 ### Added
