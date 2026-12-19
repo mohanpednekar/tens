@@ -102,7 +102,7 @@ hardcoded `PURCHASE_BLOCK_SIZE = 8` constant — see `docs/DESIGN_HISTORY.md`. `
 unaffected by this — it's still incremented on every purchase and still shown in the tier row's
 Details disclosure as a lifetime-purchases figure, it just no longer drives cost/production scaling.
 
-`getPurchaseBlockSize(state)` (`engine.js`) is the single global block size every tier's current level
+`getPurchaseBlockSize(state)` (`engine/tierCost.js`, re-exported by `engine.js`) is the single global block size every tier's current level
 requires — not a hardcoded constant, so it can grow over the course of a run instead of staying fixed
 forever. It starts at `DEFAULT_PURCHASE_BLOCK_SIZE` (`layers.js`, `8`) and grows by
 `PURCHASE_BLOCK_SIZE_GROWTH_STEP` (`1`) every `PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS` (`100`)
@@ -2983,7 +2983,7 @@ purchases were manual or automatic.
   `TICK_RATE_MS / 1000 = 0.1`. Every real-world-time-based rate (autobuyer/Auto Purge attempt budgets)
   is explicitly scaled by `elapsedSeconds` in `tickGame` so real-world cadence is unaffected by this
   value — changing it only changes update granularity/animation smoothness, not game speed.
-  `TICK_ACCUMULATION_EPSILON = 1e-9` (module-scoped in `engine.js`, not exported) is a related tolerance
+  `TICK_ACCUMULATION_EPSILON = 1e-9` (exported from `engine/core.js`, not re-exported by the `engine.js` barrel) is a related tolerance
   constant absorbing floating-point drift from repeatedly summing a fractional `elapsedSeconds`
 - `OFFLINE_PROGRESS_SPEED_MULTIPLIER = 0.5` — offline progress past the full-speed threshold below runs at 50% of normal speed, for the entire game (both the main-game tiers and the Byte Foundry — see "Offline progress" above)
 - `OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS = 600` (10 minutes) — real elapsed time at or below this runs offline progress at 100% speed with no notice shown; only beyond it does `OFFLINE_PROGRESS_SPEED_MULTIPLIER` apply
