@@ -13,6 +13,9 @@ final class TensBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(FactoryOrientationPlugin())
         bridge?.registerPluginInstance(AppIconPlugin())
         bridge?.registerPluginInstance(GameServicesPlugin())
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.2, *) { bridge?.registerPluginInstance(AgeAccessPlugin()) }
+        #endif
         let navigation = NativeAppNavPlugin()
         navigation.container = navigationContainer
         bridge?.registerPluginInstance(navigation)
@@ -76,3 +79,46 @@ final class SandboxFilePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+#if canImport(DeclaredAgeRange)
+import DeclaredAgeRange
+
+/// Exposes only the local session eligibility decision, never age or identity.
+@objc(AgeAccessPlugin)
+final class AgeAccessPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "AgeAccessPlugin"
+    let jsName = "TensAgeAccess"
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "requestAdultAccess", returnType: CAPPluginReturnPromise)]
+
+    @objc func requestAdultAccess(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard #available(iOS 26.2, *), let controller = self.bridge?.viewController else {
+                call.resolve(["confirmedAdult": false])
+                return
+            }
+            do {
+                let response = try await AgeRangeService.shared.requestAgeRange(ageGates: 18, in: controller)
+                if case let .sharing(range) = response,
+                   let lowerBound = range.lowerBound, lowerBound >= 18,
+                   let declaration = range.ageRangeDeclaration,
+                   Self.isConfirmed(declaration) {
+                    call.resolve(["confirmedAdult": true])
+                    return
+                }
+            } catch {
+                // Missing entitlement, unsupported region, and service errors all stay closed.
+            }
+            call.resolve(["confirmedAdult": false])
+        }
+    }
+    @available(iOS 26.2, *)
+    private static func isConfirmed(_ declaration: AgeRangeService.AgeRangeDeclaration) -> Bool {
+        if #available(iOS 26.5, *) {
+            return declaration == .confirmed
+        }
+        // Before 26.5, Apple reports the same confirmed methods separately.
+        return declaration == .paymentChecked || declaration == .governmentIDChecked
+    }
+
+}
+#endif
