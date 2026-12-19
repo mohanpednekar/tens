@@ -598,6 +598,10 @@ platform :ios do
     end
     UI.user_error!('The configured group must match exactly one external TestFlight group.') unless groups.size == 1
 
+    if groups.first.name == 'Tens Public'
+      UI.user_error!('Tens Public is reserved for the exact build already submitted to App Review. Verify the submission and add it in App Store Connect.')
+    end
+
     notes = testflight_notes(version, flag?(options[:snapshot]) ? 'external-snapshot' : 'external')
     upload_to_testflight(
       api_key: key,
