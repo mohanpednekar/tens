@@ -325,6 +325,23 @@ jobs:
           node scripts/store-release-notes.mjs --testflight "$version" production >/dev/null
           echo "Release Candidate: assign the uploaded build only to the private Release Candidate group." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Verify live AdMob configuration for the private candidate
+        if: env.TENS_RELEASE_PROFILE == 'production'
+        run: |
+          if [ "$(node -p 'require("./release-features.json").ads.production')" != true ]; then
+            exit 0
+          fi
+          app_path="${TENS_ADMOB_APP_ID_IOS:-}"
+          reward_path="${VITE_ADMOB_REWARDED_ID_IOS:-}"
+          if ! [[ "$app_path" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ &&
+                  "$reward_path" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ &&
+                  "${app_path%~*}" = "${reward_path%/*}" &&
+                  "${app_path%~*}" != ca-app-pub-3940256099942544 ]]; then
+            echo "::error::Set matching live iOS AdMob app and rewarded unit variables in store-release; sample IDs are not allowed."
+            exit 1
+          fi
+          echo "VITE_TENS_ADS_ENABLED=true" >> "$GITHUB_ENV"
+
       - name: Check required secrets
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
