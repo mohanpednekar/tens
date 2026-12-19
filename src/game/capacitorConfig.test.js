@@ -12,7 +12,7 @@ function pluginNames(config) {
 }
 
 describe('versioned release profile', () => {
-  it('keeps the production candidate core-only despite Alpha settings being present', () => {
+  it('permits only rewarded ads beyond the core in the production candidate', () => {
     const env = {
       TENS_RELEASE_PROFILE: 'production', TENS_IOS_INTERNAL_DEV_MODE: '1',
       VITE_TENS_ADS_ENABLED: 'true', VITE_TENS_IAP_ENABLED: 'true', VITE_TENS_GAME_SERVICES_ENABLED: 'true',
@@ -20,11 +20,14 @@ describe('versioned release profile', () => {
       VITE_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
     }
     expect(resolveFeatureFlags({ capacitor: true, localDev: true, env })).toEqual({
-      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
+      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: true, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
       GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false,
       ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
     })
-    expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen'])
+    expect(buildIncludePlugins(env)).toEqual(['@capacitor/splash-screen', ADS_PLUGIN])
+    expect(resolveFeatureFlags({ env }).ADS_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: { ...env, VITE_TENS_ADS_ENABLED: 'false' } }).ADS_ENABLED).toBe(false)
+    expect(resolveFeatureFlags({ capacitor: true, env: { ...env, TENS_RELEASE_PROFILE: 'beta' } }).ADS_ENABLED).toBe(false)
     expect(resolveFeatureFlags({ env }).HIDE_PAID_THEMES).toBe(false)
     expect(resolveFeatureFlags({ capacitor: true, env: {} }).HIDE_PAID_THEMES).toBe(false)
   })
