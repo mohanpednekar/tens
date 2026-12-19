@@ -269,7 +269,7 @@ export const getLakeAttentionDetails = state => tally(
 )
 
 export const getFirmwareAttentionDetails = state => ({
-  automation: tally(normalActions(affordableAutomationPerks(state))),
+  upgrades: tally(normalActions(affordableAutomationPerks(state))),
   prestige: tally(normalActions(affordablePrestigePerks(state))),
 })
 
