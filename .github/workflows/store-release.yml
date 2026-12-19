@@ -6,12 +6,11 @@ name: Store release
 # setup this depends on: docs/STORE_RELEASE.md.
 #
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
-#   public_testflight is a main-only fallback sharing the nightly external lane and UTC day claim.
+#   Tens Public receives only the exact binary already submitted to Apple; no public rebuilds.
 # - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
 # - Automatic iOS: Internal Only after each successful CI run on a push to main (that exact SHA, skipped
-#   once main has moved on); external beta nightly at 00:07 UTC, with 01:07, 02:07 and 03:07 UTC
-#   slots that claim the day again only while it has no upload. An Ubuntu preflight claims each upload for a new,
-#   CI-green main SHA. No automatic listing/submission.
+#   once main has moved on). Public assignment happens in App Store Connect after App Review submission.
+#   No automatic listing/submission.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
 #   dispatch is `ios_action: submit`. They turn back on by themselves at 1.0.0.
@@ -47,9 +46,9 @@ on:
         type: string
         default: ''
       ios_action:
-        description: "testflight = upload only; public_testflight = guarded Tens Public fallback on main; submit = App Review; none"
+        description: "testflight = upload only; submit = App Review; none"
         type: choice
-        options: [testflight, public_testflight, submit, none]
+        options: [testflight, submit, none]
         default: testflight
       ios_release_profile:
         description: "production = signed Release Candidate, upload only; assign manually to Release Candidate"
@@ -70,10 +69,6 @@ on:
     workflows: [CI]
     branches: [main]
     types: [completed]
-  schedule:
-    # 00:07 UTC external beta plus three hourly retries; off the busy :00/:30 marks, which GitHub
-    # delays or drops under load. A retry does nothing once that night's upload went through.
-    - cron: '7 0-3 * * *'
 
 permissions:
   contents: read
@@ -226,12 +221,10 @@ jobs:
 
   testflight-preflight:
     if: >-
-      github.run_attempt == 1 && (github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' &&
+      github.run_attempt == 1 && github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository))
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: store-release
@@ -257,8 +250,6 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          SCHEDULE_CRON: ${{ github.event.schedule }}
-          PUBLIC_TESTFLIGHT_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_action == 'public_testflight' && inputs.ios_release_profile != 'production' }}
           TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -271,7 +262,7 @@ jobs:
     if: >-
       !cancelled() && (
       (github.event_name == 'workflow_dispatch' && (inputs.ios_release_profile == 'production' || (inputs.platforms != 'android' && (inputs.ios_action == 'testflight' || inputs.ios_action == 'submit')))) ||
-      (github.run_attempt == 1 && needs.testflight-preflight.outputs.mode == 'upload'))
+      (github.run_attempt == 1 && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload'))
     permissions:
       contents: write # Reserve the build identity before transport and record Apple visibility.
     outputs:
@@ -500,7 +491,7 @@ jobs:
   testflight-distribute:
     needs: [testflight-preflight, ios]
     if: >-
-      !cancelled() && github.run_attempt == 1 &&
+      !cancelled() && github.run_attempt == 1 && needs.testflight-preflight.outputs.lane == 'internal' &&
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest
@@ -535,11 +526,8 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           args=(version:"$TESTFLIGHT_VERSION" build_number:"$TESTFLIGHT_BUILD")
-          if [ "$TESTFLIGHT_CADENCE_LANE" = internal ]; then
-            bundle exec fastlane ios internal_beta "${args[@]}"
-          else
-            bundle exec fastlane ios external_beta "${args[@]}" snapshot:true
-          fi
+          test "$TESTFLIGHT_CADENCE_LANE" = internal
+          bundle exec fastlane ios internal_beta "${args[@]}"
       - name: Verify assignment and record delivery without another upload
         env:
           GH_TOKEN: ${{ github.token }}
