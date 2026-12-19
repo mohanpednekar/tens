@@ -433,7 +433,7 @@ export async function run(env, [command, version, number]) {
   if (command === 'preflight') return preflight(env, gh);
   if (command === 'promote-nightly') {
     if (env.GITHUB_EVENT_NAME !== 'schedule' || env.GITHUB_REF !== 'refs/heads/main' ||
-        env.SCHEDULE_CRON !== '7 0-3 * * *') {
+        env.SCHEDULE_CRON !== '7 0 * * *') {
       throw new Error('Tens Nightly promotion only runs on its scheduled main workflow.');
     }
     await promoteNightly(gh, apple(env));
