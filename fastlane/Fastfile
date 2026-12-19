@@ -252,7 +252,7 @@ platform :ios do
                                     '--testflight', version, mode, git_status.success? ? commit.strip : '',
                                     icloud_enabled ? 'icloud-enabled' : '')
     UI.user_error!("Could not prepare What to Test for #{version}: #{notes.strip}") unless status.success? && !notes.strip.empty?
-    mode == 'internal' ? "Alpha (Tens Internal)\n\n#{notes.strip}" : notes.strip
+    mode == 'internal' ? "Alpha (Tens Dev)\n\n#{notes.strip}" : notes.strip
   end
 
   def testflight_notes_localization(build, locale)
@@ -510,12 +510,12 @@ platform :ios do
   def deliver_internal_beta(app, uploaded, version, build, notes, deadline: nil)
     clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
     deadline ||= clock.call + InternalTestFlightVersion::GROUP_WAIT_DEFAULT
-    groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Internal' }
-    UI.user_error!('Expected exactly one internal TestFlight group named Tens Internal.') unless groups.size == 1
+    groups = app.get_beta_groups.select { |group| group.is_internal_group == true && group.name == 'Tens Dev' }
+    UI.user_error!('Expected exactly one internal TestFlight group named Tens Dev.') unless groups.size == 1
     internal_group = groups.first
     save_testflight_notes(uploaded, app.primary_locale, notes)
     assigned = -> { internal_group.fetch_builds.any? { |entry| entry.id == uploaded.id } }
-    # Tens Internal has automatic distribution (ASC hasAccessToAllBuilds), so Apple adds every
+    # Tens Dev has automatic distribution (ASC hasAccessToAllBuilds), so Apple adds every
     # processed build itself, a few minutes after VALID. A manual add can never succeed for such a
     # group: ASC refuses it as "Cannot add internal group to a build" or, just as often, as a 404
     # on the build. Only add when the group does not auto-receive builds; either way, wait for the
@@ -531,13 +531,13 @@ platform :ios do
             break
           rescue Spaceship::UnexpectedResponse => e
             last_error = e
-            UI.important("Adding #{version} (#{build}) to Tens Internal failed (attempt #{attempt + 1}/3): #{e.message}")
+            UI.important("Adding #{version} (#{build}) to Tens Dev failed (attempt #{attempt + 1}/3): #{e.message}")
             break if assigned.call || e.message.include?('Cannot add internal group')
           end
         end
       end
       minutes = [((deadline - clock.call) / 60.0).ceil, 0].max
-      UI.message("Waiting up to #{minutes} min for #{version} (#{build}) to appear in Tens Internal.")
+      UI.message("Waiting up to #{minutes} min for #{version} (#{build}) to appear in Tens Dev.")
       # Apple's auto-add usually lands in 5 to 7 min but often takes far longer (builds 100, 102 and
       # 112 to 116 missed a 10 min wait on 2026-12-11; 223 to 228 missed 25 min on 2026-12-17), so
       # the distribute job waits as long as its own time limit allows, checking every 10 s.
@@ -550,14 +550,14 @@ platform :ios do
         detail = last_error ? " Last App Store Connect error: #{last_error.message}" : ''
         begin
           newest = internal_group.fetch_builds.map { |entry| entry.version.to_i }.max
-          detail += newest ? " The newest build in Tens Internal is #{newest}." : ' Tens Internal lists no builds.'
+          detail += newest ? " The newest build in Tens Dev is #{newest}." : ' Tens Dev lists no builds.'
         rescue StandardError => e
-          UI.important("Could not list the builds in Tens Internal: #{e.message}")
+          UI.important("Could not list the builds in Tens Dev: #{e.message}")
         end
-        UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Internal within #{minutes} min.#{detail}")
+        UI.user_error!("#{version} (#{build}) is processed but did not appear in Tens Dev within #{minutes} min.#{detail}")
       end
     end
-    UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Internal.")
+    UI.success("Verified TestFlight Internal Only #{version} (#{build}) for Tens Dev.")
   end
 
   desc 'Verify, annotate, and confirm group assignment for an already-uploaded Internal Only build.'
