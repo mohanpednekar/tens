@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyOfflineProgress, buyPurgeDividend, canBuyPurgeDividend, createInitialGameState, enterChallenge, eraGame, purgeGame, restartPurge, tickGame } from './engine.js'
 import { ERA_ELIGIBILITY_PP, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
-import { createPurgeDividend, getPurgeDividendNextCost, getPurgeDividendTerms, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
+import { createPurgeDividend, floorPurgeDividendPayout, getPurgeDividendNextCost, getPurgeDividendTerms, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 
 const game = () => {
   const state = createInitialGameState()
@@ -209,6 +209,18 @@ describe('Purge Dividend', () => {
     expect(tickPurgeDividend(state, 35).purge.points).toBe(3)
     const fineTicks = Array.from({ length: 1000 }).reduce(s => tickPurgeDividend(s, 0.01), state)
     expect(fineTicks.purge.points).toBe(1)
+  })
+
+  it('does not lose mathematically whole PP to duration-ratio floating point error', () => {
+    const state = game()
+    state.purge.points = 0
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 290, 29)
+    state.purge.dividend = recordPurgeDividendRun(state.purge.dividend, 1, 17)
+    expect(floorPurgeDividendPayout(getPurgeDividendTerms(state.purge.dividend).amount)).toBe(17)
+    expect(tickPurgeDividend(state, 17).purge.points).toBe(17)
+    expect(tickPurgeDividend(state, 170).purge.points).toBe(170)
+    expect(floorPurgeDividendPayout(0.999999)).toBe(0)
+    expect(floorPurgeDividendPayout(1.999999)).toBe(1)
   })
 
   it('preserves pending PP even if a new record changes the credit cadence', () => {

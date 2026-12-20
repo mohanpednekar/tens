@@ -9,7 +9,7 @@ import StatCard from 'components/StatCard'
 import ItemDetails from 'components/ItemDetails'
 import TrialRewardToggle from 'components/TrialRewardToggle'
 import { getRewardChoice } from 'game/dailyChallenges'
-import { getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
+import { floorPurgeDividendPayout, getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import Switch from 'components/Switch'
@@ -871,7 +871,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
   const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
   const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
-    ? `+${formatAmount(Math.floor(dividendAmount))} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    ? `+${formatAmount(floorPurgeDividendPayout(dividendAmount))} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
     : 'Complete a timed Purge'
 
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })

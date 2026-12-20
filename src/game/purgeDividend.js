@@ -47,6 +47,14 @@ export const getPurgeDividendNextCost = dividend => {
   return level === 0 || level >= PURGE_DIVIDEND_MAX_LEVEL ? null : PURGE_DIVIDEND_COST_BASE ** level
 }
 
+// Correct arithmetic noise immediately below an integer, while still
+// discarding real fractions (including a genuine sub-one payout).
+export const floorPurgeDividendPayout = value => {
+  const nearest = Math.round(value)
+  const tolerance = Math.min(1e-6, 4 * Number.EPSILON * Math.abs(value))
+  return nearest - value > 0 && nearest - value <= tolerance ? nearest : Math.floor(value)
+}
+
 export const getPurgeDividendTerms = (dividend, level = dividend?.level) => {
   const interval = dividend?.shortest ?? 0
   const recordedSeconds = dividend?.bestSeconds ?? 0
@@ -83,7 +91,7 @@ export const tickPurgeDividend = (state, elapsedSeconds) => {
   const unchangedRate = Math.abs(pendingBefore - expectedPending) <= Number.EPSILON * 16 * Math.max(expectedPending, pendingBefore)
   const pending = payments > 0 || unchangedRate ? amount * progress : pendingBefore + amount * advance
   const first = unchangedRate ? amount : pendingBefore + amount * (1 - dividend.progress)
-  const credit = payments > 0 ? Math.floor(first) + (payments - 1) * Math.floor(amount) : 0
+  const credit = payments > 0 ? floorPurgeDividendPayout(first) + (payments - 1) * floorPurgeDividendPayout(amount) : 0
   if (!Number.isFinite(credit) || !Number.isFinite(pending)) return state
   const points = Math.min(Number.MAX_VALUE, Math.floor(state.purge.points ?? 0) + credit)
   return {
