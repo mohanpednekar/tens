@@ -1173,14 +1173,15 @@
   resolved "https://registry.yarnpkg.com/@capacitor/android/-/android-8.6.3.tgz#daf253da5928c5e7356c43846874b97caaa807fc"
   integrity sha512-hTRLGYBUr7UoFSvn+1dnTwgPV7q0FgcTAVA6Y2i0wYzEkq3vR3oSaIs6ERO8WiqeIAupbbL74iG3OwM7BA1bcQ==
 
-"@capacitor/cli@^8.5.3":
-  version "8.6.0"
-  resolved "https://registry.yarnpkg.com/@capacitor/cli/-/cli-8.6.0.tgz#0a715d7a8c68d3f57e38c473a2aaa26f731484a6"
-  integrity sha512-TyLo1v6AqK39inlB5Edm7eFc+dyk4r+Du5bbyD+cRm/u/3b+LkNIeyp5wwYp3ToO3rWiLs4T/PabXGADO0Rlxg==
+"@capacitor/cli@^9.2.0":
+  version "9.2.0"
+  resolved "https://registry.yarnpkg.com/@capacitor/cli/-/cli-9.2.0.tgz#bca97f0a5fa45e080a8045c092099793a20fd80b"
+  integrity sha512-/TOfn66hinspi23kd/7+aVCDsW2R/SJ/J4Dm+sdhLPHx7GFEYePxwf3/BWsDHmIYlKNPbbke7AaZiQDaV5uzag==
   dependencies:
     "@ionic/cli-framework-output" "^2.2.8"
     "@ionic/utils-subprocess" "^3.0.1"
     "@ionic/utils-terminal" "^2.3.5"
+    agent-cli-detector "^0.1.7"
     commander "^12.1.0"
     debug "^4.4.0"
     env-paths "^2.2.0"
@@ -1192,7 +1193,7 @@
     prompts "^2.4.2"
     rimraf "^6.0.1"
     semver "^7.6.3"
-    tar "^7.5.3"
+    tar "^8.0.2"
     tslib "^2.8.1"
     xcode "^4.0.0"
     xml2js "^0.6.2"
@@ -3070,6 +3071,11 @@ acorn@^8.15.0:
   version "8.19.0"
   resolved "https://registry.yarnpkg.com/acorn/-/acorn-8.19.0.tgz#6b26fd97ce1cc9dc50bdf7ad305e9f1384d4f28a"
   integrity sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==
+
+agent-cli-detector@^0.1.7:
+  version "0.1.8"
+  resolved "https://registry.yarnpkg.com/agent-cli-detector/-/agent-cli-detector-0.1.8.tgz#2c66c497204a07f33901a82a8ba527988c4a8736"
+  integrity sha512-o9iM2eTePg7zrZQNoC80Dgljvz53u6MT0EPeBshRKipEl2K3825mthxQCGsYkHob7pFZ/VCwKXMJJ5qa8Z44EA==
 
 ajv@^8.6.0, ajv@~8.20.0:
   version "8.20.0"
@@ -5601,7 +5607,7 @@ supports-preserve-symlinks-flag@^1.0.0:
   resolved "https://registry.yarnpkg.com/supports-preserve-symlinks-flag/-/supports-preserve-symlinks-flag-1.0.0.tgz#6eda4bd344a3c94aea376d4cc31bc77311039e09"
   integrity sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==
 
-tar@^7.5.3, tar@^8.1.2:
+tar@^8.0.2, tar@^8.1.2:
   version "8.1.2"
   resolved "https://registry.yarnpkg.com/tar/-/tar-8.1.2.tgz#a5ae4cf1b987540f775cd47e31dbdbcf246cc4de"
   integrity sha512-yzdgDKPqRFlEYBtTJVP91hT2zyTwadRzAALlGccmGhNYucV2iJyShQLTdSAh/YY9efLmjNjkktsvAwhVg6Sifw==

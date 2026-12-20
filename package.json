@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "acorn": "^8.15.0",
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.65.2",
     "@sentry/bundler-plugins": "^11.28.0",
     "@stryker-mutator/core": "^10.1.1",
