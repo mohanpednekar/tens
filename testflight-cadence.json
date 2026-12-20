@@ -3,18 +3,16 @@
   "period": "2026-12-20T20:30:22.000Z",
   "targetSha": "c41937263ba78c047bf702f154b7c3a8dd41c0bc",
   "uploaded": {
+    "sha": "c41937263ba78c047bf702f154b7c3a8dd41c0bc",
+    "version": "26.12.21",
+    "number": "255"
+  },
+  "previousUploaded": {
     "sha": "b0532326aae20361aa5b443e4e2d8a5c54455740",
     "version": "26.12.21",
     "number": "254"
   },
-  "previousUploaded": null,
-  "pending": {
-    "sha": "c41937263ba78c047bf702f154b7c3a8dd41c0bc",
-    "version": "26.12.21",
-    "number": "255",
-    "runId": "50676169294",
-    "reservedAt": "2026-12-20T20:39:04.977Z"
-  },
-  "needsDistribution": false,
+  "pending": null,
+  "needsDistribution": true,
   "floor": 255
 }
