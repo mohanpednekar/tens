@@ -147,6 +147,45 @@ describe('web Sandbox', () => {
     }
   })
 
+  it('keeps a challenge entered in a Sandbox fork out of the real save, and the reverse (#1044)', async () => {
+    const initial = createInitialGameState()
+    saveGameState({
+      ...initial,
+      intro: { ...initial.intro, mainGameUnlocked: true },
+      purge: { ...initial.purge, count: 200 },
+      challenges: { ...initial.challenges, completed: { F1: true } },
+    })
+    const hook = renderHook(useIncrementalGame)
+    try {
+      const challengeId = getAvailableFactoryChallengeIds(hook.result.current.state)[0]
+      expect(challengeId).toBeTruthy()
+      expect(await switchMode(hook, 'fork')).toEqual({ ok: true })
+      act(() => hook.result.current.actions.enterChallenge(challengeId))
+      expect(hook.result.current.state.challenges.active).toBe(challengeId)
+      expect(hook.result.current.state.challenges.enteredCount).toBe(1)
+      const real = loadGameState().challenges
+      expect(real.active).toBeNull()
+      expect(real.enteredCount).toBe(0)
+      expect(real.completed).toEqual({ F1: true })
+
+      expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
+      expect(hook.result.current.state.challenges.active).toBeNull()
+      expect(hook.result.current.state.challenges.enteredCount).toBe(0)
+      act(() => hook.result.current.actions.enterChallenge(challengeId))
+      expect(hook.result.current.state.challenges.active).toBe(challengeId)
+
+      expect(await switchMode(hook, 'resume')).toEqual({ ok: true })
+      expect(hook.result.current.state.challenges.enteredCount).toBe(1)
+      act(() => hook.result.current.actions.exitChallenge())
+      expect(hook.result.current.state.challenges.active).toBeNull()
+      expect(await switchMode(hook, 'exit')).toEqual({ ok: true })
+      expect(hook.result.current.state.challenges.active).toBe(challengeId)
+      expect(hook.result.current.state.challenges.enteredCount).toBe(1)
+    } finally {
+      hook.unmount()
+    }
+  })
+
   it('maps and resumes a separate sandbox for each unlocked player slot', async () => {
     redeemSupporterUnlockCode('TENS-SUPPORT')
     const hook = renderHook(useIncrementalGame)
