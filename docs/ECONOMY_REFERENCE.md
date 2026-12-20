@@ -3071,7 +3071,7 @@ save starts the Dividend without retroactive PP. Track the shortest timed normal
 Factory Purge and the best PP-per-second rate independently, including manual, automatic, and offline-assisted
 finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage,
 rounded down to whole PP. A sub-1 PP payout credits nothing; no discarded fraction carries into later intervals.
-Offline batches round each interval separately. Legacy fractional PP balances are rounded down on load.
+Offline batches round each interval separately. Legacy fractional PP balances are rounded down on load (and on each payout); float noise just below a whole number snaps up instead (`floorPurgeDividendPayout`).
 For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s record with the same rate gives 2 PP
 every 10s. This uses the simulated game clock; no new Purge, record or achievement is credited. Challenge and
 timed-event runs do not pay or set records.

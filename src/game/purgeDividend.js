@@ -94,7 +94,7 @@ export const tickPurgeDividend = (state, elapsedSeconds) => {
   const first = unchangedRate ? amount : pendingBefore + amount * (1 - dividend.progress)
   const credit = payments > 0 ? floorPurgeDividendPayout(first) + (payments - 1) * floorPurgeDividendPayout(amount) : 0
   if (!Number.isFinite(credit) || !Number.isFinite(pending)) return state
-  const points = Math.min(Number.MAX_VALUE, Math.floor(state.purge.points ?? 0) + credit)
+  const points = Math.min(Number.MAX_VALUE, floorPurgeDividendPayout(state.purge.points ?? 0) + credit)
   return {
     ...state,
     purge: {
