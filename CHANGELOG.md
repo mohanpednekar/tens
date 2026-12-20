@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Building your first disk now shows how it feeds the Byte Factory. You can buy your first KB generator right there or open the Factory without buying.
 
 ### Deprecated
 
@@ -20,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.69.1] - 2026-12-20
+
+### Changed
+- Building your first disk now shows how it feeds the Byte Factory. You can buy your first KB generator right there or open the Factory without buying.
 
 ## [0.69.0] - 2026-12-19
 
