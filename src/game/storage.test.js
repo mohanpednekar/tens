@@ -49,6 +49,17 @@ it('loads eligible older saves with the free Dividend, without paying or replaci
   expect(loadGameState().purge.dividend.level).toBe(4)
 })
 
+it('rounds legacy fractional Purge Points down on load, without carrying debt', () => {
+  const fresh = createInitialGameState()
+  saveGameState({ ...fresh, purge: { ...fresh.purge, points: 9.454,
+    dividend: { ...fresh.purge.dividend, level: 1, roundingDebt: -0.001 } } })
+  const loaded = loadGameState()
+  expect(loaded.purge.points).toBe(9)
+  expect(loaded.purge.dividend.roundingDebt).toBeUndefined()
+  saveGameState(loaded)
+  expect(loadGameState().purge.points).toBe(9)
+})
+
 it('persists and resumes the ordinary Factory after reloading during a Challenge', () => {
   const initial = createInitialGameState()
   const main = {

@@ -705,6 +705,8 @@ const mergeState = rawSaved => {
     purge: {
       ...fresh.purge,
       ...(saved.purge ?? {}),
+      // Legacy Dividend payouts could leave fractional PP; whole points only.
+      points: Number.isFinite(saved.purge?.points) ? Math.max(0, Math.floor(saved.purge.points)) : fresh.purge.points,
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
       dividend: sanitizePurgeDividend(saved.purge?.dividend),
       // A new session starts a new continuous active-play wait. The earned achievement is kept.

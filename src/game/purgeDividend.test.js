@@ -38,7 +38,7 @@ describe('Purge Dividend', () => {
     expect(sixteenth.purge.dividend.level).toBe(1)
     expect(sixteenth.purge.points).toBe(fifteenth.purge.points + 1)
     expect(sixteenth.purge.dividend.progress).toBe(0)
-    expect(tickGame(10)(sixteenth).purge.points).toBeCloseTo(sixteenth.purge.points + 0.1)
+    expect(tickGame(10)(sixteenth).purge.points).toBe(sixteenth.purge.points)
   })
 
   it('unlocks across Reboots using lifetime Purges and leaves legacy paid levels intact', () => {
@@ -105,10 +105,10 @@ describe('Purge Dividend', () => {
     const noPayment = tickGame(9.5)(afterPurge)
     expect(noPayment.purge.points).toBe(before)
     const paid = tickGame(0.5)(noPayment)
-    expect(paid.purge.points).toBeCloseTo(before + 0.1)
+    expect(paid.purge.points).toBe(before)
     expect(paid.purge.count).toBe(afterPurge.purge.count)
     expect(paid.purge.highestAward).toBe(afterPurge.purge.highestAward)
-    expect(applyOfflineProgress(25)(afterPurge).purge.points).toBeCloseTo(before + 0.2)
+    expect(applyOfflineProgress(25)(afterPurge).purge.points).toBe(before)
   })
 
   it('preserves a partial clock through a Restart and faster record; Reboot keeps only ownership', () => {
@@ -118,7 +118,7 @@ describe('Purge Dividend', () => {
     expect(restarted.purge.dividend.progress).toBeCloseTo(0.5)
     const faster = timedPurge(restarted, 20, 0)
     const paid = tickGame(10)(faster)
-    expect(paid.purge.points).toBeCloseTo(faster.purge.points + 0.1)
+    expect(paid.purge.points).toBe(faster.purge.points)
     const reboot = eraGame({ ...paid, purge: { ...paid.purge, points: ERA_ELIGIBILITY_PP } })
     expect(reboot.purge.dividend).toEqual(createPurgeDividend(1))
   })
@@ -180,12 +180,35 @@ describe('Purge Dividend', () => {
     expect(measured.purge.dividend.shortest).toBe(10)
   })
 
-  it('0.1 PP credits reach the exact 100 PP price without decimal drift', () => {
+  it('discards every sub-1 PP payout, even after 1000 intervals', () => {
     let state = game()
     state.purge.points = 0
     state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 1, 0.1)
     for (let i = 0; i < 1000; i += 1) state = tickPurgeDividend(state, 0.1)
-    expect(state.purge.points).toBe(100)
+    expect(state.purge.points).toBe(0)
+  })
+
+  it('floors each payout independently in live and batched offline time', () => {
+    const state = game()
+    state.purge.points = 9.454
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 19, 2)
+    const live = Array.from({ length: 5 }).reduce(s => tickPurgeDividend(s, 2), state)
+    const batch = tickPurgeDividend(state, 10)
+    expect(live.purge.points).toBe(14)
+    expect(batch.purge.points).toBe(14)
+    expect(batch.purge.dividend.pending).toBe(0)
+  })
+
+  it('credits exactly one at an integral payout and never credits before the interval', () => {
+    const state = game()
+    state.purge.points = 0
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 10, 10)
+    const half = tickPurgeDividend(state, 5)
+    expect(half.purge.points).toBe(0)
+    expect(tickPurgeDividend(half, 5).purge.points).toBe(1)
+    expect(tickPurgeDividend(state, 35).purge.points).toBe(3)
+    const fineTicks = Array.from({ length: 1000 }).reduce(s => tickPurgeDividend(s, 0.01), state)
+    expect(fineTicks.purge.points).toBe(1)
   })
 
   it('preserves pending PP even if a new record changes the credit cadence', () => {

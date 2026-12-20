@@ -871,7 +871,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
   const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
   const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
-    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    ? `+${formatAmount(Math.floor(dividendAmount))} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
     : 'Complete a timed Purge'
 
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })
@@ -1417,7 +1417,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="dividend"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="purge dividend upgrade"
-              details={{ stats: [['Free first level', '16 lifetime Purges'], ['Per level', '+10 percentage points', 'Up to 100%'], ['Payday', 'Every shortest Purge interval']], note: 'Pays a share of your best Purge PP rate. Manual, automatic and offline-assisted Purges count; Challenges and events do not.' }}
+              details={{ stats: [['Free first level', '16 lifetime Purges'], ['Per level', '+10 percentage points', 'Up to 100%'], ['Payday', 'Every shortest Purge interval']], note: 'Pays whole PP only, rounded down each interval. Manual, automatic and offline-assisted Purges count; Challenges and events do not.' }}
               icon="📈"
               name="Purge Dividend"
               value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}

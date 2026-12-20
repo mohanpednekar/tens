@@ -197,7 +197,7 @@ export const GUIDE_DEFINITIONS = [
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
     eligible: isPurgeDividendRevealed,
-    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
+    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. Payouts round down to whole PP; fractions are discarded.', '✦')],
   },
   {
     id: 'tierAutobuyers', introducedIn: '0.3.0', updatedIn: '0.45.0',

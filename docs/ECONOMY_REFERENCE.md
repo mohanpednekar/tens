@@ -3069,12 +3069,14 @@ Level 2 costs 100 PP, level 3 costs 10,000 PP, and the remaining upgrades multip
 without a refund and can still upgrade at the new prices. Reaching the milestone or loading an eligible legacy
 save starts the Dividend without retroactive PP. Track the shortest timed normal
 Factory Purge and the best PP-per-second rate independently, including manual, automatic, and offline-assisted
-finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage.
+finishes. Each shortest-Purge interval pays that rate × the interval in seconds × the purchased percentage,
+rounded down to whole PP. A sub-1 PP payout credits nothing; no discarded fraction carries into later intervals.
+Offline batches round each interval separately. Legacy fractional PP balances are rounded down on load.
 For example, 2 PP/s and a 20s record gives 4 PP every 20s at level 1; a 10s record with the same rate gives 2 PP
 every 10s. This uses the simulated game clock; no new Purge, record or achievement is credited. Challenge and
 timed-event runs do not pay or set records.
 
-Normal resets and reloads retain accrued but unpaid PP and the fraction of the current payout interval. Reboot keeps the upgrade
+Normal resets and reloads retain accrual within the unfinished payout interval and its elapsed fraction. Reboot keeps the upgrade
 level and clears the records and timer. Existing saves start measuring at their next normal Purge, so a partly measured cycle does not create a record.
 This upgrade does not change Compression or the Reboot threshold.
 

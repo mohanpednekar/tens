@@ -6,7 +6,7 @@ const boundedLevel = level => Math.min(PURGE_DIVIDEND_MAX_LEVEL, Math.floor(posi
 
 export const createPurgeDividend = (level = 0) => ({
   level: boundedLevel(level), shortest: 0, bestAward: 0, bestSeconds: 0,
-  cycleSeconds: 0, progress: 0, pending: 0, roundingDebt: 0,
+  cycleSeconds: 0, progress: 0, pending: 0,
 })
 
 export const sanitizePurgeDividend = value => {
@@ -24,7 +24,6 @@ export const sanitizePurgeDividend = value => {
     bestSeconds: shortest && bestAward ? Math.max(0.001, bestSeconds) : 0,
     progress: boundedLevel(value.level) > 0 && Number.isFinite(value.progress) && value.progress >= 0 && value.progress < 1 ? value.progress : 0,
     pending: boundedLevel(value.level) ? positive(value.pending) : 0,
-    roundingDebt: boundedLevel(value.level) && Number.isFinite(value.roundingDebt) ? value.roundingDebt : 0,
   }
 }
 
@@ -75,22 +74,24 @@ export const tickPurgeDividend = (state, elapsedSeconds) => {
   const phase = dividend.progress + advance
   const payments = Math.floor(phase + 1e-10)
   const progress = Math.max(0, phase - payments)
-  // Already accrued PP keeps its value when the cadence or rate changes.
+  // Keep only the unfinished interval's accrual. Each completed interval is
+  // a separate payout, including when offline catch-up settles several at once.
   const pendingBefore = dividend.pending ?? 0
-  const pending = payments > 0 ? amount * progress : pendingBefore + amount * advance
-  const credit = payments > 0 ? pendingBefore + amount * Math.max(0, advance - progress) : 0
+  // At a stable rate the interval earns exactly amount; avoid summing tiny
+  // floating-point tick contributions at the whole-point boundary.
+  const expectedPending = amount * dividend.progress
+  const unchangedRate = Math.abs(pendingBefore - expectedPending) <= Number.EPSILON * 16 * Math.max(expectedPending, pendingBefore)
+  const pending = payments > 0 || unchangedRate ? amount * progress : pendingBefore + amount * advance
+  const first = unchangedRate ? amount : pendingBefore + amount * (1 - dividend.progress)
+  const credit = payments > 0 ? Math.floor(first) + (payments - 1) * Math.floor(amount) : 0
   if (!Number.isFinite(credit) || !Number.isFinite(pending)) return state
-  const pointsBefore = state.purge.points ?? 0
-  // Compensate for decimal rounding so e.g. 1,000 credits of 0.1 PP afford a 100 PP upgrade.
-  const net = credit > 0 ? credit - (dividend.roundingDebt ?? 0) : 0
-  const points = Math.min(Number.MAX_VALUE, pointsBefore + Math.max(0, net))
-  const roundingDebt = credit > 0 ? (points - pointsBefore) - net : (dividend.roundingDebt ?? 0)
+  const points = Math.min(Number.MAX_VALUE, Math.floor(state.purge.points ?? 0) + credit)
   return {
     ...state,
     purge: {
       ...state.purge,
       points,
-      dividend: { ...dividend, cycleSeconds, progress, pending, roundingDebt },
+      dividend: { ...dividend, cycleSeconds, progress, pending },
     },
   }
 }
