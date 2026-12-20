@@ -223,6 +223,12 @@ describe('Purge Dividend', () => {
     expect(floorPurgeDividendPayout(1.999999)).toBe(1)
   })
 
+  it('does not lose a whole PP to floating point error on very large payouts', () => {
+    const dividend = recordPurgeDividendRun(recordPurgeDividendRun(createPurgeDividend(10), 22000000022, 22), 1, 15)
+    expect(floorPurgeDividendPayout(getPurgeDividendTerms(dividend).amount)).toBe(15000000015)
+    expect(floorPurgeDividendPayout(15000000014.5)).toBe(15000000014)
+  })
+
   it('preserves pending PP even if a new record changes the credit cadence', () => {
     const state = game()
     state.purge.points = 0

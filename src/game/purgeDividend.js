@@ -51,7 +51,8 @@ export const getPurgeDividendNextCost = dividend => {
 // discarding real fractions (including a genuine sub-one payout).
 export const floorPurgeDividendPayout = value => {
   const nearest = Math.round(value)
-  const tolerance = Math.min(1e-6, 4 * Number.EPSILON * Math.abs(value))
+  // Scale with the value's float step so large payouts get the same protection.
+  const tolerance = 4 * Number.EPSILON * Math.abs(value)
   return nearest - value > 0 && nearest - value <= tolerance ? nearest : Math.floor(value)
 }
 
