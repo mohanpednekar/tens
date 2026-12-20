@@ -223,6 +223,17 @@ describe('Purge Dividend', () => {
     expect(floorPurgeDividendPayout(1.999999)).toBe(1)
   })
 
+  it('credits the same whole PP live and batched when upgraded mid-interval', () => {
+    const state = game()
+    state.purge.points = 0
+    state.purge.dividend = recordPurgeDividendRun(createPurgeDividend(1), 100, 10)
+    const half = tickPurgeDividend(state, 5)
+    const upgraded = { ...half, purge: { ...half.purge, dividend: { ...half.purge.dividend, level: 2 } } }
+    const live = Array.from({ length: 50 }).reduce(s => tickPurgeDividend(s, 0.1), upgraded)
+    expect(tickPurgeDividend(upgraded, 5).purge.points).toBe(15)
+    expect(live.purge.points).toBe(15)
+  })
+
   it('does not lose a whole PP to floating point error on very large payouts', () => {
     const dividend = recordPurgeDividendRun(recordPurgeDividendRun(createPurgeDividend(10), 22000000022, 22), 1, 15)
     expect(floorPurgeDividendPayout(getPurgeDividendTerms(dividend).amount)).toBe(15000000015)

@@ -90,8 +90,12 @@ export const tickPurgeDividend = (state, elapsedSeconds) => {
   // floating-point tick contributions at the whole-point boundary.
   const expectedPending = amount * dividend.progress
   const unchangedRate = Math.abs(pendingBefore - expectedPending) <= Number.EPSILON * 16 * Math.max(expectedPending, pendingBefore)
-  const pending = payments > 0 || unchangedRate ? amount * progress : pendingBefore + amount * advance
-  const first = unchangedRate ? amount : pendingBefore + amount * (1 - dividend.progress)
+  // After a mid-interval rate change, carry the earlier rate's share as a fixed
+  // offset against the new rate's schedule instead of summing every tick's
+  // accrual, so live ticks and one batched step credit the same whole PP.
+  const offset = pendingBefore - expectedPending
+  const pending = payments > 0 || unchangedRate ? amount * progress : offset + amount * phase
+  const first = unchangedRate ? amount : offset + amount
   const credit = payments > 0 ? floorPurgeDividendPayout(first) + (payments - 1) * floorPurgeDividendPayout(amount) : 0
   if (!Number.isFinite(credit) || !Number.isFinite(pending)) return state
   const points = Math.min(Number.MAX_VALUE, floorPurgeDividendPayout(state.purge.points ?? 0) + credit)
