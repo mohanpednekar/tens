@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
 
 ### Security
 

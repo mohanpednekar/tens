@@ -192,12 +192,15 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Scale Up Head Start', 'Start your next normal Factory run with Scale Ups already done and their production bonuses active. The first costs 30 PP; each further level costs ten times as much. Challenges and Sprints start as usual.', '⏩')],
   },
   {
-    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.61.2',
-    whatsNew: { '0.61.2': 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.' },
+    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: 'next',
+    whatsNew: {
+      '0.61.2': 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.',
+      next: 'Each payout now rounds down to whole PP. A payout under 1 PP pays nothing.',
+    },
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
     eligible: isPurgeDividendRevealed,
-    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
+    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. Payouts round down to whole PP; fractions are discarded.', '✦')],
   },
   {
     id: 'tierAutobuyers', introducedIn: '0.3.0', updatedIn: '0.45.0',
