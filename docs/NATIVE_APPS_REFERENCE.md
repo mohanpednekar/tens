@@ -169,7 +169,8 @@ It plays Min It's free round and bot duels. Game Center rooms aren't available o
   and spend-at-start rule). Nothing syncs with the phone.
 - **Haptics:** both devices play `getMinuteClockPulse` and `getMinuteResultPulse`
   (`src/game/minuteHaptics.js`): a start buzz, a soft tick each second, an alternating stronger
-  pair in the last ten seconds, and a win, loss or tie buzz at the end. The watch maps them to the
+  pair in the last ten seconds, and a win, loss or tie buzz at the end (on the phone,
+  `useMinuteResultBuzz` plays it once per finish). The watch maps them to the
   closest `WKHapticType`.
 - **Builds:** the committed project leaves the watch app out of the iPhone build, so simulator and
   unsigned builds are unchanged; CI builds the `TensWatch` scheme for the watchOS Simulator on its own
