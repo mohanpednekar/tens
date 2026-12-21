@@ -9992,9 +9992,19 @@ game, switching saves, or returning to a visible game after a background gap), i
 running, one token of the highest automated tier that holds one starts a 10-hour Eco boost
 (`applyLoginAutoBoost`). A first-login-of-the-day variant was considered and dropped in favour of any
 login, since the "nothing running" check already stops repeat logins from stacking boosts. Manual
-Boosts are unchanged. The preset picker now only sets the boost used for Sprint rewards spent at once.
+Boosts are unchanged. At the time, the preset picker only set the boost used for Sprint rewards spent at once.
 Side effect: a login spend can take a full input back below the auto-charge cap, so that tier's next
 automated charge waits for one more unit.
+
+### One default Boost and storage-first Sprint rewards (2026-12-18)
+
+The maintainer replaced the Sprint-only Ask/Store/Spend preference with one shared Default Boost.
+Daily and Weekly rewards always store first; a full storage tier spends using the selected default.
+When both storage and that Boost lane are full, the fixed-tier reward remains pending and retries.
+Eco is the default when available; login Auto Boost uses the same player-selected preset. Explicitly
+tapped manual Boosts remain unchanged. Preserve recognizable legacy Turbo/Eco selections, but migrate
+the formerly implicit Balanced value to Eco; a subsequent explicit Balanced selection persists.
+No tier costs, Boost strengths, durations, or unlock thresholds change.
 
 ## Per-level multiplier starts at 1.1 (2026-12-12)
 
@@ -10008,3 +10018,7 @@ automated charge waits for one more unit.
 - Why Kilo-what?: it was the first Factory achievement and had no reward, and buying the first Kilobytes always comes before any level completes. So the reward is worded as the starting multiplier (×1.0 → ×1.1); the maintainer asked for "+10%" wording only if the achievement could come after the first level.
 - Existing saves already hold Kilo-what?, so nothing changes for them. Sprint and Hackathon problems for six dates across every format came out identical to the flat 1.1, so `DAILY_GENERATOR_VERSION` stays 12.
 - Fresh-save time to first Purge (`simulate-run-times --career 0 1 5 10`): base 1.0 1d 4h 43m, flat 1.1 18h 19m, Kilo-what? 18h 19m (same as flat 1.1; Foundry 3m 54s in all three).
+
+### Firmware: operation and upgrades (2026-12-21)
+
+Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Factory tier controls collapse into compact tiles once all tier automations are owned (even if their speed can still be upgraded); Upgrades retains each current speed and purchase multiple even at max. This changes navigation, not unlock thresholds, PP costs, or automation rules.

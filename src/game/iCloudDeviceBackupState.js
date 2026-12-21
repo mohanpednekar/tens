@@ -14,8 +14,9 @@ export function readDeviceBackupPreference(slot) {
   } catch {
     return null
   }
-  // Existing opt-in carries forward only for the original account. The v1
-  // revision never authorizes writing a new per-installation CloudKit record.
+  // A legacy opt-in carries its original account forward. The v1 revision
+  // never authorizes writing a new per-installation CloudKit record. Without
+  // either, the always-on backup enrolls the signed-in account on first use.
   const base = loadICloudSyncCheckpoint(slot)?.base
   return base && !base.paused ? { enabled: true, accountToken: base.accountToken, version: null } : null
 }
@@ -30,8 +31,11 @@ export function writeDeviceBackupPreference(slot, value) {
   }
 }
 
-export function disconnectICloudBeforeLocalReplacement(slot) {
-  const before = readDeviceBackupPreference(slot)
-  if (before && !writeDeviceBackupPreference(slot, { ...before, enabled: false, version: null })) return false
+// Called before a deliberate local replacement (reset, delete, import, or
+// discarding an incompatible save). Device backups are always on and follow
+// this device's own progress, so the slot stays backed up with its revision;
+// earlier progress stays reviewable in this device's timed snapshots. Only the
+// legacy shared-sync checkpoint is retired so it can never be reused.
+export function prepareICloudForLocalReplacement(slot) {
   return clearICloudSyncCheckpoint(slot)
 }

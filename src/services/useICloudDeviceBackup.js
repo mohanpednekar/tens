@@ -12,20 +12,25 @@ const getDeviceName = () => {
   return { name: '', revision: 0 }
 }
 
-const CHECK_INTERVAL = 120_000
+export const CHECK_INTERVAL = 120_000
 const slotOf = game => game.savesMeta?.activeSlotId ?? '0'
 const unchanged = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Codes that stop automatic writes until the player resolves them. Everything
+// else (offline, signed out, local storage or server errors) retries on the next check.
+const BLOCKING = ['backup_changed', 'incompatible_backup']
 
 export const describeDeviceBackup = code => ({
-  idle: 'Backs up this device only. Other devices keep their own progress.',
-  uploaded: 'This device is backed up.',
+  idle: 'Backs up this device automatically. Other devices keep their own progress.',
+  uploaded: 'This device is backed up. Other devices keep their own progress.',
   offline: 'You can keep playing offline. Backup will retry when connected.',
-  backup_changed: 'This device already has a different backup. Review it under Snapshots before backing up again.',
-  account_changed: 'The Apple Account changed. Turn backup off and back on to choose the current account.',
+  no_account: 'Sign in to iCloud in your device settings to back up this device.',
+  backup_changed: 'iCloud already has a different backup from this device. Review it under Snapshots, or back up this progress instead.',
 }[code] ?? describeICloudBackupError(code))
 
-// Upload-only by design: there is no read/restore or handoff in this hook.
-// The active slot keeps playing even when CloudKit is slow or unavailable.
+// Always on: the active numbered slot backs up to this installation's own
+// CloudKit record under the signed-in Apple Account. There is no switch.
+// Upload-only by design; a copy from another device happens only through an
+// explicit Snapshots review. Play never waits for CloudKit.
 export function useICloudDeviceBackup(game) {
   const [backend, setBackend] = useState(() => isICloudBackupPlatform() ? undefined : null)
   const [display, setDisplay] = useState(null)
@@ -36,6 +41,9 @@ export function useICloudDeviceBackup(game) {
   const rerun = useRef(false)
   const blocked = useRef(new Map())
   const lastUpload = useRef(null)
+  // A revision iCloud accepted that local storage could not record yet. It is
+  // written before the next upload so a storage hiccup never strands the slot.
+  const unsaved = useRef(new Map())
   const slot = slotOf(game)
   const eligible = Boolean(backend && !game.sandboxActive && !game.devModeActive)
   const latest = useRef(null)
@@ -53,18 +61,60 @@ export function useICloudDeviceBackup(game) {
     slotOf(latest.current.game) === id && getActiveSlotId() === id
   const show = (id, status, savedAt) => { if (current(id)) setDisplay({ id, status, savedAt }) }
 
+  // Binds the slot to the Apple Account that is signed in now. The saved CAS
+  // revision is kept only for the same account; another account starts with no
+  // revision, so a record this device has not seen is never written over.
+  const enroll = async id => {
+    const before = readDeviceBackupPreference(id)
+    const { accountToken } = await backend.deviceAccount() ?? {}
+    if (!current(id) || !unchanged(readDeviceBackupPreference(id), before)) return null
+    if (typeof accountToken !== 'string' || !accountToken) throw { code: 'no_account' }
+    const same = before?.accountToken === accountToken
+    if (same && before.enabled) return before
+    const next = { enabled: true, accountToken,
+      version: same ? before.version : null, savedAt: same ? before.savedAt ?? null : null }
+    if (!writePreference(id, next)) throw { code: 'storage_error' }
+    return next
+  }
+
   const upload = async id => {
     if (!current(id) || latest.current.game.incompatibleSaveReason) return
     if (running.current) { rerun.current = true; return }
-    const preference = readDeviceBackupPreference(id)
-    if (!preference?.enabled || blocked.current.has(id)) return
-    if (navigator.onLine === false) { show(id, 'offline'); return }
-    const payload = latest.current.game.prepareCloudUpload()?.()
-    if (!payload) return
-    if (lastUpload.current?.id === id && lastUpload.current.account === preference.accountToken &&
-      lastUpload.current.version === preference.version && lastUpload.current.payload === payload) return
+    if (navigator.onLine === false) { show(id, blocked.current.get(id)?.code ?? 'offline'); return }
     running.current = true
+    let preference = readDeviceBackupPreference(id)
     try {
+      const block = blocked.current.get(id)
+      if (block) {
+        // A pause belongs to the Apple Account that hit it. Another signed-in
+        // account starts its own record, which needs no resolution here.
+        const { accountToken } = await backend.deviceAccount() ?? {}
+        if (!current(id)) return
+        if (!accountToken || accountToken === block.account || !unchanged(readDeviceBackupPreference(id), preference)) {
+          show(id, block.code)
+          return
+        }
+        blocked.current.delete(id)
+        preference = await enroll(id)
+        if (!preference) return
+      }
+      const pending = unsaved.current.get(id)
+      if (pending) {
+        if (!unchanged(preference, pending.before)) unsaved.current.delete(id)
+        else if (!writePreference(id, pending.after)) throw { code: 'storage_error' }
+        else {
+          unsaved.current.delete(id)
+          preference = pending.after
+        }
+      }
+      if (!preference?.enabled) {
+        preference = await enroll(id)
+        if (!preference) return
+      }
+      const payload = latest.current.game.prepareCloudUpload()?.()
+      if (!payload || !current(id)) return
+      if (lastUpload.current?.id === id && lastUpload.current.account === preference.accountToken &&
+        lastUpload.current.version === preference.version && lastUpload.current.payload === payload) return
       const name = getDeviceName()
       const result = await backend.deviceBackup({
         slotId: id, accountToken: preference.accountToken, schemaVersion: SAVE_SCHEMA_VERSION, payload,
@@ -74,8 +124,9 @@ export function useICloudDeviceBackup(game) {
       if (!result?.version) throw { code: 'invalid_backup' }
       const currentPreference = readDeviceBackupPreference(id)
       if (unchanged(currentPreference, preference)) {
-        if (!writePreference(id, { ...currentPreference, version: result.version, savedAt: result.savedAt })) {
-          blocked.current.set(id, 'storage_error')
+        const after = { ...currentPreference, version: result.version, savedAt: result.savedAt }
+        if (!writePreference(id, after)) {
+          unsaved.current.set(id, { before: currentPreference, after })
           show(id, 'storage_error')
           return
         }
@@ -85,7 +136,17 @@ export function useICloudDeviceBackup(game) {
     } catch (error) {
       if (!unchanged(readDeviceBackupPreference(id), preference)) return
       const code = error?.code ?? 'server_error'
-      if (['account_changed', 'backup_changed', 'incompatible_backup'].includes(code)) blocked.current.set(id, code)
+      if (code === 'account_changed') {
+        // Follow the Apple Account that is signed in now, then try again.
+        try {
+          const next = await enroll(id)
+          if (next && next.accountToken !== preference?.accountToken) { rerun.current = true; return }
+        } catch (retry) {
+          show(id, retry?.code ?? 'server_error')
+          return
+        }
+      }
+      if (BLOCKING.includes(code)) blocked.current.set(id, { code, account: preference?.accountToken })
       show(id, code)
     } finally {
       running.current = false
@@ -113,28 +174,24 @@ export function useICloudDeviceBackup(game) {
     }
   }, [slot, eligible, backend]) // State transitions do not restart the backup timer.
 
-  const setEnabled = async enabled => {
+  // After the player confirms, this device's own latest backup is replaced with
+  // the progress on this device now. Other devices' backups never change.
+  const backUpThisProgress = async () => {
     if (!current(slot)) return false
-    const before = readDeviceBackupPreference(slot)
-    if (!enabled) {
-      if (!before) return true
-      if (!writePreference(slot, { ...before, enabled: false })) { show(slot, 'storage_error'); return false }
-      blocked.current.delete(slot)
-      show(slot, 'idle')
-      return true
-    }
     setBusy(true)
     try {
-      const { accountToken } = await backend.deviceAccount()
-      if (!current(slot) || !unchanged(readDeviceBackupPreference(slot), before)) return false
-      if (typeof accountToken !== 'string' || !accountToken) throw { code: 'no_account' }
-      const sameAccount = before?.accountToken === accountToken
-      if (!writePreference(slot, { enabled: true, accountToken,
-        version: sameAccount ? before.version : null, savedAt: sameAccount ? before.savedAt : null })) {
-        show(slot, 'storage_error')
-        return false
+      const list = await backend.deviceList({ slotId: slot })
+      if (!current(slot)) return false
+      if (typeof list?.accountToken !== 'string' || !list.accountToken || !Array.isArray(list.entries)) {
+        throw { code: 'invalid_backup' }
       }
+      const own = list.entries.find(entry => entry?.id === list.localId && typeof entry.version === 'string')
+      if (own && own.schemaVersion > SAVE_SCHEMA_VERSION) throw { code: 'incompatible_backup' }
+      if (!writePreference(slot, { enabled: true, accountToken: list.accountToken,
+        version: own?.version ?? null, savedAt: own?.savedAt ?? null })) throw { code: 'storage_error' }
       blocked.current.delete(slot)
+      unsaved.current.delete(slot)
+      lastUpload.current = null
       show(slot, 'idle')
       void upload(slot)
       return true
@@ -173,18 +230,19 @@ export function useICloudDeviceBackup(game) {
     // lost CAS revision. Picking another device never gains that authority.
     const pref = readDeviceBackupPreference(slot)
     if (confirmedOwnBackup && pref?.accountToken === confirmedOwnBackup.accountToken) {
-      if (!writePreference(slot, { ...pref, version: confirmedOwnBackup.version })) {
-        blocked.current.set(slot, 'storage_error')
+      if (!writePreference(slot, { ...pref, enabled: true, version: confirmedOwnBackup.version })) {
         show(slot, 'storage_error')
         return
       }
       blocked.current.delete(slot)
+      unsaved.current.delete(slot)
     }
-    if (pref?.enabled) void upload(slot)
+    // The copied progress becomes this device's progress and backs up as usual.
+    void upload(slot)
   }
 
   const pref = eligible ? readDeviceBackupPreference(slot) : null
-  return { backend, eligible, linked: Boolean(pref?.enabled), busy, setEnabled, afterCopy, deviceName, renameDevice,
+  return { backend, eligible, linked: Boolean(pref?.enabled), busy, backUpThisProgress, afterCopy, deviceName, renameDevice,
     status: display?.id === slot ? display.status : 'idle',
     savedAt: display?.id === slot && display.savedAt ? display.savedAt : pref?.savedAt }
 }

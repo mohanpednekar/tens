@@ -16,10 +16,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
-- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
 
 ### Security
 
+
+## [0.70.0] - 2026-12-21
+
+### Added
+- F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
+
+### Changed
+- iCloud Backup on iPhone and iPad is always on. Each device backs up its own progress automatically, with no switch, and you can restore another device's save under iCloud Backup → Snapshots.
+- F5 Hard Refresh resets owned Petabytes every 10 seconds instead of five minutes.
+- Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully automated tier groups use compact tiles.
+- Sprint booster rewards store automatically or use your Default Boost when full. The same preference controls login Auto Boost and starts on Eco.
+- The Purge progress bar leaves its unfilled track and surrounding dock transparent, so only the actual progress is opaque.
+- The iOS and Android apps now run on Capacitor 9.
+
+### Fixed
+- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
 
 ## [0.69.1] - 2026-12-20
 

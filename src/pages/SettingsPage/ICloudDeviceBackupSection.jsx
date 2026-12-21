@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import styled from 'styled-components'
-import Switch from 'components/Switch'
 import ConfirmDialog from 'components/ConfirmDialog'
 import { formatAmount, formatMoneyBalance } from 'game/engine/format'
 import { getActiveSlotId, loadICloudPriorSave, parseImportedGame, SAVE_SCHEMA_VERSION } from 'game/storage'
@@ -28,15 +27,6 @@ const DeviceRow = styled(Row)`
   flex-wrap: nowrap;
   gap: .75rem;
   min-height: 44px;
-`
-
-const DeviceSwitch = styled(Switch)`
-  flex: 0 0 auto;
-  height: 31px;
-  position: relative;
-  width: 51px;
-  &::before { content: ''; inset: -7px 0; position: absolute; }
-  &::after { height: 27px; left: ${p => p.$on ? '22px' : '2px'}; top: 2px; width: 27px; }
 `
 
 const Action = styled.button`
@@ -113,6 +103,7 @@ export default function ICloudDeviceBackupSection({ backend, game, slotId, sync 
   const [selected, setSelected] = useState(null)
   const [timed, setTimed] = useState(null)
   const [prior, setPrior] = useState(() => loadICloudPriorSave(slotId))
+  const [overwriteOpen, setOverwriteOpen] = useState(false)
   const epoch = useRef(0)
   const operation = useRef(false)
   const backRef = useRef(null)
@@ -233,20 +224,18 @@ export default function ICloudDeviceBackupSection({ backend, game, slotId, sync 
     <DeviceRow>
       <div>
         <p id={label}>iCloud Backup</p>
-        <StatusText id={statusId}>{sync.busy ? 'Checking iCloud…'
-          : sync.linked || sync.status !== 'idle' ? describeDeviceBackup(sync.status)
-            : 'Back up this device independently. Other devices keep their own progress.'}</StatusText>
-        {sync.linked && dateLabel(sync.savedAt) ? <small>Last backup: {dateLabel(sync.savedAt)}</small> : null}
+        <StatusText id={statusId}>{sync.busy ? 'Checking iCloud…' : describeDeviceBackup(sync.status)}</StatusText>
+        {dateLabel(sync.savedAt) ? <small>Last backup: {dateLabel(sync.savedAt)}</small> : null}
       </div>
-      <DeviceSwitch type="button" role="switch" aria-labelledby={label} aria-describedby={statusId}
-        aria-checked={sync.linked} $on={sync.linked} disabled={busy || sync.busy}
-        onClick={() => void sync.setEnabled(!sync.linked)} />
     </DeviceRow>
+    {sync.status === 'backup_changed' && <Action disabled={busy || sync.busy} onClick={() => setOverwriteOpen(true)}>
+      Back up this progress instead <small>Replaces this device’s latest iCloud backup. Other devices don’t change.</small>
+    </Action>}
     <Action ref={backRef} aria-expanded={open} aria-controls={choiceId} disabled={busy}
       onClick={() => {
         if (open) { setOpen(false); setSelected(null); setTimed(null); setFailureText(null) }
         else void refresh()
-      }}>Snapshots <small>Review this device’s backups or copy a save from another device.</small></Action>
+      }}>Snapshots <small>Restore a save from another device, or review this device’s backups.</small></Action>
     {open && <section id={choiceId} aria-label="Snapshots" aria-busy={busy}>
       <p>Showing backups for {slotName} (slot {Number(slotId) + 1}).</p>
       <Action disabled={busy} onClick={refresh}>Refresh iCloud backups</Action>
@@ -274,6 +263,13 @@ export default function ICloudDeviceBackupSection({ backend, game, slotId, sync 
         <p>Replacing progress overwrites {slotName} on this device only. The source does not change. A copy of your current progress is kept on this device.</p>
         {failureText && <StatusText role="alert">{failureText}</StatusText>}
       </>}
+    </ConfirmDialog>
+    <ConfirmDialog open={overwriteOpen} title="Back up this progress instead?"
+      confirmLabel="Replace this device’s backup" confirmVariant="danger" confirmDisabled={sync.busy}
+      cancelDisabled={sync.busy} trackCancellation={false}
+      onConfirm={async () => { if (await sync.backUpThisProgress()) setOverwriteOpen(false) }}
+      onCancel={() => setOverwriteOpen(false)}>
+      <p>The iCloud backup from this device will be replaced with the progress on this device now. Backups from other devices don’t change, and this device’s timed snapshots stay in Snapshots.</p>
     </ConfirmDialog>
     {busy && <StatusText role="status">Checking iCloud…</StatusText>}
     {failureText && !selected && <StatusText role="alert">{failureText}</StatusText>}
