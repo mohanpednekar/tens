@@ -80,13 +80,13 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TENS_SCREENSHOTS_RUN" | jq -e             --arg sha "$source_sha" '.head_repository.full_name == "mohanpednekar/tens"
               and .conclusion == "success" and .head_sha == $sha' >/dev/null
           printf 'TENS_VERIFIED_RC_SOURCE=%s\n' "$source_sha" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.candidate_run }}
           name: tens-ios-store-release
           path: ${{ runner.temp }}/tens-approved-receipt
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.screenshot_run }}
