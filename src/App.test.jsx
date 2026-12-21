@@ -3068,8 +3068,14 @@ test('a tier\'s automation row shows its unlocked autobuyer (no Smart) before th
   render(<App />)
   await openPerksTab(userEvent.setup(), /open automation/i)
 
+  // At 30 Purges every automation is owned, so the player's actual controls are compact tiles.
+  const grid = screen.getByRole('group', { name: 'tier autobuyer tiles' })
+  const tile = within(grid).getByLabelText('Megabytes automation')
+  expect(within(tile).getByRole('button', { name: "Megabytes's autobuyer" })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(tile).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Automation upgrades' }))
   const row = screen.getByLabelText(/^megabytes autobuyer$/i)
-  expect(within(row).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
+  expect(row).toBeVisible()
   expect(within(row).queryByRole('button', { name: /make megabytes's autobuyer smart/i })).not.toBeInTheDocument()
 })
 
@@ -3330,7 +3336,7 @@ test('pausing a tier\'s tickspeed autobuyer via its Firmware toggle stops it fro
   vi.useRealTimers()
 })
 
-test('once every tier autobuyer is unlocked and tickspeed-automated, every tier row still shows its reached milestones and no purchase remains', async () => {
+test('once every tier autobuyer is unlocked and tickspeed-automated, Automation compacts and Upgrades retains all tier details', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -3341,9 +3347,16 @@ test('once every tier autobuyer is unlocked and tickspeed-automated, every tier 
   render(<App />)
   await openPerksTab(user, /open automation/i)
 
+  const grid = screen.getByRole('group', { name: 'tier autobuyer tiles' })
+  expect(within(grid).getAllByRole('button')).toHaveLength(TIER_DEFINITIONS.length * 2)
   for (const tier of TIER_DEFINITIONS) {
-    expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeInTheDocument()
-    expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeInTheDocument()
+    expect(within(grid).getByRole('button', { name: `${tier.name}'s autobuyer` })).toBeVisible()
+    expect(within(grid).getByRole('button', { name: `${tier.name}'s tickspeed autobuyer` })).toBeVisible()
+  }
+  await user.click(screen.getByRole('button', { name: 'Automation upgrades' }))
+  for (const tier of TIER_DEFINITIONS) {
+    expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeVisible()
+    expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeVisible()
   }
 })
 test('a tier whose autobuyer is unlocked but not yet tickspeed-automated still offers its tickspeed-autobuyer milestone', async () => {
