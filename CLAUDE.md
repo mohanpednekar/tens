@@ -4,6 +4,8 @@ Guidance for Claude Code (claude.ai/code) in this repository. It documents **cur
 signatures, constants, state shape, conventions. For the *why* (superseded formulas, incident
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
+Rules that apply to every repo (task ownership, PR habits, model delegation) also load from the shared
+`basics` plugin in `mohanpednekar/.github` (`.claude/settings.json`); this file holds Tens specifics, and wins where they differ.
 
 ## Task ownership
 
