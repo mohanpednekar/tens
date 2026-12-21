@@ -46,19 +46,17 @@ const powered = () => ({ ...base(), intro: { ...base().intro, capacity: 1e30 } }
 describe('Sprint booster rewards', () => {
   const won = { won: true, lastOutcome: 'won', bestSeconds: 300 }
 
-  it('offers Save and Spend for an unpaid booster reward and routes the choice', () => {
+  it('shows queued rewards with no manual payout controls', () => {
     const game = makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } } } })
     wrap(<ArenaPage game={game} />)
-    expect(screen.getByLabelText('sprint rewards to claim').textContent).toContain('🎁 1 Cell')
-    fireEvent.click(screen.getByRole('button', { name: 'store reward 2026-11-14|10m' }))
-    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'save')
-    fireEvent.click(screen.getByRole('button', { name: 'spend reward 2026-11-14|10m' }))
-    expect(game.actions.dailyClaimReward).toHaveBeenCalledWith('2026-11-14|10m', 'spend')
+    const pending = screen.getByLabelText('pending Sprint rewards')
+    expect(pending).toHaveTextContent('Rewards pending')
+    expect(within(pending).queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('shows nothing to claim once paid', () => {
     wrap(<ArenaPage game={makeGame({ ...powered(), daily: { ...powered().daily, results: { '2026-11-14': { '10m': won } }, rewarded: { '2026-11-14|10m': true } } })} />)
-    expect(screen.queryByLabelText('sprint rewards to claim')).toBeNull()
+    expect(screen.queryByLabelText('pending Sprint rewards')).toBeNull()
   })
 })
 

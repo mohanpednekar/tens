@@ -309,15 +309,11 @@ Styled `<button type="button">` on/off switch (pill track + sliding knob; `$on` 
 `aria-pressed` and an `aria-label` for the accessible name. Used by `BuyMaxToggle` and every owned Firmware →
 Automation row.
 
-**`AutoBoostPresetPicker`** (`{ value, onChange }`): the Turbo / Balanced / Eco preset for Sprint rewards spent at once (`aria-label="auto boost preference"`), used on Firmware → Automation.
+**`AutoBoostPresetPicker`** (`{ value, onChange }`): the shared Turbo / Balanced / Eco setting for automatic boost spending (`aria-label="default boost preference"`), used on Firmware → Automation.
 
-**Segmented choices (UI convention).** A pick-one control (e.g. Firmware's Auto Boost preset: Turbo / Balanced /
-Eco) is full width, one equal-width button per option with a text label beside its icon (`🍃 Eco`) — never a row of
+**Segmented choices (UI convention).** A pick-one control (e.g. Firmware’s Default Boost: Turbo / Balanced /
+Eco) is full width, one equal-width button per option with a text label with its icon (`🍃 Eco`) — never a row of
 small icon-only squares — and the selected option is identified by styling alone (no tick): `prestige` variant plus a tinted fill, 2px border and bold label.
-
-## `TrialRewardToggle/index.jsx`
-
-`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `sprint rewards: <id>`, `aria-pressed`), Firmware → Prestige → Sprints; chooses what a booster Sprint reward does when its tier has room.
 
 ## `BuyModeToggle/index.jsx`
 
