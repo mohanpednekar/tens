@@ -82,3 +82,13 @@ export const test = base.extend({
   context: async ({ context }, use) => use(guard(context)),
 })
 export { expect }
+
+// Firmware's compact title bar only previews the adjacent view (Automation → Upgrades → Prestige),
+// and Upgrades may or may not be unlocked, so step forward until Prestige is the next screen.
+export async function openPrestigeTab(page) {
+  const prestige = page.getByRole('button', { name: 'Next screen: Prestige', exact: true })
+  const upgrades = page.getByRole('button', { name: 'Next screen: Upgrades', exact: true })
+  await expect(prestige.or(upgrades)).toBeVisible()
+  if (await upgrades.isVisible()) await upgrades.click()
+  await prestige.click()
+}

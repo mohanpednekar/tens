@@ -398,7 +398,9 @@ gap analysis, or a transient failure the classifier downgrades), the job stays g
 final step emits a `::warning::` plus a job-summary section so the empty run is visible in
 the Actions log without failing. The maintenance prompt also forbids shell loops over
 variables: one `gh` invocation per command (a `for n in …; do gh issue view $n` loop is
-denied before it runs — #799). `ci.yml`, `deploy.yml`, `release.yml`, and
+denied before it runs — #799), and it routes file searches/reads through the Grep, Glob and
+Read tools, since Claude Code 2.1.347 refuses read-only Bash commands with shell syntax
+(`$`, brackets) in GitHub Actions. `ci.yml`, `deploy.yml`, `release.yml`, and
 `automation-self-heal.yml` are all explicitly denied to Claude's Edit/Write
 tools, even during the self-improvement task — only `autonomous-maintenance.yml` may edit itself.
 

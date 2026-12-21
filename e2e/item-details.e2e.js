@@ -1,4 +1,4 @@
-import { test, expect } from './player-test.js'
+import { test, expect, openPrestigeTab } from './player-test.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 
@@ -34,7 +34,7 @@ for (const [width, theme] of [[320, 'light'], [390, 'dark']]) {
     await expect(nextLevel).toHaveCount(0)
 
     await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-    await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+    await openPrestigeTab(page)
     const sleep = page.getByRole('button', { name: 'Sleep mode details', exact: true })
     await sleep.click()
     const details = page.getByLabel('Sleep mode description', { exact: true })

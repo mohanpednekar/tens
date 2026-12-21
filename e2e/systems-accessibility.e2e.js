@@ -1,4 +1,4 @@
-import { test, expect } from './player-test.js'
+import { test, expect, openPrestigeTab } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { createInitialGameState, detectAchievements } from '../src/game/engine.js'
 
@@ -47,7 +47,7 @@ test('Compact Automation fits and Compute, Prestige and Hyperscale controls have
   await automation.press('Space')
   await expect(automation).toHaveAttribute('aria-pressed', old === 'true' ? 'false' : 'true')
 
-  await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+  await openPrestigeTab(page)
   const compression = page.getByRole('button', { name: 'Compression details', exact: true })
   await atLeast(compression, 44)
   await compression.press('Enter')
