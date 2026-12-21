@@ -135,6 +135,14 @@ any player-facing text (trigger/bonus strings, Manual, toasts, changelog). Full 
 anatomy, Reclamation/Bitrate gain/Level power/Overclock step rewards, secrets and their counters, effect kinds,
 toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — read it before touching achievement code or UI.
 
+### Screen density
+
+Avoid large unused areas across TENS. Size short guides and confirmations to their actual
+content; keep the surrounding game visible when it provides context. Give extra room to useful
+game visuals, information or controls, not filler, redundant copy or oversized spacing.
+Review changes on a narrow/short phone, a tall phone and a tablet. Preserve safe areas,
+readable type, touch targets and space intentional to the gameplay.
+
 ### Guide screens (#1228)
 
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
@@ -144,10 +152,12 @@ in each save; copy changes don't replay acknowledged IDs. A fresh game starts wi
 openingPrelude (shown before Ping). The one-bit reveal then hands off directly to the Foundry mission:
 collect eight bits, Compile the generator, then grow the Data Stream. The previous multi-scene Last Bit
 and the old Compile dialogs remain Dev Mode previews only;
-existing story acknowledgments are kept as history. The Factory, Power, Purge, and Reboot guides
-use full-screen presentation. Their first-use controls wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides stay in sheets. Old skips
-are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
-Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
+existing story acknowledgments are kept as history. Power, Purge, and Reboot use full-screen
+presentation. The Factory uses a content-sized dialog over the Foundry. These first-use controls
+wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides
+stay in sheets. Old skips are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
+The Factory handoff shows only the disk route and offers one live KB purchase at its normal cost, or opens Factory without spending. The full disk/cache diagram remains in the Manual.
+Dev Mode can preview a guide without recording an acknowledgment or spending. Ongoing help lives in the Manual.
 
 ### Daily challenges (epic #1062)
 
@@ -358,7 +368,7 @@ Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" is orientation only)
 game/
   layers.js             ← TIER_DEFINITIONS + all game constants (single source of truth)
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
-                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters) that
+                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters, `tierCost.js` tier-cost primitives, `metaProgression.js` PP Flops / Era / Kernel shop) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)

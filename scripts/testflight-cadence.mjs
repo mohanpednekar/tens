@@ -40,7 +40,7 @@ export function confirmedCi(data, sha, repo) {
 export function nextAction(state, period, sha, lane = 'internal') {
   if (state.pending) return 'reconcile';
   if (state.needsDistribution) {
-    // A newer green push replaces an internal build that never reached Tens Internal, so a failed
+    // A newer green push replaces an internal build that never reached Tens Dev, so a failed
     // distribution can't hold back every later push now that no hourly slot retries it.
     return lane === 'internal' && state.uploaded.sha !== sha ? 'supersede' : 'distribute';
   }
@@ -90,7 +90,7 @@ async function json(uri, token, { method = 'GET', body, missing = false } = {}) 
   });
   if (missing && response.status === 404) return null;
   if (!response.ok) throw new Error(`${method} ${new URL(uri).pathname}: HTTP ${response.status}`);
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 function github(env) {
@@ -132,9 +132,13 @@ function apple(env) {
   const encoded = `${b64({ alg: 'ES256', kid, typ: 'JWT' })}.${b64({ iss, iat: now, exp: now + 300, aud: 'appstoreconnect-v1' })}`;
   const signature = sign('sha256', Buffer.from(encoded), { key: createPrivateKey(key), dsaEncoding: 'ieee-p1363' }).toString('base64url');
   const origin = 'https://api.appstoreconnect.apple.com';
-  return async (path, parameters) => {
+  return async (path, parameters, options) => {
     let uri = new URL(path, origin);
     if (parameters) uri.search = new URLSearchParams(parameters).toString();
+    if (options) {
+      if (uri.origin !== origin) throw new Error('Out-of-origin App Store Connect request.');
+      return json(uri.toString(), `${encoded}.${signature}`, options);
+    }
     const found = [];
     do {
       if (uri.origin !== origin) throw new Error('App Store Connect returned an out-of-origin link.');
@@ -155,6 +159,45 @@ async function appId(asc) {
 export function groupMatches(groups, selected, internal) {
   return groups.filter((group) => group.attributes.isInternalGroup === internal &&
     (internal ? group.attributes.name === selected : group.id === selected || group.attributes.name === selected));
+}
+
+// Promote an existing, delivered Internal Only build. Never archive, upload or touch an external group.
+export async function promoteNightly(gh, asc) {
+  const { state } = await loadState(gh, 'internal');
+  if (!state.uploaded) {
+    console.log('No delivered internal TestFlight build yet.');
+    return;
+  }
+  const target = state.needsDistribution ? state.previousUploaded : state.uploaded;
+  if (!target) {
+    console.log('No confirmed internal TestFlight build yet.');
+    return;
+  }
+  const app = await appId(asc);
+  const groups = await asc(`/v1/apps/${encodeURIComponent(app)}/betaGroups`);
+  const nightly = groupMatches(groups, 'Tens Nightly', true);
+  const source = groupMatches(groups, 'Tens Dev', true);
+  if (nightly.length !== 1 || source.length !== 1 || nightly[0].attributes.hasAccessToAllBuilds !== false) {
+    throw new Error('Expected one internal Tens Nightly group with automatic all-build access off, and one Tens Dev group.');
+  }
+  const builds = await findBuild(asc, target, app);
+  if (uploadedStatus(builds, 'internal') !== 'uploaded' ||
+      builds[0].attributes.processingState !== 'VALID' || builds[0].attributes.expired !== false) {
+    throw new Error('The confirmed internal build is no longer valid for TestFlight.');
+  }
+  const buildId = builds[0].id;
+  const path = (group) => `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`;
+  const contains = async (group) => (await asc(path(group))).some((build) => build.id === buildId);
+  if (!await contains(source[0])) throw new Error('The selected build is not assigned to Tens Dev.');
+  if (!await contains(nightly[0])) {
+    try {
+      await asc(path(nightly[0]), null, { method: 'POST', body: { data: [{ type: 'builds', id: buildId }] } });
+    } catch (error) {
+      if (!await contains(nightly[0])) throw error;
+    }
+    if (!await contains(nightly[0])) throw new Error('Tens Nightly assignment has not been confirmed by Apple.');
+  }
+  console.log(`Tens Nightly verified: ${target.version} (${target.number}).`);
 }
 
 export function uploadedStatus(builds, lane) {
@@ -325,7 +368,7 @@ async function preflight(env, gh) {
       return;
     }
   }
-  const group = lane === 'internal' ? 'Tens Internal' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
+  const group = lane === 'internal' ? 'Tens Dev' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
   if (!group) throw new Error('Set TENS_TESTFLIGHT_EXTERNAL_GROUP before scheduling a public TestFlight build.');
   const asc = apple(env);
   const app = await appId(asc);
@@ -391,6 +434,14 @@ export async function run(env, [command, version, number]) {
   }
   const gh = github(env);
   if (command === 'preflight') return preflight(env, gh);
+  if (command === 'promote-nightly') {
+    if (env.GITHUB_EVENT_NAME !== 'schedule' || env.GITHUB_REF !== 'refs/heads/main' ||
+        env.SCHEDULE_CRON !== '7 0 * * *') {
+      throw new Error('Tens Nightly promotion only runs on its scheduled main workflow.');
+    }
+    await promoteNightly(gh, apple(env));
+    return;
+  }
   if (command === 'number-floor') {
     const ledgers = await Promise.all(lanes.map((lane) => loadState(gh, lane)));
     output(env, 'number', Math.max(0, ...ledgers.flatMap(({ state }) =>

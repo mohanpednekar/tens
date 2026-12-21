@@ -8,20 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
+
+### Changed
+- The iOS and Android apps now run on Capacitor 9.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
+
+### Security
+
+
+## [0.69.1] - 2026-12-20
+
+### Changed
+- Building your first disk now shows how it feeds the Byte Factory. You can buy your first KB generator right there or open the Factory without buying.
+
+## [0.69.0] - 2026-12-19
+
+### Added
+- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
+
+## [0.68.0] - 2026-12-19
+
+### Added
 - Nap, Siesta, Sweet Dreams, and Hibernate mark one absence of 4, 8, 16, or 24 hours, independent of the Sleep mode cap. Existing Hibernate unlocks transfer to Nap.
 - Internal TestFlight only: Min It on Apple Watch. Play the free round and bot duels on your wrist. The watch app comes with the iPhone app and plays by the same rules, with its own attempts. <!-- internal -->
 - Min It buzzes when a round starts and gives a win, loss or tie buzz when it ends (none when nobody wins) on iPhone.
 - Autobuyer Jump Start (20 PP) buys a tier’s first generator without waiting for its autobuyer timer. Later buys use the normal interval.
-- F1 Half Duplex guides the first clear with short, contextual tips as you play. The Factory Challenges page has a collapsible overview of its rules and rewards.
 
 ### Changed
 - Milestones hide undiscovered chapters. The first Factory goal meter appears when its mission starts.
 - Error reports, when enabled, include a random ID for your install so we can tell how many players a bug affects. It isn't linked to your account or anything else about you (privacy policy section 5).
 - Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 - Clarified that Compression counts all powers of ten, with a googol required to claim PP.
@@ -29,9 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Reset confirmations show each gain on its own line.
 - Factory challenge completion and frozen Purges use a single-action summary instead of a confirmation.
 - Min It shows a live ranked list of all players and highlights your score.
-
-### Security
-
 
 ## [0.67.0] - 2026-12-18
 
