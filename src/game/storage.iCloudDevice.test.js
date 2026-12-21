@@ -200,4 +200,18 @@ describe('always-on iCloud device backup', () => {
     await waitFor(() => expect(result.current.status).toBe('backup_changed'))
     expect(bridge.deviceBackup).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps a pause with the Apple Account that hit it and backs up a newly signed-in account', async () => {
+    bridge.deviceBackup.mockRejectedValueOnce({ code: 'incompatible_backup' })
+    const { result } = setup()
+    await waitFor(() => expect(result.current.status).toBe('incompatible_backup'))
+    act(() => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(bridge.deviceAccount).toHaveBeenCalledTimes(2))
+    expect(bridge.deviceBackup).toHaveBeenCalledTimes(1)
+    bridge.deviceAccount.mockResolvedValue({ accountToken: 'B' })
+    act(() => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(result.current.status).toBe('uploaded'))
+    expect(bridge.deviceBackup).toHaveBeenLastCalledWith(expect.objectContaining({ accountToken: 'B' }))
+    expect(bridge.deviceBackup.mock.lastCall[0]).not.toHaveProperty('version')
+  })
 })

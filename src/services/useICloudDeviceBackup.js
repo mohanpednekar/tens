@@ -80,11 +80,24 @@ export function useICloudDeviceBackup(game) {
   const upload = async id => {
     if (!current(id) || latest.current.game.incompatibleSaveReason) return
     if (running.current) { rerun.current = true; return }
-    if (blocked.current.has(id)) { show(id, blocked.current.get(id)); return }
-    if (navigator.onLine === false) { show(id, 'offline'); return }
+    if (navigator.onLine === false) { show(id, blocked.current.get(id)?.code ?? 'offline'); return }
     running.current = true
     let preference = readDeviceBackupPreference(id)
     try {
+      const block = blocked.current.get(id)
+      if (block) {
+        // A pause belongs to the Apple Account that hit it. Another signed-in
+        // account starts its own record, which needs no resolution here.
+        const { accountToken } = await backend.deviceAccount() ?? {}
+        if (!current(id)) return
+        if (!accountToken || accountToken === block.account || !unchanged(readDeviceBackupPreference(id), preference)) {
+          show(id, block.code)
+          return
+        }
+        blocked.current.delete(id)
+        preference = await enroll(id)
+        if (!preference) return
+      }
       const pending = unsaved.current.get(id)
       if (pending) {
         if (!unchanged(preference, pending.before)) unsaved.current.delete(id)
@@ -133,7 +146,7 @@ export function useICloudDeviceBackup(game) {
           return
         }
       }
-      if (BLOCKING.includes(code)) blocked.current.set(id, code)
+      if (BLOCKING.includes(code)) blocked.current.set(id, { code, account: preference?.accountToken })
       show(id, code)
     } finally {
       running.current = false
