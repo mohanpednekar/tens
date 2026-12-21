@@ -7,8 +7,6 @@ import AutoBoostPresetPicker from 'components/AutoBoostPresetPicker'
 import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import ItemDetails from 'components/ItemDetails'
-import TrialRewardToggle from 'components/TrialRewardToggle'
-import { getRewardChoice } from 'game/dailyChallenges'
 import { floorPurgeDividendPayout, getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
@@ -66,7 +64,7 @@ import {
   isEonUpgradeMaxed,
   getAutoPurgeSettings,
   isComputeCoreConversionUnlocked,
-  isDailyChallengesAvailable,
+  getDefaultComputeBoostType,
 } from 'game/engine'
 import {
   AUTO_HYPERSCALER_EON_COST,
@@ -201,6 +199,7 @@ const Cell = styled.div`
   flex-direction: column;
   gap: 0.3rem;
   min-width: 0;
+  grid-column: ${props => props.$fullWidth ? '1 / -1' : 'auto'};
   font-size: ${props => (props.$narrow ? '0.88em' : '1em')};
 
   /* Narrow cells use a shorter track, not a scaled-down touch target. */
@@ -1200,9 +1199,9 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
       </Category>
       )}
 
-      {isAnyAutoChargeUnlocked && (
+      {(isAnyAutoChargeUnlocked || isComputeCoreConversionUnlocked(state)) && (
         <Category aria-label="power automation category">
-          <CategoryHeading>Power Automation</CategoryHeading>
+          <CategoryHeading>{isAnyAutoChargeUnlocked ? 'Power Automation' : 'Power'}</CategoryHeading>
           <CellGrid>
           {isAnyAutoChargeUnlocked && (
             <AutomationRow
@@ -1219,7 +1218,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               toggleLabel="Auto-charge"
             />
           )}
-          <AutomationRow
+          {isAnyAutoChargeUnlocked && <AutomationRow
             ariaLabel="auto boost row"
             enabled={autoBoostEnabled}
             icon="🤖"
@@ -1228,17 +1227,17 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             name="Auto Boost"
             onToggle={() => actions.setComputeAutoBoostEnabled(!autoBoostEnabled)}
             owned
-            statusTitle={autoBoostEnabled ? 'Each time you log in with no Boost running, Auto Boost starts a 10-hour Eco Boost from your highest automated Power tier' : 'Auto Boost is paused'}
+            statusTitle={autoBoostEnabled ? 'If no Boost is running at login, use the default preset from your highest automated Power tier' : 'Auto Boost is paused'}
             title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
-          />
-          <Cell aria-label="compute auto boost" style={{ gridColumn: '1 / -1' }}>
+          />}
+          <Cell aria-label="default boost" $fullWidth>
               <CellHead>
-                <RowLabel>Preset for spent Sprint rewards</RowLabel>
+                <RowLabel>Default Boost</RowLabel>
               </CellHead>
               <AutoBoostPresetPicker
-                onChange={actions.setComputeAutoBoostType}
-                value={state.intro.computeAutoBoostType ?? 'standard'}
+                onChange={actions.setDefaultComputeBoostType}
+                value={getDefaultComputeBoostType(state)}
               />
             </Cell>
           </CellGrid>
@@ -1562,20 +1561,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         </UpgradeRow>
         )}
       </Category>
-      {SPRINTS_ENABLED && isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
-        <Category aria-label="sprint rewards category">
-          <CategoryHeading>Sprints</CategoryHeading>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="sprint reward choice row"
-            details={{ stats: [['Ask', 'Choose each time'], ['Store', 'Keep the booster'], ['Spend', 'Apply your Auto Boost preset']], note: 'For Daily and Weekly rewards. A full tier always spends the booster.' }}
-            icon="🎁"
-            name="Rewards"
-          >
-            <TrialRewardToggle onChange={actions.setTrialRewardChoice} value={getRewardChoice(state)} />
-          </UpgradeRow>
-        </Category>
-      )}
+
     </List>
   )
 

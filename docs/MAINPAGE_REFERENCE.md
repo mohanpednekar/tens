@@ -438,7 +438,7 @@ live inside the selected tier):
    it is the highest tier whose charge is automated, else the active boost's own tier, else Cells. The 3 preset buttons share the row equally
    (`flex: 1 1 0`).
    Before `intro.computeMergePageUnlocked` (no tier rows yet) they render in the top card for Cells:
-   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, a 10-hour Eco boost from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`, the preset for Sprint rewards spent at once) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
+   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, the Default Boost preset from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width Default Boost picker (`aria-label="default boost preference"`, also used for Sprint overflow; Eco until changed) live on Firmware → Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
    (a `<section aria-label="boost">`, no visible heading); the tier list below it has none either.
    a. The pre-chain card shows which Factory tiers Cells boost; in the chain, each tier header
       shows coverage instead. Above the three choices, the shared price line is
@@ -727,12 +727,12 @@ chain are one row (they used to be split across Unlocks / Upgrades / Toggles tab
   `"<name> row"`, owned + next only, Auto Accelerate → Auto Scale Up → Auto Restage → Auto Overclock → Auto Purge; Restage
   and Scale Up both need Accelerate, Overclock needs both, Purge needs Overclock — engine-enforced),
   *Tier Autobuyers* (progressive reveal: owned tiers plus the next to unlock, no hidden-count line; Global Automation likewise lists owned rows + the next one; halves
-  `"<tier> tickspeed autobuyer"` / `"<tier> autobuyer"`), *Power Automation* (once any tier's Auto-charge is bought on Power: an `auto-charge row` pause Switch — `computeAutoChargeEnabled` — plus an `auto boost row` Switch and the full-width spent-Sprint-reward preset picker), *Compute Autobuyers* (Era milestones, once the Flops page is unlocked; no speed chain).
+  `"<tier> tickspeed autobuyer"` / `"<tier> autobuyer"`), *Power Automation* (once any tier's Auto-charge is bought on Power: an `auto-charge row` pause Switch — `computeAutoChargeEnabled` — plus an `auto boost row` Switch; the shared full-width Default Boost picker appears once Power is revealed), *Compute Autobuyers* (Era milestones, once the Flops page is unlocked; no speed chain).
   Each milestone appears only here — `MilestonesPage` doesn't repeat them.
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  *Sprints* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Sprints) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -1112,7 +1112,7 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
 before) or the shared `ChallengeExitButton`. An eligible uncleared F1 is labelled Guided challenge.
 
-After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
+After the cards: a `pending Sprint rewards` status row (only while both storage and the selected Boost lane are full; automatic retry, no claim buttons) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
 **🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): streak and Checkpoints, then ten read-only symbols for the latest ten closed UTC Dailies, with today shown once won. A pin marks the tenth win of each clean Daily block, when it awards one Checkpoint. A first Monthly win each period permanently adds 10 percentage points of Factory speed instead. Won, repaired, in-progress, missed and pre-streak days are distinguished by glyph and accessible label. The existing Checkpoint repair action sits by the row and repairs the active gap as a whole; misses older than ten UTC days are excluded, and ten consecutive misses end the streak and remove the repair offer. Below it, one overview tile each for Daily, Weekly and Monthly. Each tile shows cadence, duration, the next UTC reset, and a short, spoiler-free title and hook from the existing seeded objective. A worker produces previews away from the UI thread; the cadence's usual play style is shown if no preview is ready. Run progress, results and eligible rewards keep their existing tiles and actions, including the Monthly replay confirmation and the one-time Open pulse.
 

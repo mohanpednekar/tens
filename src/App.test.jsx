@@ -2292,7 +2292,7 @@ test('Auto Boost needs no purchase: its preset preference appears on Firmware (n
   })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
-  expect(screen.queryByRole('group', { name: /auto boost preference/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: /default boost preference/i })).not.toBeInTheDocument()
   unmount()
   cleanup()
   localStorage.clear()
@@ -2304,9 +2304,9 @@ test('Auto Boost needs no purchase: its preset preference appears on Firmware (n
   render(<App />)
   // The Auto Boost switch and preset live on Firmware, never on Power.
   await openPerksTabSync(/open automation/i)
-  expect(screen.getByRole('group', { name: /auto boost preference/i })).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: /default boost preference/i })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
-  expect(screen.queryByRole('group', { name: /auto boost preference/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: /default boost preference/i })).not.toBeInTheDocument()
 })
 
 test('Auto-charge is bought per tier on Power, but its single pause switch lives on Firmware → Automation', async () => {
@@ -2361,12 +2361,13 @@ test('buying Auto-charge before the first Prestige reveals Firmware, where the s
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open power/i }))
   expect(screen.queryByRole('button', { name: /^auto-charge$/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('group', { name: /auto boost preference/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: /default boost preference/i })).not.toBeInTheDocument()
 
   await openPerksTab(user, /open automation/i)
   expect(screen.getByRole('button', { name: /^auto-charge$/i })).toHaveAttribute('aria-pressed', 'true')
-  await user.click(screen.getByRole('button', { name: /set auto boost preference to eco/i }))
-  expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.computeAutoBoostType).toBe('sustain')
+  expect(screen.getByRole('button', { name: /set default boost to eco/i })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: /set default boost to balanced/i }))
+  expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.computeDefaultBoostType).toBe('standard')
 })
 
 test('the Firmware Auto-charge switch is absent until a Power boundary has Auto-charge unlocked', async () => {
@@ -2379,6 +2380,7 @@ test('the Firmware Auto-charge switch is absent until a Power boundary has Auto-
 
   await openPerksTab(user, /open automation/i)
   expect(screen.queryByRole('button', { name: /^auto-charge$/i })).not.toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'default boost preference' })).toBeInTheDocument()
 })
 
 test('Upgrade Capacity and the selected Auto Boost preset render with the prestige (warn) variant', async () => {
@@ -2401,7 +2403,7 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   })
   render(<App />)
   await openPerksTabSync(/open automation/i)
-  const selected = within(screen.getByRole('group', { name: /auto boost preference/i }))
+  const selected = within(screen.getByRole('group', { name: /default boost preference/i }))
     .getAllByRole('button').find(b => b.getAttribute('aria-pressed') === 'true')
   expect(selected).toHaveStyle({ color: warn })
   // Three full App renders: ~3s locally, past the 5s default on a loaded CI runner (like the other multi-render tests here).
