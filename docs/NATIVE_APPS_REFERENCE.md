@@ -181,7 +181,11 @@ It plays Min It's free round and bot duels. Game Center rooms aren't available o
   can be sent for App Review by the `submit` lane.
 - **One-time Apple setup (owner):** register the App ID `com.mohanpednekar.tens.watchkitapp`, create
   an App Store distribution profile for it with the existing Apple Distribution certificate, and save
-  it base64-encoded as the repo secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`.
+  it base64-encoded (one line) as the Actions secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`, on the
+  repo or the `store-release` environment. Dependabot or Codespaces secrets and Actions variables are
+  invisible to the release job. The archive step logs "No Apple Watch App Store profile" when the
+  secret is missing, and only a green push to `main` (the internal lane) can test it, because a
+  manual dispatch makes an external build, which never embeds the watch app.
 
 ### Factory orientation easter egg
 
