@@ -1247,6 +1247,10 @@ jobs:
             ("A variable in this command can't be checked before it runs") and burns a turn.
             Write the issue or PR number literally in that single `gh` command. To read
             several issues, run a separate `gh issue view <number>` for each one.
+          - Search and read files with the Grep, Glob and Read tools, not Bash `grep`/`cat`/
+            `find`/`head`. Since Claude Code 2.1.347, a read-only Bash command that uses shell
+            syntax (`$`, brackets, globs) is no longer auto-allowed in GitHub Actions; it is
+            refused and burns a turn.
 
           If, after all three phases, there is nothing safe and meaningful to do this run (no CI/CD
           failure, no eligible task issue, and no menu task worth doing), make no changes and end
