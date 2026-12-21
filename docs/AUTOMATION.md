@@ -763,10 +763,12 @@ the shared workflow applies to every repo without a PR here; that repo holds onl
 ### Stale cleanup (`stale.yml`)
 
 Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/stale.yml@main`) every
-Monday 07:47 IST (and on manual dispatch): an issue untouched for 120 days or a PR untouched for 60 gets
-the `stale` label and a comment, and closes (issues as not planned) 30 days later unless someone comments
-or pushes. Never touched: `community`, `pinned`, `security`, plus `blocked` and `priority:high` here;
-drafts, assigned and milestoned items. Token scope is `issues: write` + `pull-requests: write`, plus `actions: write` for the action's resume cache; no secrets.
+Monday 07:47 IST (and on manual dispatch), for pull requests only: a PR untouched for 60 days gets the
+`stale` label and a comment, and closes 30 days later unless someone comments or pushes. Issues are
+switched off (`days-before-issue-stale: -1`): the `claude-task` backlog is worked by priority, not age,
+and the pinned maintainer checklist (#62) is deliberately unlabeled, so no exempt label would protect it.
+Never touched: `community`, `pinned`, `security`, plus `blocked` and `priority:high` here; drafts,
+assigned and milestoned PRs. Token scope is `issues: write` + `pull-requests: write`, plus `actions: write` for the action's resume cache; no secrets.
 
 ### Dependency updates (Renovate)
 
