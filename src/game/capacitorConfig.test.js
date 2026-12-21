@@ -155,10 +155,10 @@ describe('Capacitor foundation (#70)', () => {
 describe('Android release configuration', () => {
   const read = file => readFileSync(join(root, file), 'utf8')
 
-  it('targets and compiles against API 36', () => {
+  it('targets and compiles against API 37', () => {
     const vars = read('android/variables.gradle')
-    expect(vars).toMatch(/compileSdkVersion = 36/)
-    expect(vars).toMatch(/targetSdkVersion = 36/)
+    expect(vars).toMatch(/compileSdkVersion = 37/)
+    expect(vars).toMatch(/targetSdkVersion = 37/)
   })
 
   it('minifies release builds and signs them only from externally supplied credentials', () => {
