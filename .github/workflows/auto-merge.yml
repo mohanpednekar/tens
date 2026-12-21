@@ -3,7 +3,8 @@ name: Auto-merge
 # Merges the maintainer's PRs (merge commit) once CI passes on their latest commit, with the shared
 # workflow in mohanpednekar/.github. A new push or a CI failure turns auto-merge off again until CI
 # passes. Never for drafts, forks or community PRs, PRs labeled hold / do-not-merge / wip, branches
-# that workflows or agents open (claude/auto-*, claude/heal-main-*, claude/self-heal-*,
+# that workflows or agents open (claude/auto-*, claude/team-* from the dev-team skill,
+# claude/heal-main-*, claude/self-heal-*,
 # claude/babysitter-heal-*, chore/graphify-upgrade-*, cursor/*, devin/*), revert-deploy/* or
 # release/next, or any PR that touches a workflow-control file (the .github/CODEOWNERS list): those
 # still need a person.
@@ -26,7 +27,7 @@ jobs:
       merge-method: merge
       hold-label: hold,do-not-merge,wip
       exclude-branches: >-
-        claude/auto-*,claude/heal-main-*,claude/self-heal-*,claude/babysitter-heal-*,
+        claude/auto-*,claude/team-*,claude/heal-main-*,claude/self-heal-*,claude/babysitter-heal-*,
         chore/graphify-upgrade-*,cursor/*,devin/*,revert-deploy/*,release/next
       exclude-paths: >-
         .github/workflows/*,.github/actions/*,.github/CODEOWNERS,scripts/claude-deny-settings.sh,

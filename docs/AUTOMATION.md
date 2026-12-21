@@ -636,7 +636,7 @@ and on PR pushes, label changes and draft toggles (`pull_request_target`, so mai
 whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
 head); otherwise it disarms. So a new push disarms it until CI passes again. Never armed: drafts, forks,
 outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
-(`claude/auto-*`, `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
+(`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
 `chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
 touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
 `GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive

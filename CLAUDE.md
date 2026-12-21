@@ -170,7 +170,7 @@ your own PR.
 babysitter-only rule; shared workflow in `mohanpednekar/.github`; merge method `merge`; "Allow auto-merge"
 must stay on). It arms on the maintainer's PRs when `CI` has succeeded on the head commit, with no
 adversarial `APPROVE` needed, and disarms on a new push, a CI failure or a hold label. Never for drafts,
-forks, `hold`/`do-not-merge`/`wip`, branches that workflows or agents open (`claude/auto-*`,
+forks, `hold`/`do-not-merge`/`wip`, branches that workflows or agents open (`claude/auto-*`, `claude/team-*`,
 `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`,
 `cursor/*`, `devin/*`), `revert-deploy/*`, `release/next`, or any PR touching a workflow-control file
 (the CODEOWNERS list). No other workflow, autonomous run or agent
