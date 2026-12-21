@@ -92,3 +92,9 @@ test('native Production ships only the reviewed public-release changelog', () =>
   expect(load({ capacitor: true, env: { TENS_RELEASE_PROFILE: 'beta' } })).toBe(history)
   expect(load({ capacitor: false, env: {} })).toBe(history)
 })
+
+it('keeps age-gated Dark Web details out of in-game release history', () => {
+  const changes = parsePlayerChangelog('## [1.2.3]\n### Added\n- A new Factory control.\n- Dark Web updates.\n- Another setting.\n  - It displays an onion address.\n')
+  expect(changes.flatMap(version => version.sections.flatMap(section => section.items.map(item => item.text))))
+    .toEqual(['A new Factory control.'])
+})

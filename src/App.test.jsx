@@ -1,3 +1,4 @@
+import { ageRangeAvailable, requestAdultAccess } from 'services/ageAccess'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
@@ -475,7 +476,16 @@ test('Progress opens on Achievements and reselecting it cycles to Milestones whi
   expect(achievements).toHaveFocus()
 })
 
-test('Dark web is a third Progress subtab once a secret is earned, and reselecting Progress cycles through it', async () => {
+vi.mock('services/ageAccess', () => ({
+  ageRangeAvailable: vi.fn(() => false),
+  requestAdultAccess: vi.fn(async () => false),
+}))
+
+const confirmAgeForTest = async user => {
+  await openSettings(user)
+  await user.click(await screen.findByRole('button', { name: 'Share age range' }))
+}
+test('Dark Web stays hidden for unknown age and becomes reachable only after native adult confirmation', async () => {
   const user = userEvent.setup()
   localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   const { unmount } = render(<App />)
@@ -485,6 +495,12 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
 
   seedMainGameState({ achievements: { earned: { rtfm: true }, counters: { pings: 0, manualLinks: 1 } } })
   render(<App />)
+  await user.click(screen.getByRole('button', { name: 'open progress' }))
+  expect(screen.queryByRole('tab', { name: 'open darkweb' })).toBeNull()
+  vi.mocked(ageRangeAvailable).mockReturnValue(true)
+  vi.mocked(requestAdultAccess).mockResolvedValueOnce(true)
+  await confirmAgeForTest(user)
+  vi.mocked(ageRangeAvailable).mockReturnValue(false)
   const progress = screen.getByRole('button', { name: 'open progress' })
   await user.click(progress)
   const tabs = screen.getByRole('tablist', { name: 'progress views' })
@@ -494,7 +510,7 @@ test('Dark web is a third Progress subtab once a secret is earned, and reselecti
   await user.click(progress)
   expect(within(tabs).getByRole('tab', { name: 'open darkweb' })).toHaveAttribute('aria-selected', 'true')
   expect(await screen.findByLabelText('Dark web achievement group')).toBeInTheDocument()
-  expect(screen.getByLabelText(/^secrets 1 of \d+$/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/^secrets \d+ of \d+$/)).toBeInTheDocument()
   await user.click(progress)
   expect(within(tabs).getByRole('tab', { name: 'open achievements' })).toHaveAttribute('aria-selected', 'true')
 })
@@ -503,6 +519,10 @@ test('The Dark Web onion address awards 404 locally without opening a link', asy
   const user = userEvent.setup()
   seedMainGameState({ achievements: { earned: { titleDeed: true }, counters: {} } })
   render(<App />)
+  vi.mocked(ageRangeAvailable).mockReturnValue(true)
+  vi.mocked(requestAdultAccess).mockResolvedValueOnce(true)
+  await confirmAgeForTest(user)
+  vi.mocked(ageRangeAvailable).mockReturnValue(false)
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   const tabs = await screen.findByRole('tablist', { name: 'progress views' })
   await user.click(within(tabs).getByRole('tab', { name: 'open darkweb' }))

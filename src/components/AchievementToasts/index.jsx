@@ -174,6 +174,10 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
   )
 }
 
+// Only the achievements obtained from inside the restricted feature are spoilers.
+// Standalone Easter-egg notifications do not advertise or link to the Dark Web.
+const darkWebToastIds = new Set(['notFound', 'pandorasBox', 'tearOne', 'onionRouting'])
+
 const getEarnedIds = state => Object.keys(state.achievements?.earned ?? {}).filter(id => state.achievements.earned[id])
 
 const isTabHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
@@ -340,7 +344,7 @@ const useBlockingModal = () => {
 // Toasts every newly earned achievement. `baseline` = { epoch, earned }: the earned map of the loaded save
 // BEFORE its offline catch-up, so away-time unlocks are announced; a new `epoch` (slot switch, import,
 // reset, Dev Mode) rebaselines explicitly and drops still-queued toasts of the older save.
-function AchievementToasts({ state, baseline, paused = false, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
+function AchievementToasts({ state, baseline, allowDarkWeb = false, paused = false, durationSeconds = DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS, gestures = DEFAULT_ACHIEVEMENT_GESTURES }) {
   const [visible, setVisible] = useState([])
   const modalBlocking = useBlockingModal()
   const notificationsPaused = paused || modalBlocking
@@ -372,16 +376,16 @@ function AchievementToasts({ state, baseline, paused = false, durationSeconds = 
       seenEpoch.current = baseline.epoch
       seen.current = new Set(Object.keys(baseline.earned ?? {}).filter(id => baseline.earned[id]))
     }
-    const fresh = earnedIds.filter(id => !seen.current.has(id) && ACHIEVEMENT_BY_ID[id])
+    const fresh = earnedIds.filter(id => !seen.current.has(id) && ACHIEVEMENT_BY_ID[id] && (allowDarkWeb || !darkWebToastIds.has(id)))
     seen.current = current
     scheduler.current.enqueue(fresh)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [earnedKey, baseline.epoch])
+  }, [earnedKey, baseline.epoch, allowDarkWeb])
 
   // One persistent live region (announces reliably); toasts are appended inside it, announced one by one.
   return (
     <Stack data-toast-viewport aria-atomic="false" aria-label="achievement notifications" aria-live="polite" aria-relevant="additions" role="status">
-      {!notificationsPaused && visible.map(({ key, id, expanded }) => (
+      {!notificationsPaused && visible.filter(({ id }) => allowDarkWeb || !darkWebToastIds.has(id)).map(({ key, id, expanded }) => (
         <AchievementToast key={key} def={ACHIEVEMENT_BY_ID[id]} gestures={gestures} expanded={expanded}
           toggleDetails={() => scheduler.current.setExpanded(expanded ? null : key)} dismiss={() => scheduler.current.dismiss(key)} />
       ))}

@@ -14,6 +14,7 @@ import { getMonetizationService } from 'services/monetization'
 import { useICloudDeviceBackup } from 'services/useICloudDeviceBackup'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
+import { ageRangeAvailable, requestAdultAccess } from 'services/ageAccess'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
@@ -332,8 +333,17 @@ function App() {
 
   const showingProgress = isProgressPage(page)
   const showDev = DEV_MODE_ENABLED && !game.sandboxActive
+  const [confirmedAdult, setConfirmedAdult] = useState(false)
+  const [sharingAge, setSharingAge] = useState(false)
+  const canShareAgeRange = DARK_WEB_ENABLED && ageRangeAvailable()
+  const onShareAgeRange = async () => {
+    if (!canShareAgeRange || sharingAge) return
+    setConfirmedAdult(false)
+    setSharingAge(true)
+    try { setConfirmedAdult(await requestAdultAccess()) } finally { setSharingAge(false) }
+  }
   // Progress → Dark web lists the secret achievements once one is earned.
-  const showDarkWeb = DARK_WEB_ENABLED && ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
+  const showDarkWeb = DARK_WEB_ENABLED && confirmedAdult && ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
   const showBoosters = isComputeCoreConversionUnlocked(game.state)
   const showComputeFlops = isComputeFlopsPageRevealed(game.state)
@@ -418,7 +428,7 @@ function App() {
     ? getCompanionPage(currentPage, { available, gated: !mainGameUnlocked, challengeActive: Boolean(getActiveChallenge(game.state)) })
     : null
   const foldSingle = maskedHinge && (!secondary || preludePending || showingFirstPing)
-  const darkWebVisible = !game.restoringSandbox && (currentPage === 'darkweb' || secondary === 'darkweb')
+  const darkWebVisible = showDarkWeb && !game.restoringSandbox && (currentPage === 'darkweb' || secondary === 'darkweb')
   const openedLeaks = useRef(new Set())
   useLayoutEffect(() => { openedLeaks.current.clear() }, [darkWebVisible, sessionEpoch])
   const recordDarkWebLeakOpened = id => {
@@ -754,7 +764,7 @@ function App() {
         content = <AchievementsPage game={game} key={guideEpoch} onOpenManual={openManualEntry} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'darkweb':
-        content = <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} />
+        content = showDarkWeb ? <AchievementsPage darkWeb game={game} key={`darkweb:${guideEpoch}`} onOpenManual={openManualEntry} onOpenLeak={swipePreview ? undefined : recordDarkWebLeakOpened} /> : null
         break
       case 'dev':
         content = showDev && DevModePage ? <DevModePage game={game} onGuidePreview={requestGuidePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} /> : null
@@ -763,6 +773,8 @@ function App() {
         content = (
           <SettingsPage
             iCloudSync={iCloudSync}
+            onShareAgeRange={canShareAgeRange ? onShareAgeRange : undefined}
+            sharingAge={sharingAge}
             achievementGestures={achievementGestures}
             onAchievementGestureChange={changeAchievementGesture}
             achievementNotificationSeconds={achievementNotificationSeconds}
@@ -938,7 +950,7 @@ function App() {
             onOpenDevPage={() => navigate('dev')} />
         )}
         {settingsResetDialog}
-        <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
+        <AchievementToasts allowDarkWeb={confirmedAdult && DARK_WEB_ENABLED} paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
   )
