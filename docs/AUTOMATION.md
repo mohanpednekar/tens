@@ -758,6 +758,22 @@ label, created if missing. A manual `workflow_dispatch` run labels existing open
 `issues: write` only, no secrets, and no issue text is read. It tracks `@main` on purpose, so a change to
 the shared workflow applies to every repo without a PR here; that repo holds only account-wide basics.
 
+### Stale cleanup (`stale.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/stale.yml@main`) every
+Monday 07:47 IST (and on manual dispatch): an issue untouched for 120 days or a PR untouched for 60 gets
+the `stale` label and a comment, and closes (issues as not planned) 30 days later unless someone comments
+or pushes. Never touched: `community`, `pinned`, `security`, plus `blocked` and `priority:high` here;
+drafts, assigned and milestoned items. Token scope is `issues: write` + `pull-requests: write`, no secrets.
+
+### Dependency updates (Renovate)
+
+`renovate.json` extends the shared Renovate preset in `mohanpednekar/.github` (`default.json`): one weekly
+PR (Mondays before 9 AM IST) for all minor and patch updates, a PR of its own for each major, only for
+releases at least 7 days old, labeled `dependencies`. Limited to npm (`yarn.lock`) and GitHub Actions, the
+same scope Dependabot version updates had; Dependabot security alerts are unchanged (Phase 0(c)). Needs the
+Renovate GitHub app installed on the repo. The graphify stamp stays with `graphify-weekly-upgrade.yml`.
+
 ### Mutation testing (`mutation-testing.yml`, #592)
 
 Weekly (Sun 03:23 UTC) and `workflow_dispatch` job — **not** a PR check and never gates a merge. Runs
