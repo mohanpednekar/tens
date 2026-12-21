@@ -2,15 +2,17 @@ name: Auto-merge
 
 # Merges the maintainer's PRs (merge commit) once CI passes on their latest commit, with the shared
 # workflow in mohanpednekar/.github. A new push or a CI failure turns auto-merge off again until CI
-# passes. Never for drafts, forks or community PRs, PRs labeled hold / do-not-merge / wip, autonomous
-# branches (claude/auto-*, devin/*), revert-deploy/* or release/next, or any PR that touches a
-# workflow-control file (the .github/CODEOWNERS list): those still need a person.
+# passes. Never for drafts, forks or community PRs, PRs labeled hold / do-not-merge / wip, branches
+# that workflows or agents open (claude/auto-*, claude/heal-main-*, claude/self-heal-*,
+# claude/babysitter-heal-*, chore/graphify-upgrade-*, cursor/*, devin/*), revert-deploy/* or
+# release/next, or any PR that touches a workflow-control file (the .github/CODEOWNERS list): those
+# still need a person.
 # Maintainer decision 2026-12-21; see docs/AUTOMATION.md "Auto-merge".
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-  pull_request:
+  pull_request_target: # runs main's copy, so a PR can't loosen its own exclusions
     types: [synchronize, labeled, unlabeled, ready_for_review, converted_to_draft]
 
 permissions:
@@ -23,7 +25,9 @@ jobs:
       ci-workflows: CI
       merge-method: merge
       hold-label: hold,do-not-merge,wip
-      exclude-branches: claude/auto-*,devin/*,revert-deploy/*,release/next
+      exclude-branches: >-
+        claude/auto-*,claude/heal-main-*,claude/self-heal-*,claude/babysitter-heal-*,
+        chore/graphify-upgrade-*,cursor/*,devin/*,revert-deploy/*,release/next
       exclude-paths: >-
         .github/workflows/*,.github/actions/*,.github/CODEOWNERS,scripts/claude-deny-settings.sh,
         scripts/backlog-issue-hygiene.sh,scripts/epic-407-issue-hygiene.sh,

@@ -630,11 +630,12 @@ internal, nightly public) waits for the next push or slot instead. Any allowed S
 **`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
 the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
 `mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
-and on PR pushes, label changes and draft toggles, and looks at the PR as it is now: on a maintainer PR
+and on PR pushes, label changes and draft toggles (`pull_request_target`, so main's copy of the caller runs), and looks at the PR as it is now: on a maintainer PR
 whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
 head); otherwise it disarms. So a new push disarms it until CI passes again. Never armed: drafts, forks,
-outside contributors, `hold`/`do-not-merge`/`wip` labels, `claude/auto-*` and `devin/*` (autonomous runs
-keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
+outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
+(`claude/auto-*`, `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
+`chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
 touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
 `GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive
 sessions still merge directly under "Direct merge"; the babysitter's own scheduled-task prompt lives
@@ -866,8 +867,8 @@ cheap while work is still private to the session, heavier once other reviewers c
    (human, Copilot, other bots) — per `CLAUDE.md`'s existing "keep repeating check → address → push
    until status quo" loop. Don't stop after the first round just because it was addressed; a
    finding that recurs after a fix means dig for the root cause, not declare done.
-4. **Merging.** No workflow merges anything. The babysitter may arm auto-merge under the conditions in
-   "Auto-merge". A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
+4. **Merging.** Only `auto-merge.yml` arms auto-merge, once CI passes, under the conditions in
+   "Auto-merge"; no other workflow merges anything. A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
    with `main`, then re-reviewed for the new head), every required check is complete and passing,
    nothing is still running, no review threads are unresolved, and an adversarial `APPROVE` marker
    exists for the **current head SHA**. Autonomous workflow runs, Devin and
