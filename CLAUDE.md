@@ -115,7 +115,8 @@ lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `au
 does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
 in Claude Code cloud sessions only (see "graphify").
 `.claude/settings.json` also enables the `basics@mohan-basics` plugin (marketplace `mohanpednekar/.github`),
-whose own `SessionStart` hook prints the shared baseline rules into context. The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
+whose own `SessionStart` hook prints the shared baseline rules into context.
+The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
 
