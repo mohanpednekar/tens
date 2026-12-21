@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{B as t,F as n,G as r,I as i,R as a,Ur as o,Xr as s,di as c,na as l,oa as u,oi as d,zr as f}from"./index-C22D_Z86.js";import{KernelUpgrades as p}from"./PerksPage-Smj79nJU.js";var m=e(u(),1),h=c(),g=l.main`
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{B as t,F as n,G as r,I as i,R as a,Ur as o,Xr as s,di as c,na as l,oa as u,oi as d,zr as f}from"./index-De0jeOXx.js";import{KernelUpgrades as p}from"./PerksPage-D-mezTPQ.js";var m=e(u(),1),h=c(),g=l.main`
   width: min(680px, calc(100% - 2rem));
   margin-inline: auto;
   padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 1.25rem;
