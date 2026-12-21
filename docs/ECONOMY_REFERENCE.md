@@ -1217,7 +1217,7 @@ after the permanent 1 KiB unlock.
    every lane's head down each tick (frozen or not), handing over to the next queued boost with any overshoot
    carried, clearing an emptied lane. Auto Boost (`applyLoginAutoBoost`) runs at login (game opened in
    `computeInitialGame`, a save switched to, or a visible return after a background gap in the tick loop): with
-   no lane running, one token of the highest automated tier holding one (`getLoginAutoBoostTier`) starts a
+   no lane running, one token of the highest automated tier holding one (`getLoginAutoBoostTier`) starts
    the shared Default Boost (Eco, 10 h, unless the player chooses another preset); paused via `intro.computeAutoBoostEnabled`. UI (`BoostTimerBar` per lane, `ComputePage`
    presets): `docs/MAINPAGE_REFERENCE.md`; rationale: `docs/DESIGN_HISTORY.md` "Compute Boost lanes".
 11. `ByteFoundryPage` doesn't disappear once `intro.mainGameUnlocked` is true — it becomes a

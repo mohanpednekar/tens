@@ -9984,9 +9984,19 @@ game, switching saves, or returning to a visible game after a background gap), i
 running, one token of the highest automated tier that holds one starts a 10-hour Eco boost
 (`applyLoginAutoBoost`). A first-login-of-the-day variant was considered and dropped in favour of any
 login, since the "nothing running" check already stops repeat logins from stacking boosts. Manual
-Boosts are unchanged. The preset picker now only sets the boost used for Sprint rewards spent at once.
+Boosts are unchanged. At the time, the preset picker only set the boost used for Sprint rewards spent at once.
 Side effect: a login spend can take a full input back below the auto-charge cap, so that tier's next
 automated charge waits for one more unit.
+
+### One default Boost and storage-first Sprint rewards (2026-12-18)
+
+The maintainer replaced the Sprint-only Ask/Store/Spend preference with one shared Default Boost.
+Daily and Weekly rewards always store first; a full storage tier spends using the selected default.
+When both storage and that Boost lane are full, the fixed-tier reward remains pending and retries.
+Eco is the default when available; login Auto Boost uses the same player-selected preset. Explicitly
+tapped manual Boosts remain unchanged. Preserve recognizable legacy Turbo/Eco selections, but migrate
+the formerly implicit Balanced value to Eco; a subsequent explicit Balanced selection persists.
+No tier costs, Boost strengths, durations, or unlock thresholds change.
 
 ## Per-level multiplier starts at 1.1 (2026-12-12)
 

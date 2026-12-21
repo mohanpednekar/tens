@@ -136,7 +136,7 @@ export const GUIDE_DEFINITIONS = [
   },
   {
     id: 'boosts', introducedIn: '0.11.0', updatedIn: 'next',
-    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
+    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.', next: 'Sprint rewards store first. Set Default Boost once in Firmware for both overflow rewards and login Auto Boost.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },

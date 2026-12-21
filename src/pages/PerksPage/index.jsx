@@ -199,6 +199,7 @@ const Cell = styled.div`
   flex-direction: column;
   gap: 0.3rem;
   min-width: 0;
+  grid-column: ${props => props.$fullWidth ? '1 / -1' : 'auto'};
   font-size: ${props => (props.$narrow ? '0.88em' : '1em')};
 
   /* Narrow cells use a shorter track, not a scaled-down touch target. */
@@ -1230,7 +1231,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
           />}
-          <Cell aria-label="default boost" style={{ gridColumn: '1 / -1' }}>
+          <Cell aria-label="default boost" $fullWidth>
               <CellHead>
                 <RowLabel>Default Boost</RowLabel>
               </CellHead>

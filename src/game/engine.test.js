@@ -2444,7 +2444,7 @@ describe('resetByteFoundry', () => {
         autoMergeCoresIntoNode: true,
         autoMergeClustersIntoNetwork: true,
         computeAutoBoostEnabled: false,
-        computeDefaultBoostType: 'eco',
+        computeDefaultBoostType: 'sustain',
         computeChargeSeconds: { 2: 3 },
         computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
       },
@@ -2460,7 +2460,7 @@ describe('resetByteFoundry', () => {
       computeCores: 0, computeCoresEverEarned: 20, computeMergePageUnlocked: true,
       computeNodes: 4, computeClusters: 0, computeCoresMergeRemainingSeconds: 0,
       autoMergeCoresIntoNode: true, autoMergeClustersIntoNetwork: true,
-      computeAutoBoostEnabled: false, computeDefaultBoostType: 'eco', computeChargeSeconds: {},
+      computeAutoBoostEnabled: false, computeDefaultBoostType: 'sustain', computeChargeSeconds: {},
       computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
     })
     expect(isComputeCoreConversionUnlocked(after)).toBe(true)
