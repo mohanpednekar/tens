@@ -770,11 +770,11 @@ Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR with
 It sets the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its
 first run once ready for review; runs while a draft, and every later run, are normal reviews, and the later
 ones re-check the adversarial review's blocking findings. That one-adversarial rule covers the cross review only: the
-per-head `code-reviewer` adversarial marker ("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Blocking findings set `failure`; a missing key
-(named), a plan failure, unusable model output or a cancelled review set `error`. Findings land in a
+per-head `code-reviewer` adversarial marker ("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Blocking findings or a missing key (named) set
+`failure`; a plan failure, unusable model output, or a review job that is cancelled or fails set `error`. Findings land in a
 `github-actions[bot]` PR comment, not review threads, so they never block on conversation resolution.
 Dependabot and fork PRs pass as "Not reviewed". The PR's code is only read: the shared job removes `.claude/`
-(so this repo's SessionStart hook never runs there), takes `CLAUDE.md`/`AGENTS.md` from main and gives the
+(so this repo's SessionStart hook never runs there), takes every `CLAUDE.md`/`AGENTS.md` from the PR's base branch, runs Claude with hooks off and gives the
 reviewers a read-only token. Until `cross-review` is added to the Main ruleset it doesn't hold an armed
 auto-merge ("Auto-merge" above waits only for required checks). Details live at the top of the shared file.
 
