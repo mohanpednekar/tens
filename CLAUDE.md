@@ -166,13 +166,13 @@ considering the session done, and post its marker as a PR issue comment:
 next final commit so the marker matches the new HEAD. Never force-merge, push to `main`, or GitHub-approve
 your own PR.
 
-**Auto-merge — only the PR babysitter routine enables it** (maintainer standing rule, reversing a
-2026-11-21 decision; merge method `merge`; repo setting "Allow auto-merge" must stay on), only on a PR
-eligible for direct merge (every exclusion below: workflow-control, `revert-deploy/*`, hold labels, drafts)
-with an `APPROVE` marker for the current head (`release/next`: a passing `verify-pr`), no conflicts and no
-unresolved threads; pending checks don't block arming. Workflows, autonomous runs and other agents never
-enable it. Accepted trade-offs (required-checks-only, out-of-order landing, no disarm on a later push):
-`docs/AUTOMATION.md` "Auto-merge".
+**Auto-merge — `auto-merge.yml` arms it once CI passes** (maintainer decision 2026-12-21, replacing the
+babysitter-only rule; shared workflow in `mohanpednekar/.github`; merge method `merge`; "Allow auto-merge"
+must stay on). It arms on the maintainer's PRs when `CI` has succeeded on the head commit, with no
+adversarial `APPROVE` needed, and disarms on a new push, a CI failure or a hold label. Never for drafts,
+forks, `hold`/`do-not-merge`/`wip`, `claude/auto-*`, `devin/*`, `revert-deploy/*`, `release/next`, or any
+PR touching a workflow-control file (the CODEOWNERS list). No other workflow, autonomous run or agent
+enables it. Detail and trade-offs: `docs/AUTOMATION.md` "Auto-merge".
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
 merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
@@ -273,7 +273,7 @@ assignments idempotent on every `autonomous-maintenance.yml` run.
 ## Automation workflows
 
 Workflows under `.github/workflows/` run unattended and open PRs, but none follows up on, refreshes or
-merges PRs, or enables auto-merge (the PR babysitter routine does; "Pull requests"). Git/GitHub writes use
+merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
 read-only guard steps, the deploy-failure alert, `devin-workflow-health.yml` and `deploy.yml` use
 `GITHUB_TOKEN`). The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
