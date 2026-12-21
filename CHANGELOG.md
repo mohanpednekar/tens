@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed
 
 ### Fixed
+- Min It on iPhone plays its result buzz only when a round ends, not again when you reopen a finished round's result.
 - Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
 
 ### Security
