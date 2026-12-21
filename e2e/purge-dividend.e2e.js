@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openPrestigeTab } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
@@ -19,7 +19,7 @@ for (const colorScheme of ['light', 'dark']) {
     }, state)
     await page.goto('')
     await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-    await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+    await openPrestigeTab(page)
     const unlock = page.getByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points', exact: true })
     await expect(unlock).toBeEnabled()
     await expect(page.getByText('10% · +5 PP every 2s', { exact: true })).toBeVisible()
@@ -52,7 +52,7 @@ test('Purge Dividend honors the enabled Buy max setting', async ({ page }) => {
   }, state)
   await page.goto('')
   await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-  await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+  await openPrestigeTab(page)
   await page.getByRole('button', { name: 'Buy Purge Dividend 20% for 100 Purge Points', exact: true }).click()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.dividend.level)).toBe(3)
   await expect(page.getByRole('button', { name: 'Buy Purge Dividend 40% for 1e6 Purge Points', exact: true })).toBeDisabled()
@@ -74,7 +74,7 @@ test('fractional legacy PP and dividend payouts are displayed as whole points', 
   }, state)
   await page.goto('')
   await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-  await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+  await openPrestigeTab(page)
   await expect(page.getByText('10% · +1 PP every 3s', { exact: true })).toBeVisible()
   const balance = page.getByLabel('purge points display')
   await expect(balance).toHaveText(/^✦ \d+ PP$/)
