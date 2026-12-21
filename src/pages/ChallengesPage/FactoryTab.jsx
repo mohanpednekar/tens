@@ -2,7 +2,7 @@ import Button from 'components/Button'
 import ChallengeExitButton from 'components/ChallengeExitButton'
 import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
-import { formatChallengeGoal, formatChallengeTime, getChallengeBeneficiary, getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
+import { formatChallengeGoal, formatChallengeTime, getChallengeBeneficiary, getChallengeTitle, getChallengeUnlockCondition, showF1Help } from 'game/challengeUi'
 import { getActiveChallenge, getChallengeUnlockPurges, isChallengeCompleted, isChallengeUnlocked } from 'game/engine'
 import { ACHIEVEMENTS_FEATURE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, TIER_DEFINITIONS } from 'game/layers'
 import { useState } from 'react'
@@ -17,6 +17,54 @@ const Legend = styled.p`
   justify-content: center;
   margin: ${props => props.theme.space.xs} 0 ${props => props.theme.space.sm};
 `
+
+const ChallengeGuide = styled.details`
+  margin-block: 0 .48rem;
+  border: 1px solid ${p => p.theme.color.border};
+  border-radius: ${p => p.theme.radius.md};
+  background: ${p => p.theme.color.surfaceRaised};
+  color: ${p => p.theme.color.text};
+  font-size: ${p => p.theme.type.scale.sm.size};
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: .48rem;
+    min-height: 44px;
+    padding-inline: .62rem;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 700;
+    border-radius: inherit;
+    &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: 2px; }
+    &::-webkit-details-marker { display: none; }
+  }
+  .guide-symbol { color: ${p => p.theme.color.accent}; flex: none; }
+  .guide-arrow { margin-inline-start: auto; color: ${p => p.theme.color.textMuted}; }
+  &[open] .guide-arrow { transform: rotate(180deg); }
+  dl {
+    margin: 0 .62rem;
+    padding-block: .48rem .62rem;
+    border-top: 1px solid ${p => p.theme.color.border};
+    display: grid;
+    gap: .42rem;
+  }
+  dt { font-weight: 700; }
+  dd { margin: .1rem 0 0; color: ${p => p.theme.color.textMuted}; line-height: 1.4; }
+`
+
+const FactoryChallengeGuide = () => (
+  <ChallengeGuide>
+    <summary><span className="guide-symbol" aria-hidden="true">ⓘ</span>How challenges work
+      <span className="guide-arrow" aria-hidden="true">⌄</span>
+    </summary>
+    <dl>
+      <div><dt>Different rules</dt><dd>Play a separate Factory run with a twist, such as half-speed Kilobytes.</dd></div>
+      <div><dt>Keep your run</dt><dd>Your main Factory pauses and picks up where you left off when you finish or exit.</dd></div>
+      <div><dt>Unlock faster automation</dt><dd>Reach the target, then Purge. Your first clear unlocks speed upgrades for the automation shown under Reward.</dd></div>
+    </dl>
+  </ChallengeGuide>
+)
 
 // Five tiles per row: F1–F10 (tier autobuyers), F11–F20 (tier tickspeed), F21–F25 (global).
 const TileGrid = styled.div`
@@ -221,6 +269,7 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
   return (
     <div aria-label="challenges firmware page">
       <StatCard>
+        <FactoryChallengeGuide />
         <Legend aria-label="challenge counts">
           <TileStatus $status="completed">● done {counts.completed ?? 0}</TileStatus>
           <TileStatus $status="available">● ready {(counts.available ?? 0) + (counts.active ?? 0)}</TileStatus>
@@ -256,6 +305,7 @@ const ChallengesTab = ({ state, onStart, onExit }) => {
                     getChallengeUnlockCondition(selected.def)}
                 </DetailStatus>
                 <h2>{getChallengeTitle(selected.def)}</h2>
+                {selected.unlocked && showF1Help(state, selected.def.id) && <DetailStatus>Guided challenge</DetailStatus>}
               </div>
             </DetailHeader>
             {selected.unlocked && <Rule>{selected.def.rule}</Rule>}

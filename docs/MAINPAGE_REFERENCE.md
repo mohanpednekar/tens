@@ -598,12 +598,11 @@ live inside the selected tier):
   `components/AppNav`), always visible regardless of scroll position — `RootDiv`'s own bottom
   padding reserves a fixed `PURGE_PROGRESS_BAR_HEIGHT` (2.5rem, single-line, never wraps) so
   page content never scrolls out from underneath it. Its `PurgeProgressTrack` renders the
-  `"N% to Purge"` label (`PurgeProgressLabel`) INSIDE the bar itself, centered over a
-  `progressFill` gradient (imported from `components/Button`, `$progressColor:
-  theme.color.accent`; its `$percent` reaches the fill stops through `.attrs(withProgressVars)`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
-  for their own cost-progress fills, already contrast-validated for `theme.color.text` on top of
-  it (see `tokens.contrast.test.js`) — rather than a separate label rendered below a solid fill
-  bar. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
+  `"N% to Purge"` label (`PurgeProgressLabel`) inside the bar itself, over an opaque fill
+  mixed from 38% accent and surfaceSunken; its unused track and outer dock are transparent.
+  The fill stop remains driven by `.attrs(withProgressVars)`; text contrast is audited in
+  `tokens.contrast.test.js`. Googol and alternate Sprint goals retain the ordinary shared
+  `progressFill` gradient and opaque dock. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
 - **HUD-scoped muted/accent text.** The PP header line's "N PP" figure renders via `HudMutedText`/
   `HudGoldText` — a fork of the app-wide `MutedText` (still hardcoded `#a3a3a3`, still used by
   `TierList`/`ScaleUpCard`/`GlobalTickspeedCard`) — token-driven
@@ -655,7 +654,7 @@ live inside the selected tier):
   never touches the disclosure. None of these is prose about *how* the mechanic works, only
   *what its current numbers are*.
 - **Page title.** The MainPage heading is a centered `<h1>Byte Factory</h1>` (screen name; AppNav short label **Factory** — not the game name
-  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The compact challenge banner keeps elapsed time, actionable status, and a Purge target only if the challenge changes it up front; the title opens a list of individual rules and Exit. The iPhone page tops use a 0.375rem gap in addition to the system safe-area inset; other devices retain their existing spacing. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
+  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The compact challenge banner keeps elapsed time, actionable status, and a Purge target only if the challenge changes it up front; the title opens a list of individual rules and Exit. Before completing F1, a compact F1? next-action cue appears at early learning steps and at the final Purge. Its optional disclosure contains the full hint; later runs have no cue. The iPhone page tops use a 0.375rem gap in addition to the system safe-area inset; other devices retain their existing spacing. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
   `App.jsx`'s shared `AppNav`, not as header buttons here.
 - **Buy button.** Manual Buy always grabs as many units as are currently affordable up to the current
   level's cost-block boundary (`getTierAffordableQuantity`/`buyTierQuantity`, capped against
@@ -1102,7 +1101,7 @@ per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 
 Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena opens to Sprints (page id `'arena'`). Eligible builds show Min It (page id `'minute'`) as a separate Arena screen next to Sprints, with the subtitle "Minute to Win It". Compact navigation cycles to it; the wide rail gives it its own item. There is no public matchmaking. Duels start with two ready players; groups start when the room creator starts the round with 2–6 ready friends. Live matches and Solo Practice use the standard Factory generator rows and Accelerate card with an isolated tournament save. The normal Factory balance card sits at the top under the page title, without a second balance readout. The seeded goal is below the balance and above the Factory actions. A short visual intro outside the round offers one free solo round per installation before the normal lobby. Skipping the intro leaves the free round available in the lobby. The lobby uses illustrated Duel, Group and Bot mode tiles in a single row. The multiplayer lobby shows the attempt bank as ten slots, with a partially filled next slot and a countdown when fewer than ten are available. A full bank has no refill countdown. The free round spends no match attempt, needs no Game Center sign-in, and awards no multiplayer reward. A synchronized ten-second preview shows the seeded state without production or purchases; the full 60-second round starts afterward. In Solo and bot duels, Exit countdown returns to Min It without using the introductory free round or a bot attempt. It goes away when play starts and is not shown for a room with friends. In the last ten seconds, the clock pulses red once per second (steady red with Reduce Motion), and on supported iPhones with Game event haptics on, play opens with a start buzz, then quiet ticks each second and a stronger alternating pulse in the last ten seconds. The result screen plays one buzz for a win (also the end of a solo round), a loss or a tie, and none when the round has no winner. Prep is silent. The Apple Watch app plays the same pattern (`src/game/minuteHaptics.js`). The preparation clock stays prominent. During play the clock becomes a narrow full-width strip below the Factory balance, leaving the whole row underneath to the objective and scores. The score sits beside its goal, and the tap meter sits immediately above the Factory controls. During a live match the scoreboard ranks all seats by full score, gives ties the same place, and highlights your row. Departed players remain listed but unranked. Older hosts show only the best opponent as a fallback. Solo Practice does not show standings. Unaffordable buttons are disabled, and only successful moves spend taps.
 
-**🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
+**🏁 Factory** (`FactoryTab.jsx`): a collapsed How challenges work disclosure, followed by a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live
 challenge in registry order (F1–F10 tier autobuyers, F11–F20 tier tickspeed, F21–F25 global). Tile =
 `F<n>` + one status line: `✓<best>` (good), the target tag `getChallengeTag` (tier symbol, `⚙`-prefixed
@@ -1111,7 +1110,7 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 `"F<n>, locked"` — no codename), `aria-pressed` on the selected one. One detail panel
 (`challenge F<n>`) under the grid shows the selected tile (default: the active challenge, else the
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
-before) or the shared `ChallengeExitButton`.
+before) or the shared `ChallengeExitButton`. An eligible uncleared F1 is labelled Guided challenge.
 
 After the cards: a `pending Sprint rewards` status row (only while both storage and the selected Boost lane are full; automatic retry, no claim buttons) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
