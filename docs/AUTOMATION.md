@@ -758,6 +758,18 @@ label, created if missing. A manual `workflow_dispatch` run labels existing open
 `issues: write` only, no secrets, and no issue text is read. It tracks `@main` on purpose, so a change to
 the shared workflow applies to every repo without a PR here; that repo holds only account-wide basics.
 
+### Cross review (`cross-review.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/cross-review.yml@main`) on
+`pull_request_target`: Codex reviews PRs whose commits come from Claude, Claude reviews Codex's (`dot/` and
+`codex/` branches carry `codex@openai.com` commits), both review mixed PRs, and Claude reviews the rest. It sets
+the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its first
+run once ready for review; draft-time and later runs are normal reviews that re-check the adversarial
+findings. Only blocking problems fail it; findings land in a `github-actions[bot]` PR comment, not review
+threads, so they never block on conversation resolution. Dependabot and fork PRs pass as "Not reviewed".
+Needs secrets `OPENAI_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`; a missing one fails the status by name.
+The reviewers only read the PR (read-only token, nothing run). Details live at the top of the shared file.
+
 ### Mutation testing (`mutation-testing.yml`, #592)
 
 Weekly (Sun 03:23 UTC) and `workflow_dispatch` job — **not** a PR check and never gates a merge. Runs
