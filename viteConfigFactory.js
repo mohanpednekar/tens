@@ -300,6 +300,10 @@ export function createViteConfig({
       // App tests slowed down as the stylesheet grew. Speedy mode uses insertRule, which jsdom
       // parses one rule at a time, roughly 3x faster on the App suites.
       env: { SC_DISABLE_SPEEDY: 'false' },
+      // Stryker sets STRYKER_MUTATOR_WORKER in its test-runner processes. Its perTest coverage
+      // instrumentation slows the dry run enough that a different slow test crossed Vitest's
+      // 5 s default each week and aborted mutation-testing.yml; normal runs keep the default.
+      ...(env.STRYKER_MUTATOR_WORKER !== undefined ? { testTimeout: 30000 } : {}),
     },
   }
 }
