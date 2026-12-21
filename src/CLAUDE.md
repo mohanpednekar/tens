@@ -88,7 +88,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
 7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game, tabletSinglePage }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
-   ✦ Prestige / ⏻ Kernels tabs, one row per automation (unlock → pause → speed). An upgrade's name opens its details in place (in the `SidePanel`
+   ⏫ Upgrades / ✦ Prestige / ⏻ Kernels tabs. Automation shows owned controls and current intervals; Upgrades shows unlock requirements and speed purchases. An upgrade's name opens its details in place (in the `SidePanel`
    on a wide landscape iPad, on the Prestige and Kernels tabs only). Gates: root `CLAUDE.md` "Project".
 7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
    🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.

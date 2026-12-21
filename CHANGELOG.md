@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
 
 ### Changed
+- Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully automated tier groups use compact tiles.
 - Sprint booster rewards store automatically or use your Default Boost when full. The same preference controls login Auto Boost and starts on Eco.
 - The Purge progress bar leaves its unfilled track and surrounding dock transparent, so only the actual progress is opaque.
 - The iOS and Android apps now run on Capacitor 9.

@@ -10018,3 +10018,7 @@ No tier costs, Boost strengths, durations, or unlock thresholds change.
 - Why Kilo-what?: it was the first Factory achievement and had no reward, and buying the first Kilobytes always comes before any level completes. So the reward is worded as the starting multiplier (×1.0 → ×1.1); the maintainer asked for "+10%" wording only if the achievement could come after the first level.
 - Existing saves already hold Kilo-what?, so nothing changes for them. Sprint and Hackathon problems for six dates across every format came out identical to the flat 1.1, so `DAILY_GENERATOR_VERSION` stays 12.
 - Fresh-save time to first Purge (`simulate-run-times --career 0 1 5 10`): base 1.0 1d 4h 43m, flat 1.1 18h 19m, Kilo-what? 18h 19m (same as flat 1.1; Foundry 3m 54s in all three).
+
+### Firmware: operation and upgrades (2026-12-21)
+
+Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Factory tier controls collapse into compact tiles once all tier automations are owned (even if their speed can still be upgraded); Upgrades retains each current speed and purchase multiple even at max. This changes navigation, not unlock thresholds, PP costs, or automation rules.

@@ -253,6 +253,8 @@ const TierTableHead = styled.div`
   letter-spacing: 0.06em;
   padding: 0 0.25rem 0 calc(0.45rem + 3px);
   text-transform: uppercase;
+
+  & > :not(:first-child) { text-align: center; }
 `
 
 // Five-up tile grid (Challenges-style): fully upgraded tier autobuyers and every Compute autobuyer.
@@ -347,13 +349,11 @@ const CellHead = styled.div`
   justify-content: space-between;
   min-height: 1.9rem;
 
-  /* Wide (global) rows: the name takes the slack so the interval, Switch and action columns line up row to row. */
-  ${props => props.$wrap && !props.$narrow && `
+  ${props => props.$wrap && `
+    display: grid;
+    grid-template-columns: ${props.$narrow ? 'minmax(0, 1fr)' : 'minmax(0, 45fr) minmax(0, 55fr)'};
     column-gap: 0.4rem;
-
-    & > span:first-child {
-      flex: 1 1 auto;
-    }
+    ${props.$narrow ? '& > span:first-child { position: absolute; }' : ''}
   `}
 
   & > span:first-child {
@@ -372,6 +372,19 @@ const CellHead = styled.div`
 `
 
 // Current interval (or bulk) inline in a cell's head, between label and Switch — never its own line.
+const AutomationControls = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+  min-width: 0;
+
+  & > span {
+    margin-inline: 0;
+  }
+`
+
 const InlineMeta = styled.span`
   color: ${props => props.theme.color.textMuted};
   flex-shrink: 0;
@@ -622,39 +635,45 @@ const AutomationSwitch = styled(Switch)`
 // there's something left to buy: the full-width `ownedAction` (⏫ speed upgrade) or `lockedAction`
 // (🔓 PP unlock) — or, with `inlineAction` (wide global cells), the same button at the end of the head
 // line — one line whenever it fits (the head wraps rather than ellipsizing the name). Capped → head only.
-const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction = false, icon, name, label = name, owned, enabled = true, onToggle, toggleLabel, statusTitle, title, subText, lockedBadge, lockedAction, ownedBadge, ownedAction }) => {
+const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction = false, upgrades = false, icon, name, label = name, owned, enabled = true, onToggle, toggleLabel, statusTitle, title, subText, lockedBadge, lockedAction, ownedBadge, ownedAction }) => {
   const status = `${name} ${enabled ? 'active' : 'paused'}`
-  const action = owned ? ownedAction : lockedAction
+  const action = upgrades || !inlineAction ? (owned ? ownedAction : lockedAction) : null
+  const toggle = upgrades ? null : onToggle
+  const controls = (
+    <>
+      {owned && subText && <InlineMeta $wide={!narrow}>{subText}</InlineMeta>}
+      {/* Action remains to the left of the Switch. */}
+      {inlineAction && action && <InlineAction $narrow={narrow}>{action}</InlineAction>}
+      {owned && toggle && (
+        <AutomationSwitch
+          $on={enabled}
+          aria-label={toggleLabel}
+          aria-pressed={enabled}
+          onClick={toggle}
+          title={`${enabled ? 'Pause' : 'Resume'} ${toggleLabel}`}
+        />
+      )}
+      {owned && !toggle && ownedBadge}
+      {upgrades && !owned && lockedBadge}
+    </>
+  )
   return (
     <Cell $bare={bare} $narrow={narrow} aria-label={ariaLabel} title={title}>
       <CellHead $narrow={narrow} $wrap={inlineAction}>
         <RowLabel>
           {/* Icon-less cells (tier/Flops lists, whose category heading names the kind) keep the
               status for assistive tech only — the Switch already shows it visually. */}
-          {owned && onToggle && !icon && (
+          {owned && toggle && !icon && (
             <VisuallyHidden role="img" aria-label={status}>{enabled ? 'active ' : 'paused '}</VisuallyHidden>
           )}
-          {icon && (owned && onToggle ? (
+          {icon && (owned && toggle ? (
             <StatusIcon $dimmed={!enabled} role="img" aria-label={status} title={statusTitle}>{icon}</StatusIcon>
           ) : (
             <RowIcon>{icon}</RowIcon>
           ))}
           {label}
         </RowLabel>
-        {owned && subText && <InlineMeta $wide={!narrow}>{subText}</InlineMeta>}
-        {/* Action (challenge / upgrade) sits left of the permanent Switch, which stays flush right. */}
-        {inlineAction && (action || (!narrow && owned && onToggle)) && <InlineAction $narrow={narrow}>{action}</InlineAction>}
-        {owned && onToggle && (
-          <AutomationSwitch
-            $on={enabled}
-            aria-label={toggleLabel}
-            aria-pressed={enabled}
-            onClick={onToggle}
-            title={`${enabled ? 'Pause' : 'Resume'} ${toggleLabel}`}
-          />
-        )}
-        {owned && !onToggle && ownedBadge}
-        {!owned && lockedBadge}
+        {inlineAction ? <AutomationControls data-automation-controls>{controls}</AutomationControls> : controls}
       </CellHead>
       {!inlineAction && action && <CellAction $narrow={narrow}>{action}</CellAction>}
     </Cell>
@@ -662,7 +681,8 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 }
 
 export const PERKS_TABS = [
-  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Automation — unlock, pause/resume and speed up every automation' },
+  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Pause or resume owned automations' },
+  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrade controls', title: 'Unlock and upgrade automations' },
   { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
 
@@ -897,7 +917,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const hasPurged = purgeCount >= 1 || eraCount >= 1
   const buyMaxOwned = isBuyMaxUnlocked(state)
   const tabs = [
-    ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : hasPurged || buyMaxOwned)),
+    ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : item.id === 'upgrades' ? hasPurged : hasPurged || buyMaxOwned)),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
   useEffect(() => { onTabChange?.(tab); return () => onTabChange?.(null) }, [onTabChange, tab])
@@ -913,7 +933,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   }))
 
   const tabDots = {
-    automation: hasAffordableAutomationPerk(state) && 'automation perk available',
+    upgrades: hasAffordableAutomationPerk(state) && 'automation upgrade available',
     prestige: hasAffordablePrestigePerk(state) && 'prestige perk available',
   }
 
@@ -963,18 +983,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     return def && !isChallengeCompleted(state, def.id) ? def : null
   }
 
-  // Once every tier's tickspeed autobuyer and autobuyer is owned and fully upgraded (no gate challenge
-  // left), the tier table collapses to a Challenges-style tile grid of pause toggles.
-  const tierAutomationFullyUpgraded = TIER_DEFINITIONS.every(tier => {
-    const level = state.autobuyerIntervalLevels?.[tier.id] ?? 0
-    const tickLevel = state.tierTickspeedIntervalLevels?.[tier.id] ?? 0
-    return (state.autobuyers[tier.id] ?? null) !== null
-      && Boolean(state.tierTickspeedAutobuyer?.[tier.id])
-      && level >= getAutobuyerSpeedUpgradeMaxLevel(tier.id)
-      && tickLevel >= getTierTickspeedIntervalMaxLevel()
-      && !gateChallengeFor('tierTickspeed', tier.id)
-      && !gateChallengeFor('tierAutobuyer', tier.id)
-  })
+  // When both automations are owned for every tier, Automation can use a compact tile grid.
+  // Upgrades remains the detailed view of each current interval and any remaining purchases.
+  const allTierAutomationsOwned = TIER_DEFINITIONS.every(tier =>
+    (state.autobuyers[tier.id] ?? null) !== null && Boolean(state.tierTickspeedAutobuyer?.[tier.id]))
 
   // Auto Purge conditions (optional; every one narrows WHEN it fires after Money reaches the Purge goal).
   const renderAutoPurgeConditions = () => {
@@ -1010,14 +1022,15 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     )
   }
 
-  const renderAutomation = () => (
-    <List aria-label="automation firmware page">
+  const renderAutomation = (upgrades = false) => (
+    <List aria-label={upgrades ? 'upgrades firmware page' : 'automation firmware page'}>
+      {!upgrades && hasPurged && <Button type="button" variant="plain" onClick={() => setTab('upgrades')}>Automation upgrades</Button>}
       {hasPurged && (
       <Category aria-label="global automation category">
         <CategoryHeading>Global Automation</CategoryHeading>
         <CellGrid>
         {/* Owned rows + the next one, in prerequisite order; the engine re-checks every gate. */}
-        {visibleGlobalAutomations.map(auto => {
+        {visibleGlobalAutomations.filter(auto => upgrades || auto.owned(state)).map(auto => {
           const owned = auto.owned(state)
           const enabled = auto.enabled(state)
           const chainUnlocked = isAutomationIntervalChainUnlocked(state, auto.key)
@@ -1033,6 +1046,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               enabled={enabled}
               icon={auto.icon}
               inlineAction
+              upgrades={upgrades}
               // The category heading already says "Automation", so the visible name drops "Auto";
               // every accessible name (status, Switch, buttons) keeps the full "Auto <feature>".
               label={auto.name.replace(/^Auto /, '')}
@@ -1057,21 +1071,21 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                 title: "Spend Purge Points to shorten this automation's interval by 10% (floor 10 ms); cost doubles each level",
               })) : null}
               statusTitle={auto.statusTitle?.(enabled)}
-              subText={chainUnlocked && !maxed ? formatIntervalShort(getAutomationIntervalSeconds(state, auto.key) * 1000) : null}
+              subText={owned ? formatIntervalShort(getAutomationIntervalSeconds(state, auto.key) * 1000) : null}
               title={chainUnlocked && maxed ? `${auto.name}: every ${formatInterval(getAutomationIntervalSeconds(state, auto.key) * 1000)} (max)` : undefined}
               toggleLabel={`${auto.name} automation`}
             />
           )
         })}
         </CellGrid>
-        {state.autoPurge != null && renderAutoPurgeConditions()}
+        {!upgrades && state.autoPurge != null && renderAutoPurgeConditions()}
       </Category>
       )}
 
       {hasPurged && (
       <Category aria-label="tier autobuyers category">
         <CategoryHeading>Tier Autobuyers</CategoryHeading>
-        {tierAutomationFullyUpgraded ? (
+        {!upgrades && allTierAutomationsOwned ? (
           <TileGrid $paired aria-label="tier autobuyer tiles" role="group">
             {TIER_DEFINITIONS.map((tier, tierIndex) => {
               const enabled = state.autobuyersEnabled?.[tier.id] ?? true
@@ -1079,7 +1093,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               const tickName = `${tier.name}'s tickspeed autobuyer`
               const unitName = `${tier.name}'s autobuyer`
               return (
-                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer fully upgraded`}>
+                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer controls`}>
                   <TileSymbol $color={theme.tierAccents[tierIndex % theme.tierAccents.length]}>
                     <TierSymbol tier={tier} />
                   </TileSymbol>
@@ -1118,10 +1132,12 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           const tickCost = getTierTickspeedIntervalUpgradeCost(tickLevel, tier.id)
           const tickChallenge = gateChallengeFor('tierTickspeed', tier.id)
           const unitChallenge = gateChallengeFor('tierAutobuyer', tier.id)
+          if (!upgrades && !tickOwned && !owned) return null
           return (
             <TierPair key={tier.id} $accent={theme.tierAccents[tierIndex % theme.tierAccents.length]} aria-label={`${tier.name} automation`}>
                 <TierSymbol tier={tier} />
-                <AutomationRow
+                {upgrades || tickOwned ? <AutomationRow
+                  upgrades={upgrades}
                   ariaLabel={`${tier.name} tickspeed autobuyer`}
                   enabled={tickEnabled}
                   bare
@@ -1148,11 +1164,12 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                     progressLabel: `${tier.name} tickspeed autobuyer speed PP progress`,
                     title: "Spend Purge Points to shorten this tier's tickspeed autobuyer interval by 10% (floor 10 ms); cost doubles each level",
                   })}
-                  subText={tickOwned && !tickMaxed ? formatIntervalShort(getTierTickspeedIntervalSeconds(state, tier.id) * 1000) : null}
+                  subText={tickOwned ? formatIntervalShort(getTierTickspeedIntervalSeconds(state, tier.id) * 1000) : null}
                   title={tickOwned && tickMaxed ? `${tier.name} tickspeed autobuyer: every ${formatInterval(getTierTickspeedIntervalSeconds(state, tier.id) * 1000)} (max)` : undefined}
                   toggleLabel={`${tier.name}'s tickspeed autobuyer`}
-                />
-                <AutomationRow
+                /> : <span />}
+                {upgrades || owned ? <AutomationRow
+                  upgrades={upgrades}
                   ariaLabel={`${tier.name} autobuyer`}
                   enabled={enabled}
                   bare
@@ -1187,10 +1204,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                       : "Spend Purge Points to shorten this autobuyer's purchase interval by 10% (floor 10 ms); past the floor, levels double how many levels it buys per attempt",
                   })}
                   // At the 10 ms floor the interval never changes, so only the bulk (×N) is worth the space.
-                  subText={owned && !maxed ? (bulkLevels > 1 ? `×${bulkLevels}` : formatIntervalShort(getAutobuyerIntervalSeconds(state, tier.id) * 1000)) : null}
+                  subText={owned ? formatIntervalShort(getAutobuyerIntervalSeconds(state, tier.id) * 1000) + (bulkLevels > 1 ? ` · ×${bulkLevels}` : '') : null}
                   title={owned && maxed ? `${tier.name} autobuyer: every ${formatInterval(getAutobuyerIntervalSeconds(state, tier.id) * 1000)} · ${bulkLevels}/buy (max)` : undefined}
                   toggleLabel={`${tier.name}'s autobuyer`}
-                />
+                /> : <span />}
             </TierPair>
           )
         })}
@@ -1199,7 +1216,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
       </Category>
       )}
 
-      {(isAnyAutoChargeUnlocked || isComputeCoreConversionUnlocked(state)) && (
+      {!upgrades && (isAnyAutoChargeUnlocked || isComputeCoreConversionUnlocked(state)) && (
         <Category aria-label="power automation category">
           <CategoryHeading>{isAnyAutoChargeUnlocked ? 'Power Automation' : 'Power'}</CategoryHeading>
           <CellGrid>
@@ -1250,6 +1267,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           <TileGrid aria-label="compute autobuyer tiles" role="group">
           {COMPUTE_FLOPS_TIER_DEFINITIONS.map(flopTier => {
             const owned = (state.computeFlopsAutobuyers?.[flopTier.id] ?? null) !== null
+            if (upgrades === owned) return null
             const enabled = state.computeFlopsAutobuyersEnabled?.[flopTier.id] ?? true
             const name = `${flopTier.name} (${flopTier.outputLabel}) autobuyer`
             const milestone = getFlopsAutobuyerUnlockEra(flopTier.id)
@@ -1567,10 +1585,11 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
 
   // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
   // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
-  const tabHasDetails = tab !== 'automation'
+  const tabHasDetails = tab === 'prestige'
 
   const renderTab = view => ({
-    automation: renderAutomation,
+    automation: () => renderAutomation(false),
+    upgrades: () => renderAutomation(true),
     prestige: renderPrestige,
   }[view]?.())
 
