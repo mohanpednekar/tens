@@ -1,6 +1,6 @@
 # Android release (Google Play)
 
-Tens ships to Play as a Capacitor 8 wrapper around the same Vite web build that GitHub Pages serves
+Tens ships to Play as a Capacitor 9 wrapper around the same Vite web build that GitHub Pages serves
 (`webDir: dist`). Package: `com.mohanpednekar.tens`, minSdk 34, compileSdk/targetSdk 36.
 
 ## One-time setup

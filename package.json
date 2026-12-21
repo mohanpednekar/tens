@@ -18,11 +18,11 @@
     "**/tar": "^8.1.2"
   },
   "dependencies": {
-    "@capacitor-community/admob": "^8.5.1",
-    "@capacitor/android": "^8.6.3",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/ios": "^8.6.2",
-    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor-community/admob": "^9.1.1",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
     "@revenuecat/purchases-capacitor": "15.1.0",
@@ -35,8 +35,7 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "acorn": "^8.15.0",
-    "@capacitor/cli": "^8.5.3",
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.65.2",
     "@sentry/bundler-plugins": "^11.28.0",
     "@stryker-mutator/core": "^10.1.1",
@@ -46,6 +45,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@vitejs/plugin-react": "6.3.0",
+    "acorn": "^8.15.0",
     "axe-core": "^4.14.1",
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
