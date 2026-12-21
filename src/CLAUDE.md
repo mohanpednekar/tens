@@ -373,7 +373,7 @@ game/
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
-  iCloudSyncCheckpoint.js ← legacy shared iCloud opt-in, read only for migration by device backup (docs/ICLOUD_BACKUP.md)
+  iCloudSyncCheckpoint.js ← legacy shared iCloud opt-in, read only for migration by always-on device backup (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
@@ -435,7 +435,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
                           themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`);
-                          iCloudBackup.js/useICloudDeviceBackup.js (opt-in, independent iOS/iPadOS backups; manual source copy only; docs/ICLOUD_BACKUP.md)
+                          iCloudBackup.js/useICloudDeviceBackup.js (always-on, independent iOS/iPadOS backups; manual source copy only; docs/ICLOUD_BACKUP.md)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Firmware/Arena/Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.

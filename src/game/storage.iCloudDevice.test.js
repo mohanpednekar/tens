@@ -32,9 +32,17 @@ it('does not replace or lose progress when storage rejects the new slot', () => 
   expect(loadICloudPriorSave('0')).toBeNull()
 })
 
-it('turns off automatic writes on a deliberate local erase rather than publishing a fresh save', () => {
+it('keeps the always-on device backup and its revision through a deliberate local erase', () => {
   importICloudSaveJson(payload(7), '0')
   writeDeviceBackupPreference('0', { enabled: true, accountToken: 'a', version: 'known' })
   expect(clearSaveSlot('0').ok).toBe(true)
-  expect(readDeviceBackupPreference('0')).toMatchObject({ enabled: false, accountToken: 'a', version: null })
+  expect(readDeviceBackupPreference('0')).toMatchObject({ enabled: true, accountToken: 'a', version: 'known' })
+})
+
+it('retires the legacy shared checkpoint on a local erase so it is never reused', () => {
+  localStorage.setItem('tens_icloud_sync_v1_0', JSON.stringify({ accountToken: 'legacy', version: 'v1', localHash: 'a'.repeat(64) }))
+  expect(readDeviceBackupPreference('0')).toMatchObject({ enabled: true, accountToken: 'legacy', version: null })
+  expect(clearSaveSlot('0').ok).toBe(true)
+  expect(localStorage.getItem('tens_icloud_sync_v1_0')).toBeNull()
+  expect(readDeviceBackupPreference('0')).toBeNull()
 })
