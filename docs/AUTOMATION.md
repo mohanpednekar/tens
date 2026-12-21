@@ -764,7 +764,7 @@ Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflow
 Monday 07:47 IST (and on manual dispatch): an issue untouched for 120 days or a PR untouched for 60 gets
 the `stale` label and a comment, and closes (issues as not planned) 30 days later unless someone comments
 or pushes. Never touched: `community`, `pinned`, `security`, plus `blocked` and `priority:high` here;
-drafts, assigned and milestoned items. Token scope is `issues: write` + `pull-requests: write`, no secrets.
+drafts, assigned and milestoned items. Token scope is `issues: write` + `pull-requests: write`, plus `actions: write` for the action's resume cache; no secrets.
 
 ### Dependency updates (Renovate)
 
@@ -772,7 +772,7 @@ drafts, assigned and milestoned items. Token scope is `issues: write` + `pull-re
 PR (Mondays before 9 AM IST) for all minor and patch updates, a PR of its own for each major, only for
 releases at least 7 days old, labeled `dependencies`. Limited to npm (`yarn.lock`) and GitHub Actions, the
 same scope Dependabot version updates had; Dependabot security alerts are unchanged (Phase 0(c)). Needs the
-Renovate GitHub app installed on the repo. The graphify stamp stays with `graphify-weekly-upgrade.yml`.
+Renovate GitHub app installed on the repo. `autonomous-maintenance.yml` lists open `renovate/*` PRs with the Dependabot ones as fixes in flight. The graphify stamp stays with `graphify-weekly-upgrade.yml`.
 
 ### Mutation testing (`mutation-testing.yml`, #592)
 

@@ -18,5 +18,6 @@ jobs:
     with:
       extra-exempt-labels: blocked,priority:high
     permissions:
+      actions: write # lets a run that hits its operation limit resume next time
       issues: write
       pull-requests: write

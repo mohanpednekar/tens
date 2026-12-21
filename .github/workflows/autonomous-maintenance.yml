@@ -477,11 +477,11 @@ jobs:
             echo "DEPALERT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          # Open Dependabot dependency-update PRs (separate from the claude/auto-* list
-          # above), so the prompt can tell whether an alert above already has a fix in
-          # flight before deciding to act on it directly.
+          # Open dependency-update PRs, Dependabot security updates and Renovate (separate
+          # from the claude/auto-* list above), so the prompt can tell whether an alert above
+          # already has a fix in flight before deciding to act on it directly.
           dependabot_prs=$(gh pr list --state open --limit 100 --json number,headRefName,title \
-            --jq '[.[] | select(.headRefName | startswith("dependabot/"))]
+            --jq '[.[] | select(.headRefName | startswith("dependabot/") or startswith("renovate/"))]
                   | .[] | "- #\(.number) (\(.headRefName)): \(.title)"')
           {
             echo "dependabot_prs<<DEPPR_EOF"
