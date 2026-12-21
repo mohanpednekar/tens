@@ -237,6 +237,8 @@ export const REMIND_ME_LATER_PP_GROWTH = 0.1
 // 'Kernel panic': two Reboots within this many seconds of ACTIVE play (activePlaySeconds survives Reboot).
 // Feasibility is settled by the balance sub-issue (#1055); the window is a named constant until then.
 export const KERNEL_PANIC_WINDOW_SECONDS = 3600
+// Two Scale Ups this close together (active play seconds) earn 'Moore's Law'.
+export const MOORES_LAW_WINDOW_SECONDS = 18
 // Compression and Kernel thresholds.
 export const MIDDLE_OUT_COMPRESSION_LEVEL = 5
 export const POPCORN_KERNELS = 100
@@ -406,6 +408,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),
   { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count. Afterwards Quettabytes arrive 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes credited regardless of balance', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
+  { id: 'mooresLaw', name: "Moore's Law", group: 'earlyFactory', trigger: `Scale Up twice within ${MOORES_LAW_WINDOW_SECONDS} seconds of play`, short: `Scale Up ×2 in ${MOORES_LAW_WINDOW_SECONDS} s`, reveal: { kind: 'anyOf', conditions: [{ kind: 'scaleUpRevealed' }, { kind: 'achievementEarned', id: 'mooresLaw' }] }, condition: { kind: 'counter', key: 'quickScaleUps', min: 1 } },
   { id: 'tickTock', name: 'Tick tock', group: 'earlyFactory', trigger: 'Buy your first Accelerate level', short: 'Accelerate 1', condition: { kind: 'clockSpeedLevel', min: 1 } },
   { id: 'megahertzMyth', name: 'Megahertz myth', group: 'earlyFactory', trigger: 'Reach Accelerate level 10', short: 'Accelerate 10', shortBonus: 'Accelerate starts at 10 B', bonus: 'Accelerate starts at 10 B instead of 1,000 B.', condition: { kind: 'clockSpeedLevel', min: 10 } },
   { id: 'warrantyVoid', name: 'Warranty void', group: 'earlyFactory', trigger: 'Overclock for the first time', short: 'Overclock', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, condition: { kind: 'overclocked' } },

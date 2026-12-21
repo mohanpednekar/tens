@@ -1,5 +1,6 @@
 import { expect, test } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
+import { detectAchievements } from '../src/game/engine.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 for (const [width, height] of [[320, 568], [430, 932]]) {
@@ -16,7 +17,7 @@ for (const [width, height] of [[320, 568], [430, 932]]) {
         if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
         localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
         localStorage.setItem('tens_theme_preference', theme)
-      }, { state, theme })
+      }, { state: detectAchievements(state), theme })
       await page.goto('')
       await page.getByRole('button', { name: 'open firmware', exact: true }).click()
       const group = page.getByRole('group', { name: 'default boost preference' })
@@ -60,7 +61,7 @@ for (const theme of ['dark', 'light']) {
       if (!localStorage.getItem('tens_game_state')) localStorage.setItem('tens_game_state', JSON.stringify(state))
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
       localStorage.setItem('tens_theme_preference', theme)
-    }, { state, theme })
+    }, { state: detectAchievements(state), theme })
     await page.goto('')
     await page.getByRole('button', { name: 'open arena', exact: true }).click()
     const pending = page.getByLabel('pending Sprint rewards')

@@ -9841,6 +9841,14 @@ Storage-pool and Reclamation code that stays in `engine.js` (moving it would nee
 number/currency formatters (`formatAmount`, `formatCurrency`, `formatBytes`, `formatMoneyBalance`, 0 outbound
 edges) moved to `engine/format.js` instead. The Data Lake cluster waits until the Storage-pool getters are extracted.
 
+Slice 3 (#1493) moved the tier-cost primitives (`getCostEpochExponent`, `getPurchaseBlockSize`, `getTierCostExponent`,
+`getTierCost`, `getTierBulkQuantity`) to `engine/tierCost.js` and the PP Flops / Era / Kernel-shop cluster to
+`engine/metaProgression.js`; `getLastTierId` and `TICK_ACCUMULATION_EPSILON` went to `core.js` (still unexported from
+the barrel). The re-run map found `buildEraIntroReset` (a Foundry-intro helper that sits inside the Era section) had
+gained edges into `getUnlockedDiskSteps`/`captureFoundryUpgradeCaps`/`mergeFoundryUpgradeCaps`, so it stayed behind in
+`engine.js`; the private `tickComputeFlopsAutobuyers` is exported from the module for `engine.js` but not re-exported
+from the barrel.
+
 ## Progressive Foundry fill speed and cooldown achievements (#1261)
 
 The fixed 10× empty / 0.1× full curve compressed early fills before Storage and gave players no

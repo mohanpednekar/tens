@@ -37,7 +37,7 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 5, longestSleepHours: 24, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
+        reformats: 5, longestSleepHours: 24, kernelsEarned: 100, quickReboots: 1, quickScaleUps: 1, turboBoosts: 1, maxBoostStack: 1,
         handsFreePurges: 1, factoryChallengeRepeatWin: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
@@ -1168,5 +1168,39 @@ describe('Challenges group triggers', () => {
   it('stays hidden until the Challenges page is revealed', () => {
     const group = ACHIEVEMENT_GROUPS.find(g => g.id === 'factoryChallenges')
     expect(group.reveal).toEqual({ kind: 'challengesPageUnlocked' })
+  })
+})
+
+describe("Moore's Law", () => {
+  const fresh = () => createInitialGameState()
+  const ready = (state, playSeconds) => {
+    // Scale Up reads the current target tier's completed levels.
+    const tierId = TIER_DEFINITIONS[state.scaleUpTargetTierIndex ?? 0].id
+    return { ...state, purchaseLevels: { ...state.purchaseLevels, [tierId]: getScaleUpRequirement(state) + 1 }, activePlaySeconds: playSeconds }
+  }
+  it('needs two Scale Ups within 18 s of active play; a slow second one only re-arms the window', () => {
+    const first = scaleUpGame(ready(fresh(), 100))
+    expect(first.achievements.counters.lastScaleUpPlaySeconds).toBe(100)
+    expect(isAchievementEarned(first, 'mooresLaw')).toBe(false)
+    const slow = scaleUpGame(ready(first, 119))
+    expect(isAchievementEarned(slow, 'mooresLaw')).toBe(false)
+    const quick = scaleUpGame(ready(slow, 137))
+    expect(isAchievementEarned(quick, 'mooresLaw')).toBe(true)
+  })
+  it('Auto Scale Up never counts, however little active play separates the runs', () => {
+    const auto = state => tickGame(1, 1, { isActivePlay: false })({ ...ready(state, 500), autoScaleUp: true, autoScaleUpEnabled: true, automationAttemptBudgets: { ...state.automationAttemptBudgets, scaleUp: 1e6 }, automationTimers: {} })
+    const second = auto(auto({ ...fresh(), achievements: { ...fresh().achievements, counters: { lastScaleUpPlaySeconds: 500 } } }))
+    expect(second.scaleUpCount).toBeGreaterThan(0)
+    expect(isAchievementEarned(second, 'mooresLaw')).toBe(false)
+  })
+  it('a refused Scale Up records nothing', () => {
+    const refused = scaleUpGame({ ...fresh(), activePlaySeconds: 50 })
+    expect(refused.achievements.counters.lastScaleUpPlaySeconds).toBeUndefined()
+  })
+  it('stays hidden until Scale Up itself is revealed, so its trigger never spoils Scale Up', () => {
+    const def = ACHIEVEMENT_DEFINITIONS.find(d => d.id === 'mooresLaw')
+    const factory = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    expect(isAchievementRevealed(factory, def)).toBe(false)
+    expect(isAchievementRevealed({ ...factory, guides: { ...factory.guides, scaleUpRevealed: true } }, def)).toBe(true)
   })
 })

@@ -141,6 +141,8 @@ describe('tier autobuyer challenges', () => {
     expect(getBitRotCorruption(after)).toBe(0)
     const safe = tickGame(1)({ ...rotting, resources: { ...rotting.resources, [MONEY_ID]: 1e12 } })
     expect(safe.challenges.bitRotLosses).toBe(0)
+    expect(after.achievements.earned.blueScreen).toBeTruthy()
+    expect(safe.achievements.earned.blueScreen).toBeFalsy()
     expect(getBitRotCorruption(withRun(runOf('F1'), { cycleSeconds: 1e6 }))).toBe(0)
   })
 

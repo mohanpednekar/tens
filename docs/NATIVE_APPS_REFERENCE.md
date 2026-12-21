@@ -4,7 +4,7 @@ Moved verbatim from `CLAUDE.md` (cost hygiene). `CLAUDE.md` keeps a short summar
 
 ## Native apps (Capacitor — #70)
 
-Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-signed):
+Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-signed):
 
 - `@capacitor/core`/`android`/`ios` + `@capacitor/cli`; `capacitor.config.js` names the app **Tens**
   (`appId: com.mohanpednekar.tens`, `webDir: dist`). It is ESM loaded by the CLI via `require(esm)`
@@ -46,7 +46,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `UIStatusBarHidden` (hidden from launch), `LSApplicationCategoryType = public.app-category.games` and
   `GCSupportsGameMode` (iOS Game Mode); the manifest sets `android:appCategory="game"`. The App Store and Play
   listing categories are chosen separately in App Store Connect / Play Console.
-- **Release:** compile/target SDK 36; `android/app/build.gradle` signs release from
+- **Release:** compile/target SDK 37; `android/app/build.gradle` signs release from
   `TENS_UPLOAD_*` Gradle props/env/`android/keystore.properties` (gitignored; release tasks fail if
   unset), runs R8 (`minifyEnabled` + `shrinkResources`), reads versionName/versionCode (`YYDDDHHMM`) from
   `package.json`, and fails if Play Billing < 8 resolves. Manifest declares only `INTERNET`.

@@ -464,13 +464,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // for the state being updated — the engine stays the source of truth for the unlock.
       const buyOneOrMax = (single, max) =>
         setState(prev => (buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? max : single)(prev))
-      const buyTierWithFeedback = tierId => {
+      const buyTierWithFeedback = (tierId, single = false) => {
         const at = performance.now()
         const visible = document.visibilityState === 'visible'
         const sharesTap = hasPendingTapHaptic()
         setState(prev => {
-          const next = buyUnitModeRef.current
-            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH)(prev)
+          const next = single || buyUnitModeRef.current
+            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, single ? undefined : AUTOBUYER_UNIT_BATCH)(prev)
             : withManualPurchaseMark(
               buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? buyTierMaxLevels(tierId) : buyTierQuantity(tierId, BUY_QUANTITY),
               tierId,
@@ -485,7 +485,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
       recordMissionShown: id => setState(recordMissionShown(id)),
-      buyTierQuantity: buyTierWithFeedback,
+      buyTierQuantity: tierId => buyTierWithFeedback(tierId),
+      buySingleTierUnit: tierId => buyTierWithFeedback(tierId, true),
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
       buyAutomationIntervalUpgrade: key => setState(buyAutomationIntervalUpgrade(key)),

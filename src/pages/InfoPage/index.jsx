@@ -1227,7 +1227,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               <strong>Purge Dividend</strong> (Firmware → Prestige) unlocks at 16 lifetime Purges, starting at 10% for free.
               Each upgrade adds 10 percentage points: level 2 costs 100 PP, level 3 costs 10,000 PP, and level 10 costs 10¹⁸ PP.
               Each payout is your best PP per second × your shortest Purge duration × your Dividend percentage.
-              When only the interval shortens, you get smaller payments more often at the same rate.
+              Each payment is rounded down to whole PP; fractions are discarded.
               Normal manual, Auto Purge, and offline-assisted Purges count. Challenges and timed events don’t.
               {seeReboot && ' Reboot keeps unlocked levels but clears both records.'}
             </li>}

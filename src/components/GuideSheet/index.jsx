@@ -36,6 +36,13 @@ const Sheet = styled.dialog`
     &[open] { display: flex; }
   `}
 
+  ${({ $factoryChain }) => $factoryChain && css`
+    box-sizing: border-box;
+    height: fit-content;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    margin: auto;
+  `}
+
   &::backdrop {
     background: color-mix(in srgb, ${({ theme }) => theme.color.page} 68%, transparent);
   }
@@ -134,7 +141,7 @@ const Actions = styled.div`
   }
 `
 
-const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
+const GuideSheet = ({ guide, factoryPurchase, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
@@ -143,7 +150,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
   const { title, body, icon, openingFinale } = guide.steps[index]
   const chapter = Boolean(guide.firstRunOnly || openingFinale)
   const factoryChain = guide.layout === 'factoryChain'
-  const full = guide.presentation === 'full'
+  const full = guide.presentation === 'full' && !factoryChain
   const finalStep = index === guide.steps.length - 1
   const visual = MECHANIC_VISUALS[guide.id]?.[index]
 
@@ -221,7 +228,8 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
 
   return (
     <Sheet
-      $chapter={factoryChain || chapter}
+      $chapter={chapter}
+      $factoryChain={factoryChain}
       $full={full}
       aria-describedby={copyId}
       aria-labelledby={titleId}
@@ -233,7 +241,7 @@ const GuideSheet = ({ guide, initialIndex = 0, onAcknowledge, onAdvance }) => {
       ref={dialog}
       role="dialog"
     >
-      {factoryChain ? <FactoryReveal copyId={copyId} heading={heading} onAcknowledge={onAcknowledge} title={title} titleId={titleId} />
+      {factoryChain ? <FactoryReveal copyId={copyId} heading={heading} onAcknowledge={onAcknowledge} purchase={factoryPurchase} title={title} titleId={titleId} />
         : chapter ? <OpeningScene {...{ body, copyId, heading, icon, index, openingFinale, title, titleId }}
           finishLabel={guide.finishLabel} onAction={finalStep ? onAcknowledge : advance} total={guide.steps.length} />
           : full ? <FullScene>{contents}</FullScene> : contents}
