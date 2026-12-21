@@ -54,8 +54,8 @@ through visible subtabs with wraparound.
 (wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until the first Storage Pool disk is built — never again after that, permanently revisitable),
-`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
-tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
+`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ⏫ Upgrades / ✦ Prestige / ⏻ Kernels
+tabs — owned pause controls and current intervals in Automation; unlock milestones and speed purchases in Upgrades; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
@@ -557,7 +557,7 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 
 ### Native apps (Capacitor — #70)
 
-Android/iOS apps wrap the web build via Capacitor 8 (app id `com.mohanpednekar.tens`, `webDir: dist`;
+Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
 `npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services are

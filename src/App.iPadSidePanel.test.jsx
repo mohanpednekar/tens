@@ -153,6 +153,9 @@ test('iPad Firmware upgrades show the picked upgrade\'s details in the side pane
   // Automation keeps the full width for its cells.
   expect(screen.queryByRole('complementary')).toBeNull()
 
+  await user.click(await screen.findByRole('button', { name: /next screen: upgrades/i }))
+  expect(await screen.findByLabelText('upgrades firmware page')).toBeVisible()
+  expect(screen.queryByRole('complementary')).toBeNull()
   await user.click(await screen.findByRole('button', { name: /next screen: prestige/i }))
   const panel = await screen.findByRole('complementary', { name: 'Speed bonus' })
   expect(within(panel).getByLabelText('Speed bonus description')).toBeInTheDocument()

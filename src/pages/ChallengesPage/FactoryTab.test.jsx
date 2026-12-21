@@ -128,6 +128,8 @@ describe('Firmware challenge gate', () => {
   it('shows a disabled lock (no codename) while the automation is owned but the challenge is not unlocked', () => {
     const state = { ...owned(), purge: { ...owned().purge, count: 39 } }
     wrap(<PerksPage game={makeGame(state)} />)
+    expect(screen.queryByRole('button', { name: 'Challenge F21 unlocks at purge 40' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
     const lock = screen.getByRole('button', { name: 'Challenge F21 unlocks at purge 40' })
     expect(lock).toBeDisabled()
     expect(screen.queryByRole('button', { name: /^Start challenge F21/ })).toBeNull()

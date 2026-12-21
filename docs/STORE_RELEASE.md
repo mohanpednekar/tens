@@ -202,22 +202,15 @@ Claude to run it (`store-release` skill).
 
 - **Tag push** `v*` — when `STORE_AUTO_RELEASE=true`, release to the Play **internal** track
   with listing updates if Android is enabled. Tags do not upload iOS.
-- **Automatic iOS** — **Tens Internal** after every successful CI run on a same-repository push
+- **Automatic iOS** — **Tens Dev** after every successful CI run on a same-repository push
   to main (`workflow_run`), for that exact SHA; a run that starts after main has moved on skips,
-  because the newer push uploads instead. (The hourly IST schedule from #1541 was dropped on
-  2026-12-11: GitHub started no hourly run for hours.) **Tens Public** nightly at **00:07 UTC**,
-  with three retries at 01:07, 02:07 and 03:07 UTC (one `7 0-3 * * *` cron, off the busy :00/:30
-  marks). A retry does nothing once that UTC day's upload went through; it claims the day again
-  only while the day's claim never uploaded (so if 00:07 found nothing new, a later slot can still
-  upload a newly green SHA, and a build Apple rejects is retried at the next slot). Each channel independently skips an unchanged main
-  commit and requires successful same-repository push CI for the exact latest main SHA.
-  Automatic runs only upload/distribute TestFlight, never App Store listing or production
-  App Review, even after 1.0.
+  because the newer push uploads instead. Automatic runs only distribute Internal Only builds.
+  They do not populate Tens Public, edit the App Store listing or submit for App Review.
 - **Pre-1.0 manual TestFlight** skips App Store listing, images and release notes; an explicit
   `ios_action: submit` keeps its existing review behavior and listing choice.
 - **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
   `none`), status (`draft` until first publish), staged rollout fraction, iOS action (`testflight`/
-  `public_testflight`/`submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).
+  `submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).
 - **Promote** a tested Play build: `play_promote_from` (`internal`/`alpha`/`beta`) + `play_track`
   (e.g. `production`) + `play_status` + optional `play_rollout` (a fraction in (0, 1], e.g. `0.2`)
   moves the dispatched checkout's version code — the same version the iOS job ships — and only if
@@ -234,73 +227,20 @@ the `store-release` GitHub environment: add required reviewers there (Settings �
 every store run waits for your approval, including internal snapshots, and optionally move the
 store secrets into that environment. App Review submission only considers App Store-eligible builds.
 
-## Automatic TestFlight distribution
+## iOS testing groups and release timing
 
-Keep an internal group named exactly **Tens Internal**. Set `TENS_TESTFLIGHT_EXTERNAL_GROUP`
-to the exact name or ID of the **Tens Public** external group, with TestFlight review contact
-and beta testing information configured in App Store Connect. The Linux preflight verifies
-the intended group's audience and existence before any signed macOS archive. Missing or
-ambiguous groups fail closed. Apple still controls external beta review/availability and can
-delay availability; `TENS_TESTFLIGHT_NOTIFY_EXTERNAL=true` opts in to tester notifications.
+- **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
+- **Tens Nightly (internal invite only):** At 00:07 UTC (05:37 IST), assign the latest confirmed, non-expired Internal Only build from Tens Dev. No rebuild and no public link. If the build is unchanged and already assigned, do nothing. Keep Apple's all-build automatic distribution off for this group, and invite only named internal testers.
+- **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
+- **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
+- **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.
 
-GitHub can delay or drop a schedule; these times are release check slots, not promises that
-binaries appear at the minute. Nightly queue entries are discarded after 06:00 UTC. No missed
-nights are backfilled. For the public lane, a latest main SHA still awaiting CI, failed CI, or
-main advancing during the check waits for a later slot. Normal workflow re-runs never give an
-automatic run another upload attempt (the nightly retries are separate cron firings). Ordinary
-manual dispatch remains an exceptional upload-only TestFlight route unless distribution is
-separately requested.
+The public group has no nightly or manual CI snapshot path. Public promotion uses App Store Connect; it does not make a new binary. Record the App Review receipt, build ID, TestFlight status and saved release floor in the release handoff.
 
-If all scheduled slots are missed, open **Actions → Store release → Run workflow**, select
-**main**, and choose **ios_action: public_testflight**. This choice runs only the external iOS
-TestFlight lane, ignoring Android and listing inputs. It uses the same UTC-day claim as cron,
-requires the selected main commit to still be the latest and CI-green for a new upload, and
-retries distribution without re-uploading if Apple already received the build. A manual
-fallback can start any time that UTC day; queued uploads do not start once that day expires.
-After a successful upload, neither cron nor the fallback can upload another one that day.
-Use a fresh dispatch rather than GitHub's "Re-run jobs". This does not submit to the App Store.
-
-Linux preflight, signed iOS upload and Linux distribution use the same serialized
-`store-release` workflow/environment. If environment approvals are enabled they still apply
-and waiting can delay a run. A durable, secret-free state file on each bot-only
-`automation/testflight-internal` / `automation/testflight-external` branch records the claimed
-period, exact upload intent and last Apple-confirmed SHA. These branches are **not** release
-tags; do not delete them or merge them into main. They initialize on first eligible automatic
-upload. Private signing keys/passwords never go into the ledger. GitHub's ordinary workflow
-token must be allowed to write these two branches; it never writes main, release tags or
-workflow files. An internal push run's claimed period is its own creation time, so a run that
-waited behind a newer one is skipped as already claimed. If an internal build uploaded but
-never reached Tens Internal, the next green push uploads its own build instead of retrying that
-distribution (the public lane still retries distribution of the exact build).
-
-Internal Only still uses Xcode's native upload; public beta exports and uploads the exact IPA.
-Before any transport, Fastlane reserves the exact source SHA, marketing version and build
-number in the ledger, along with its workflow run ID and reservation time. Failed builds
-are eligible at the next slot even if main has not changed. If Apple lists a reserved build,
-resume processing or delivery with that exact build instead of uploading again. If there
-is no build, verify the original workflow attempt finished unsuccessfully and allow at least
-15 minutes after its terminal GitHub update (or the reservation time if later) for Apple to register the upload. Both the Apple Builds and Build Uploads APIs
-must then confirm no successful or pending upload for the reserved number before another
-archive may start. API failures or ambiguous results leave the reservation in place; the
-next slot rechecks it. Older reservations without run metadata require operator proof
-before manually clearing only `pending`. Never reset the claimed period, allocator floor
-or last good upload. A new attempt uses a new, higher build number, even after Apple rejects
-an earlier one.
-
-After an upload, distribution (including processing, notes and group assignment) can retry
-that already uploaded build without a new signed archive. A public success means the
-beta distribution request completed and App Store Connect lists the exact valid build in the
-intended external group. It does not mean Apple finished beta review or testers can install it yet. To repair
-an exact upload manually, check out that SHA and run the appropriate lane with its exact version and build number.
-
-Internal Only (Alpha) archives use unpadded IST `YY.M.D` from the claimed cadence slot, or the
-current IST date for a manual archive. Builds on the same day share the version and use the existing
-increasing build number. TestFlight notes still use the checkout's package SemVer to find the
-changelog. Public beta and the separately reserved App Store Release Candidate do not change:
+Keep an internal group named exactly **Tens Dev**. Automatic distribution verifies successful same-repository push CI at the exact latest main SHA and records the upload and assignment in `automation/testflight-internal`. This is a private, secret-free state branch, not a release tag. For an internal delivery repair, verify the exact upload and run:
 
 ```sh
 bundle exec fastlane ios internal_beta version:26.12.17 build_number:218
-TENS_TESTFLIGHT_EXTERNAL_GROUP='your group' bundle exec fastlane ios external_beta version:0.49.0 build_number:6 snapshot:true
 ```
 
 ## What can never be automated (store policy / no API)
@@ -398,18 +338,17 @@ there is no automatic-signing fallback or per-build profile creation.
 CI warns 30 days before the profile or certificate expires. Rotate by issuing a replacement CI
 distribution certificate and matching profile, then updating the three environment secrets while no
 iOS release is active. Do not revoke a working identity to test the replacement. Verify two distinct
-fresh-runner automatic uploads are marked **Internal Only** and assigned to **Tens Internal**. Compare
+fresh-runner automatic uploads are marked **Internal Only** and assigned to **Tens Dev**. Compare
 the certificate inventory before and after both runs; neither run should create any Apple certificate.
-Nightly releases use the separate external TestFlight path, and uploads for the App Store remain
-subject to the same existing release gates.
+Uploads for the App Store remain subject to the existing release gates.
 
-**Tens Internal** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits for the build to appear in the group and passes as soon as it does. Apple's auto-add often takes longer than 10 min and sometimes longer than 25 min (builds 223 to 228 on 2026-12-17), so the distribute job waits until 55 min after `internal_beta` started (counting the processing wait and the notes), which leaves room inside the job's 65 min limit. The manual upload path still waits 25 min. If the wait runs out, the error names the newest build that Tens Internal does list. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
+**Tens Dev** uses automatic distribution, so Apple adds each processed build to it a few minutes after processing. The lane does not try to add the build to a group with automatic distribution (App Store Connect refuses that with either "Cannot add internal group to a build" or a 404 on the build). It waits for the build to appear in the group and passes as soon as it does. Apple's auto-add often takes longer than 10 min and sometimes longer than 25 min (builds 223 to 228 on 2026-12-17), so the distribute job waits until 55 min after `internal_beta` started (counting the processing wait and the notes), which leaves room inside the job's 65 min limit. The manual upload path still waits 25 min. If the wait runs out, the error names the newest build that Tens Dev does list. If the group ever loses automatic distribution, the lane adds the build itself (up to 3 tries, 20 s apart) before the same wait.
 
 ### Internal iOS rewarded-ad QA
 
 Passes of main produce **Internal Only** builds with Google's demo rewarded placement. The iOS
 job forces demo unit selection, uses Google's demo app ID and suppresses the tracking prompt.
-Nightly external and manual TestFlight builds force ads off, even if the general repository flag is true.
+Public beta inherits the ads settings of the exact submitted production binary.
 Do not turn on production ads for this QA. On a TestFlight iPad/iPhone, confirm ordinary offline
 progress remains available on skipping an ad, a no-fill, or when UMP does not permit ad requests;
 finish a video and verify the bonus applies once to the matching offline session. Check Settings →
@@ -497,7 +436,7 @@ and production schema are ready.
 
 | Track | Who gets it | What goes in it |
 | --- | --- | --- |
-| Alpha | Internal TestFlight (Tens Internal) | CI-green main builds, including unfinished work and internal tools. |
+| Alpha | Internal TestFlight (Tens Dev) | CI-green main builds, including unfinished work and internal tools. |
 | Beta | External TestFlight (Tens Public) | Deliberate builds for public testing. Keep Dev Mode out; test one upcoming feature at a time. |
 | Production | iPhone and iPad App Store | The core game for the Grand Premiere. After that, ship one new feature per tested update. |
 

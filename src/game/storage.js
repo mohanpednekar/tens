@@ -1,5 +1,5 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
-import { sanitizePurgeDividend } from './purgeDividend.js'
+import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
 import { disconnectICloudBeforeLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
@@ -705,6 +705,9 @@ const mergeState = rawSaved => {
     purge: {
       ...fresh.purge,
       ...(saved.purge ?? {}),
+      // Legacy Dividend payouts could leave fractional PP; whole points only. Float noise just
+      // below a whole number (shown rounded up before) snaps up rather than losing a point.
+      points: Number.isFinite(saved.purge?.points) ? Math.max(0, floorPurgeDividendPayout(saved.purge.points)) : fresh.purge.points,
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
       dividend: sanitizePurgeDividend(saved.purge?.dividend),
       // A new session starts a new continuous active-play wait. The earned achievement is kept.

@@ -1,56 +1,52 @@
 import styled from 'styled-components'
 import Button from 'components/Button'
 import FactoryFundingFlow from 'components/FactoryFundingFlow'
-import { Card, Footer, Hero, Layout, Lead, Status, Title } from './ChapterLayout'
-import { INTRO_BITS_PER_KILOBYTE_CONVERSION } from 'game/layers'
+import { Footer, Hero, Lead, Status, Title } from './ChapterLayout'
+
+const Body = styled.div`
+  display: grid;
+  gap: 0.75rem;
+`
+
+const DiskStatus = styled(Status)`
+  justify-self: start;
+`
 
 const CompactHero = styled(Hero)`
-  margin-block: 1rem 0.75rem;
+  margin: 0;
 `
 
-const Intro = styled(Card)`
-  color: ${p => p.theme.color.textMuted};
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  margin-block-end: 0.625rem;
-
-  strong { color: ${p => p.theme.color.text}; }
+const CompactTitle = styled(Title)`
+  font-size: clamp(1.375rem, 6.5vw, 1.875rem);
+  margin-block-end: 0.375rem;
 `
 
-const CapacityNote = styled.aside`
-  background: ${({ theme }) => theme.color.surface};
-  border-inline-start: 2px solid ${({ theme }) => theme.color.accent};
-  border-radius: 0 ${({ theme }) => theme.radius.md} ${({ theme }) => theme.radius.md} 0;
-  color: ${({ theme }) => theme.color.textMuted};
-  font-size: 0.75rem;
-  line-height: 1.5;
-  margin-top: 1.0625rem;
-  padding: 0.6875rem 0.75rem;
-
-  strong { color: ${({ theme }) => theme.color.text}; }
+const HandoffActions = styled(Footer)`
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
 `
 
-const format = value => value.toLocaleString('en-US')
-const startingBits = format(INTRO_BITS_PER_KILOBYTE_CONVERSION)
-
-const FactoryReveal = ({ copyId, heading, onAcknowledge, title, titleId }) => (
-  <Layout>
-    <Status>Byte Factory unlocked</Status>
+const FactoryReveal = ({ copyId, heading, onAcknowledge, purchase, title, titleId }) => (
+  <Body>
+    <DiskStatus>First disk complete</DiskStatus>
     <CompactHero>
-      <Title id={titleId} ref={heading} tabIndex={-1}>{title}</Title>
-      <Lead id={copyId}>Your first disk brought the Factory back online.</Lead>
+      <CompactTitle id={titleId} ref={heading} tabIndex={-1}>{title}</CompactTitle>
+      <Lead id={copyId}>Your disk unlocked the Factory. KB units make Bytes for your next buy.</Lead>
     </CompactHero>
-    <Intro>
-      🔥 <strong>Data Stream → first KB unit:</strong> {startingBits} bits, transferred automatically.
-      Tap Buy to spend the Factory balance instantly.
-    </Intro>
-    <FactoryFundingFlow />
-    <CapacityNote><strong>Factory units earn bits.</strong> Those bits go into the Factory balance, separate from the Data Stream.</CapacityNote>
-    <Footer>
-      <Button onClick={onAcknowledge} type="button" variant="primary">Open Byte Factory <span aria-hidden="true">→</span></Button>
-      <small>You’ll see this intro only once.</small>
-    </Footer>
-  </Layout>
+    <FactoryFundingFlow firstDisk />
+    <HandoffActions>
+      {purchase && (
+        <Button disabled={!purchase.canBuy} onClick={purchase.onBuy} type="button" variant="primary">
+          Buy 1 KB unit · {purchase.cost}
+        </Button>
+      )}
+      <Button onClick={onAcknowledge} type="button" variant={purchase?.canBuy ? 'ghost' : 'primary'}>
+        Open Byte Factory <span aria-hidden="true">→</span>
+      </Button>
+    </HandoffActions>
+  </Body>
 )
 
 export default FactoryReveal
