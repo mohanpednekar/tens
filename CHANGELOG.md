@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
 
 ### Changed
+- iCloud Backup on iPhone and iPad is always on. Each device backs up its own progress automatically, with no switch, and you can restore another device's save under iCloud Backup → Snapshots.
 - F5 Hard Refresh resets owned Petabytes every 10 seconds instead of five minutes.
 - Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully automated tier groups use compact tiles.
 - Sprint booster rewards store automatically or use your Default Boost when full. The same preference controls login Auto Boost and starts on Eco.

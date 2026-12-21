@@ -1,5 +1,5 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { disconnectICloudBeforeLocalReplacement } from 'game/iCloudDeviceBackupState'
+import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -708,7 +708,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   const dismissIncompatibleSaveNotice = useCallback(() => {
     const slotId = getActiveSlotId()
-    if (!isDevModeActive() && !disconnectICloudBeforeLocalReplacement(slotId)) return
+    if (!isDevModeActive() && !prepareICloudForLocalReplacement(slotId)) return
     setIncompatibleSaveReason(null)
   }, [])
 
