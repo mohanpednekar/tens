@@ -80,15 +80,17 @@ describe('theme token AA contrast', () => {
     }
   })
 
-  // The Purge bar's label is `text` over the accent progress fill (alpha 0x61 on surfaceSunken,
-  // see progressFill in components/Button and PurgeProgressTrack in MainPage/styles).
-  it('text on the Purge bar accent fill meets 4.5:1 in every game style', () => {
+  // The Purge label spans a solid 38% accent mix and the transparent (page-colored) unused track.
+  // Alternate goals still use the shared progressFill gradient.
+  it('text on the Purge bar accent fill meets 4.5:1 in every style', () => {
     const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
     const blend = (fg, alpha, bg) => `#${rgb(fg).map((v, i) => Math.round(v * alpha + rgb(bg)[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
-    for (const [style, mode] of GAME_VARIANTS) {
+    for (const [style, mode] of VARIANTS) {
       const c = buildTheme(mode, style).color
-      const fill = blend(c.accent, 0x61 / 255, c.surfaceSunken)
-      expect({ style, mode, ok: getContrastRatio(c.text, fill) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
+      const fill = blend(c.accent, 0.38, c.surfaceSunken)
+      for (const color of [fill, c.page, blend(c.accent, 0x61 / 255, c.surfaceSunken)]) {
+        expect({ style, mode, ok: getContrastRatio(c.text, color) >= AA_NORMAL_TEXT }).toEqual({ style, mode, ok: true })
+      }
     }
   })
 

@@ -458,6 +458,11 @@ export const PurgeProgressBar = styled.div`
     border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 60%, ${p => p.theme.color.border});
     box-shadow: 0 -4px 14px ${p => p.theme.game.depth};
   `}
+  ${props => props.$transparentTrack && css`
+    background: transparent;
+    border-top-color: transparent;
+    box-shadow: none;
+  `}
 
   [data-pane] & {
     bottom: env(safe-area-inset-bottom);
@@ -475,10 +480,8 @@ export const PurgeProgressBar = styled.div`
   }
 `
 
-// The "N% to Prestige" label renders INSIDE this track (PurgeProgressLabel below), via the
-// same low-alpha progressFill gradient the Buy/Upgrade buttons use for their own cost-progress
-// fills (see components/Button) — already contrast-validated for `theme.color.text` on top of it
-// (see tokens.contrast.test.js), rather than a separate label rendered below a solid fill bar.
+// Center the label inside the track. Alternate goals retain the shared low-alpha fill;
+// the Purge meter uses a solid, text-safe fill and leaves the unused track unpainted.
 export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ style: props.style, $progress: props.$percent }))`
   ${props => progressFill({ $progress: props.$percent, $progressColor: props.theme.color.accent, theme: props.theme })}
   align-items: center;
@@ -492,6 +495,14 @@ export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ s
   ${gameOnly`
     border: 1.5px solid color-mix(in srgb, ${p => p.theme.game.frame} 55%, ${p => p.theme.color.border});
     box-shadow: inset 0 2px 3px ${p => p.theme.game.bevelLow};
+  `}
+  ${props => props.$transparentTrack && css`
+    --purge-fill: color-mix(in srgb, ${props.theme.color.accent} 38%, ${props.theme.color.surfaceSunken});
+    background: linear-gradient(to right,
+      var(--purge-fill) 0 var(--fill-start, 0%),
+      transparent var(--fill-start, 0%) 100%);
+    border-color: transparent;
+    box-shadow: none;
   `}
 `
 
@@ -525,6 +536,9 @@ export const SprintGoalButton = styled(PurgeProgressTrack).attrs({ as: 'button' 
 `
 
 export const PurgeProgressLabel = styled.span`
+  ${props => props.$transparentTrack && css`
+    text-shadow: 0 0 2px ${props.theme.color.page}, 0 0 4px ${props.theme.color.page};
+  `}
   color: ${props => props.theme.color.text};
   font-size: ${props => props.theme.type.scale.xs.size};
   font-weight: 600;
