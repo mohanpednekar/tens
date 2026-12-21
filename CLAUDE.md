@@ -150,9 +150,10 @@ Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operat
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
-rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow reviews, fixes or
-merges PRs — that's the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a
-workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
+rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow fixes or merges
+PRs — that's the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a workflow).
+The one reviewing workflow is `cross-review.yml` (Codex reviews Claude's PRs and vice versa; commit status
+`cross-review`). Detail: `docs/AUTOMATION.md` "PR babysitter" / "Cross review" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
 adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) against that head SHA before

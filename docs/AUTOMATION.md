@@ -667,7 +667,9 @@ session):
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
-- Branch protection on `main` requiring the `test` check from `ci.yml`.
+- The `OPENAI_API_KEY` repo secret, for the Codex side of `cross-review.yml`.
+- Branch protection on `main` requiring the `test` check from `ci.yml` (and the `cross-review` status once it
+  has run green).
 - "Allow auto-merge" in Settings → General **on** (the PR babysitter arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
@@ -761,14 +763,19 @@ the shared workflow applies to every repo without a PR here; that repo holds onl
 ### Cross review (`cross-review.yml`)
 
 Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/cross-review.yml@main`) on
-`pull_request_target`: Codex reviews PRs whose commits come from Claude, Claude reviews Codex's (`dot/` and
-`codex/` branches carry `codex@openai.com` commits), both review mixed PRs, and Claude reviews the rest. It sets
-the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its first
-run once ready for review; draft-time and later runs are normal reviews that re-check the adversarial
-findings. Only blocking problems fail it; findings land in a `github-actions[bot]` PR comment, not review
-threads, so they never block on conversation resolution. Dependabot and fork PRs pass as "Not reviewed".
-Needs secrets `OPENAI_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`; a missing one fails the status by name.
-The reviewers only read the PR (read-only token, nothing run). Details live at the top of the shared file.
+`pull_request_target`, passing only `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
+Authorship comes from commit markers (`noreply@anthropic.com` / `codex@openai.com`, names, Co-authored-by),
+then the `claude/` or `codex/` branch prefix, then the PR body; Codex reviews Claude's PRs, Claude reviews
+Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR without Codex commits gets Claude).
+It sets the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its
+first run once ready for review; runs while a draft, and every later run, are normal reviews, and the later
+ones re-check the adversarial review's blocking findings. Blocking findings set `failure`; a missing key
+(named), a plan failure, unusable model output or a cancelled review set `error`. Findings land in a
+`github-actions[bot]` PR comment, not review threads, so they never block on conversation resolution.
+Dependabot and fork PRs pass as "Not reviewed". The PR's code is only read: the shared job removes `.claude/`
+(so this repo's SessionStart hook never runs there), takes `CLAUDE.md`/`AGENTS.md` from main and gives the
+reviewers a read-only token. Until `cross-review` is added to the Main ruleset it doesn't hold an armed
+auto-merge ("Auto-merge" above waits only for required checks). Details live at the top of the shared file.
 
 ### Mutation testing (`mutation-testing.yml`, #592)
 
