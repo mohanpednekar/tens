@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
 
 ### Changed
+- The Purge progress bar leaves its unfilled track and surrounding dock transparent, so only the actual progress is opaque.
 - The iOS and Android apps now run on Capacitor 9.
 
 ### Deprecated

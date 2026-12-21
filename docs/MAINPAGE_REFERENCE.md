@@ -598,12 +598,11 @@ live inside the selected tier):
   `components/AppNav`), always visible regardless of scroll position — `RootDiv`'s own bottom
   padding reserves a fixed `PURGE_PROGRESS_BAR_HEIGHT` (2.5rem, single-line, never wraps) so
   page content never scrolls out from underneath it. Its `PurgeProgressTrack` renders the
-  `"N% to Purge"` label (`PurgeProgressLabel`) INSIDE the bar itself, centered over a
-  `progressFill` gradient (imported from `components/Button`, `$progressColor:
-  theme.color.accent`; its `$percent` reaches the fill stops through `.attrs(withProgressVars)`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
-  for their own cost-progress fills, already contrast-validated for `theme.color.text` on top of
-  it (see `tokens.contrast.test.js`) — rather than a separate label rendered below a solid fill
-  bar. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
+  `"N% to Purge"` label (`PurgeProgressLabel`) inside the bar itself, over an opaque fill
+  mixed from 38% accent and surfaceSunken; its unused track and outer dock are transparent.
+  The fill stop remains driven by `.attrs(withProgressVars)`; text contrast is audited in
+  `tokens.contrast.test.js`. Googol and alternate Sprint goals retain the ordinary shared
+  `progressFill` gradient and opaque dock. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
 - **HUD-scoped muted/accent text.** The PP header line's "N PP" figure renders via `HudMutedText`/
   `HudGoldText` — a fork of the app-wide `MutedText` (still hardcoded `#a3a3a3`, still used by
   `TierList`/`ScaleUpCard`/`GlobalTickspeedCard`) — token-driven

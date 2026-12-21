@@ -114,6 +114,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const beforeFirstPurge = getLifetimePurges(state) === 0 && (state.era?.count ?? 0) === 0 && !getActiveChallenge(state)
   const showGoogolProgress = beforeFirstPurge && progression?.id === 'googol'
   const showProgressBar = game.goal || !beforeFirstPurge || showGoogolProgress
+  const transparentPurgeTrack = !game.goal && !showGoogolProgress
   const canPurge = state.resources[MONEY_ID] >= getPurgeGoalBits(state)
   const isUnbounded = isOverflowModeUnlocked(state)
   const doublePpLevel = state.prestigeDoublePpLevel ?? 0
@@ -523,7 +524,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       )}
 
       {/* `game.goal` (a Daily challenge run) replaces the Purge goal on the pinned bar: a run has no Purge. */}
-      {showProgressBar && <PurgeProgressBar $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : showGoogolProgress ? 'googol progress' : 'purge progress'}>
+      {showProgressBar && <PurgeProgressBar $transparentTrack={transparentPurgeTrack} $interactive={Boolean(game.goal?.onToggle)} aria-label={game.goal ? 'goal progress' : showGoogolProgress ? 'googol progress' : 'purge progress'}>
         <VisuallyHidden
           role="progressbar"
           aria-label={game.goal ? game.goal.ariaLabel : showGoogolProgress ? 'progress toward a googol' : `progress toward ${purgeGoalText}, when Purge becomes available`}
@@ -550,8 +551,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
             {game.goal.panel}
           </>
         ) : (
-          <PurgeProgressTrack $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
-            <PurgeProgressLabel>{game.goal ? game.goal.label : `${purgeProgressPercent}% to ${showGoogolProgress ? 'Googol' : 'Purge'}`}</PurgeProgressLabel>
+          <PurgeProgressTrack $transparentTrack={transparentPurgeTrack} $percent={game.goal ? game.goal.percent : purgeProgressPercent}>
+            <PurgeProgressLabel $transparentTrack={transparentPurgeTrack}>{game.goal ? game.goal.label : `${purgeProgressPercent}% to ${showGoogolProgress ? 'Googol' : 'Purge'}`}</PurgeProgressLabel>
           </PurgeProgressTrack>
         )}
       </PurgeProgressBar>}
