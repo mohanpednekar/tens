@@ -682,7 +682,7 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 }
 
 export const PERKS_TABS = [
-  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Automation — unlock, pause/resume and speed up every automation' },
+  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Pause or resume owned automations' },
   { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrade controls', title: 'Unlock and upgrade automations' },
   { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
@@ -984,18 +984,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     return def && !isChallengeCompleted(state, def.id) ? def : null
   }
 
-  // Once every tier's tickspeed autobuyer and autobuyer is owned and fully upgraded (no gate challenge
-  // left), the tier table collapses to a Challenges-style tile grid of pause toggles.
-  const tierAutomationFullyUpgraded = TIER_DEFINITIONS.every(tier => {
-    const level = state.autobuyerIntervalLevels?.[tier.id] ?? 0
-    const tickLevel = state.tierTickspeedIntervalLevels?.[tier.id] ?? 0
-    return (state.autobuyers[tier.id] ?? null) !== null
-      && Boolean(state.tierTickspeedAutobuyer?.[tier.id])
-      && level >= getAutobuyerSpeedUpgradeMaxLevel(tier.id)
-      && tickLevel >= getTierTickspeedIntervalMaxLevel()
-      && !gateChallengeFor('tierTickspeed', tier.id)
-      && !gateChallengeFor('tierAutobuyer', tier.id)
-  })
+  // When both automations are owned for every tier, Automation can use a compact tile grid.
+  // Upgrades remains the detailed view of each current interval and any remaining purchases.
+  const allTierAutomationsOwned = TIER_DEFINITIONS.every(tier =>
+    (state.autobuyers[tier.id] ?? null) !== null && Boolean(state.tierTickspeedAutobuyer?.[tier.id]))
 
   // Auto Purge conditions (optional; every one narrows WHEN it fires after Money reaches the Purge goal).
   const renderAutoPurgeConditions = () => {
@@ -1091,10 +1083,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
       </Category>
       )}
 
-      {hasPurged && (!upgrades || !tierAutomationFullyUpgraded) && (
+      {hasPurged && (
       <Category aria-label="tier autobuyers category">
         <CategoryHeading>Tier Autobuyers</CategoryHeading>
-        {tierAutomationFullyUpgraded ? (
+        {!upgrades && allTierAutomationsOwned ? (
           <TileGrid $paired aria-label="tier autobuyer tiles" role="group">
             {TIER_DEFINITIONS.map((tier, tierIndex) => {
               const enabled = state.autobuyersEnabled?.[tier.id] ?? true
@@ -1102,7 +1094,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               const tickName = `${tier.name}'s tickspeed autobuyer`
               const unitName = `${tier.name}'s autobuyer`
               return (
-                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer fully upgraded`}>
+                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer controls`}>
                   <TileSymbol $color={theme.tierAccents[tierIndex % theme.tierAccents.length]}>
                     <TierSymbol tier={tier} />
                   </TileSymbol>

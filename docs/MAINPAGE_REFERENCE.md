@@ -698,7 +698,7 @@ Firmware destination cycles through its visible tabs in display order, including
 Rows are grouped by feature, with operation and acquisition on separate screens:
 - 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
   on/off switches, Auto Purge conditions and Power automation preferences. A single Automation upgrades
-  shortcut leads to the acquisition screen. Fully upgraded Factory tier controls use compact tiles.
+  shortcut leads to the acquisition screen. Fully owned Factory tier controls use compact tiles.
 - ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
   milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
   purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
@@ -1100,7 +1100,7 @@ Inside the run, **Back** stays visible; the pinned objective and timer open the 
 ### Firmware → Automation (#1140)
 
 See the 🤖 Automation bullet above: one-line global rows, a headed tier table with inline challenge chips /
-upgrades, then a tile grid once fully upgraded; Compute autobuyers as tiles.
+upgrades, with the Automation view switching to a tile grid once all tier automations are owned; Compute autobuyers as tiles.
 
 ### Factory feature cards (#1137)
 

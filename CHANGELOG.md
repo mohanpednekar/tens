@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully upgraded tier groups use compact tiles.
+- Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully automated tier groups use compact tiles.
 - The iOS and Android apps now run on Capacitor 9.
 
 ### Deprecated

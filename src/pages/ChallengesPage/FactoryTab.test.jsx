@@ -137,7 +137,7 @@ describe('Firmware challenge gate', () => {
   })
 })
 
-describe('Firmware tier autobuyers once fully upgraded (#1140)', () => {
+describe('Firmware tier autobuyers once all automations are owned (#1140)', () => {
   const maxed = () => {
     const state = owned()
     return {
@@ -149,10 +149,27 @@ describe('Firmware tier autobuyers once fully upgraded (#1140)', () => {
     }
   }
 
-  it('keeps the headed table while any tier can still be upgraded', () => {
-    wrap(<PerksPage game={makeGame(owned())} />)
+  it('keeps the headed table while any automation is still locked', () => {
+    const state = owned()
+    state.tierTickspeedAutobuyer.tier10 = false
+    wrap(<PerksPage game={makeGame(state)} />)
     expect(screen.queryByRole('group', { name: 'tier autobuyer tiles' })).toBeNull()
     expect(screen.getByLabelText('Kilobytes automation')).toBeInTheDocument()
+  })
+
+  it('compacts owned automations before speed upgrades are maxed, but shows speeds in Upgrades', () => {
+    wrap(<PerksPage game={makeGame(owned())} />)
+    expect(screen.getByRole('group', { name: 'tier autobuyer tiles' })).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    expect(screen.queryByRole('group', { name: 'tier autobuyer tiles' })).toBeNull()
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('1s')
+  })
+
+  it('continues showing current speeds and bulk quantities on Upgrades after maxing them', () => {
+    wrap(<PerksPage game={makeGame(maxed())} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('10ms')
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('×1024')
   })
 
   it('collapses to a tile grid of pause toggles that call the same actions', () => {

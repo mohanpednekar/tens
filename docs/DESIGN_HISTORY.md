@@ -10011,4 +10011,4 @@ automated charge waits for one more unit.
 
 ### Firmware: operation and upgrades (2026-12-21)
 
-Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Fully upgraded Factory tier controls collapse into compact tiles. This changes navigation, not unlock thresholds, PP costs, or automation rules.
+Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Factory tier controls collapse into compact tiles once all tier automations are owned (even if their speed can still be upgraded); Upgrades retains each current speed and purchase multiple even at max. This changes navigation, not unlock thresholds, PP costs, or automation rules.
