@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
-import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
+import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel, getScaleUpRequirement, scaleUpGame } from 'game/engine'
 import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
 import { ChallengeStartDialog } from './FactoryTab'
@@ -105,28 +105,37 @@ describe('Factory challenge banner', () => {
     const state = enterChallenge('F1')(owned())
     const view = next => <ThemeProvider mode="dark"><ChallengeBanner state={next} onExit={vi.fn()} /></ThemeProvider>
     const { rerender } = render(view(state))
-    const tip = () => screen.getByRole('status', { name: 'F1 for help' })
-    expect(tip()).toHaveTextContent('Let the Foundry supply your first Kilobytes')
+    const tip = () => screen.getByText('F1?').closest('summary')
+    expect(tip()).toHaveTextContent('Get Kilobytes')
+    expect(tip().closest('details')).not.toHaveAttribute('open')
+    fireEvent.click(tip())
+    expect(screen.getByText('Let the Foundry supply your first Kilobytes.')).toBeVisible()
     const growing = { ...state, owned: { ...state.owned, tier01: 1 } }
     rerender(view(growing))
-    expect(tip()).toHaveTextContent('Scale Up to open Megabytes')
+    expect(tip()).toHaveTextContent('Scale Up')
+    const scaled = scaleUpGame({ ...growing, purchaseLevels: { ...growing.purchaseLevels, tier01: getScaleUpRequirement(growing) + 1 } })
+    expect(scaled.scaleUpCount).toBe(1)
+    rerender(view(scaled))
+    expect(tip()).toHaveTextContent('Rebuild Kilobytes')
+    expect(tip().closest('details')).not.toHaveAttribute('open')
+    rerender(view({ ...scaled, scaleUpCount: 2 }))
+    expect(screen.queryByText('F1?')).toBeNull()
     const revealed = {
-      ...growing,
-      everUnlockedTierIds: { ...growing.everUnlockedTierIds, tier02: true },
-      purchaseLevels: { ...growing.purchaseLevels, tier01: 3 },
+      ...scaled,
+      purchaseLevels: { ...scaled.purchaseLevels, tier01: 3 },
     }
     rerender(view(revealed))
     expect(tip()).toHaveTextContent('Buy Megabytes')
     const underway = { ...revealed, owned: { ...revealed.owned, tier02: 1 } }
     rerender(view(underway))
-    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    expect(screen.queryByText('F1?')).toBeNull()
     const finish = { ...underway, resources: { ...underway.resources, [MONEY_ID]: PURGE_THRESHOLD } }
     rerender(view(finish))
-    expect(tip()).toHaveTextContent('Purge to finish Half Duplex.')
+    expect(tip()).toHaveTextContent('Purge')
     rerender(view({ ...finish, challenges: { ...finish.challenges, completed: { F1: true } } }))
-    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    expect(screen.queryByText('F1?')).toBeNull()
     rerender(view(enterChallenge('F2')(owned())))
-    expect(screen.queryByRole('status', { name: 'F1 for help' })).toBeNull()
+    expect(screen.queryByText('F1?')).toBeNull()
   })
 
   it('only shows Write Lock production status while it is halted', () => {

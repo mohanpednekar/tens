@@ -79,18 +79,23 @@ const Readout = styled.p`
   font-size: ${p => p.theme.type.scale.sm.size};
   overflow-wrap: anywhere;
 `
-const Help = styled.div`
-  display: flex;
-  align-items: baseline;
-  gap: .48rem;
-  padding: .32rem .5rem;
+const Help = styled.details`
+  padding: 0 .5rem;
   margin-block: 0 .4rem;
   border-inline-start: 2px solid var(--challenge-accent);
   background: color-mix(in srgb, var(--challenge-accent) 9%, transparent);
   border-radius: .34rem;
   font-size: ${p => p.theme.type.scale.sm.size};
   line-height: 1.35;
-  strong { flex: none; font-family: ${p => p.theme.font.mono}; }
+  summary {
+    cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .5rem; list-style: none;
+    &:focus-visible { outline: 2px solid var(--challenge-accent); }
+    &::-webkit-details-marker { display: none; }
+  }
+  strong { flex: none; font-family: ${p => p.theme.font.mono}; color: ${p => p.theme.color.accent}; }
+  .help-arrow { margin-inline-start: auto; }
+  &[open] .help-arrow { transform: rotate(180deg); }
+  p { margin: 0 0 .5rem; }
 `
 
 const Details = styled.div`
@@ -144,7 +149,7 @@ const ChallengeBanner = ({ state, onExit, children }) => {
         </Title>
         <Clock role="timer" aria-label="Elapsed time"><ClockIcon /> {elapsed}</Clock>
       </TopRow>
-      {helpTip && <Help role="status" aria-label="F1 for help"><strong>F1?</strong><span>{helpTip}</span></Help>}
+      {helpTip && <Help key={helpTip.cue}><summary aria-label={`F1 for help: ${helpTip.cue}`}><strong aria-hidden="true">F1?</strong><span>{helpTip.cue}</span><span className="help-arrow" aria-hidden="true">⌄</span></summary><p>{helpTip.detail}</p></Help>}
       {customGoal && <Readout>Purge target: <strong>{customGoal}</strong></Readout>}
       {readouts.map(line => <Readout key={line} $warning={writeLocked} aria-label={`challenge status: ${line}`}>{line}</Readout>)}
       {children}

@@ -36,12 +36,13 @@ export const showF1Help = (state, challengeId) => challengeId === 'F1' && !isCha
 export const getF1HelpTip = state => {
   const challenge = getActiveChallenge(state)
   if (!showF1Help(state, challenge?.id)) return null
-  if ((state.resources[MONEY_ID] ?? 0) >= challenge.goal) return 'Purge to finish Half Duplex.'
+  if ((state.resources[MONEY_ID] ?? 0) >= challenge.goal) return { cue: 'Purge', detail: 'Purge to finish Half Duplex.' }
   const [kilobytes, megabytes] = TIER_DEFINITIONS
-  if (getOverclockLevel(state) > 0 || (state.owned?.[megabytes.id] ?? 0) > 0) return null
-  if (isTierUnlocked(state)(megabytes)) return 'Buy Megabytes to move past the half-speed Kilobytes.'
-  if ((state.owned?.[kilobytes.id] ?? 0) > 0) return 'Build up Kilobytes, then Scale Up to open Megabytes.'
-  return 'Let the Foundry supply your first Kilobytes.'
+  if (getOverclockLevel(state) > 0 || (state.scaleUpCount ?? 0) > 1 || (state.owned?.[megabytes.id] ?? 0) > 0) return null
+  if (isTierUnlocked(state)(megabytes)) return { cue: 'Buy Megabytes', detail: 'Move past the half-speed Kilobytes by buying Megabytes.' }
+  if ((state.scaleUpCount ?? 0) > 0) return { cue: 'Rebuild Kilobytes', detail: 'Build Kilobyte levels to reveal Megabytes again.' }
+  if ((state.owned?.[kilobytes.id] ?? 0) > 0) return { cue: 'Scale Up', detail: 'Build up Kilobytes, then Scale Up to open Megabytes.' }
+  return { cue: 'Get Kilobytes', detail: 'Let the Foundry supply your first Kilobytes.' }
 }
 
 const secondsToNext = (elapsed, interval) => interval - (elapsed % interval)
