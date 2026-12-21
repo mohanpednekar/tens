@@ -4,6 +4,9 @@ Guidance for Claude Code (claude.ai/code) in this repository. It documents **cur
 signatures, constants, state shape, conventions. For the *why* (superseded formulas, incident
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
+Rules that apply to every repo (task ownership, PR habits, model delegation) also load from the shared
+`basics` plugin in `mohanpednekar/.github` (`.claude/settings.json`); this file holds Tens specifics and
+wins where they differ, and this repo's own agents and skills win over the plugin's `basics:*` ones.
 
 ## Task ownership
 
@@ -110,7 +113,10 @@ behind a dependency's engines floor — #771) then `yarn test`, printing a `✅`
 an informational AI-file cost-hygiene staleness note (below; it fetches `origin/main` first if the clone
 lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `autonomous-maintenance.yml`
 does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
-in Claude Code cloud sessions only (see "graphify"). The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
+in Claude Code cloud sessions only (see "graphify").
+`.claude/settings.json` also enables the `basics@mohan-basics` plugin (marketplace `mohanpednekar/.github`),
+whose own `SessionStart` hook prints the shared baseline rules into context.
+The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
 
