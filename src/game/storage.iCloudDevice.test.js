@@ -167,4 +167,37 @@ describe('always-on iCloud device backup', () => {
     act(() => result.current.afterCopy(null))
     await waitFor(() => expect(bridge.deviceBackup).toHaveBeenLastCalledWith(expect.objectContaining({ version: 'r1', payload: '{"bits":23}' })))
   })
+
+  it('recovers from a temporary local storage failure without a CAS conflict', async () => {
+    const realSet = Storage.prototype.setItem
+    let failWrites = false
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+      if (failWrites && key === 'tens_icloud_device_backup_v2_0') throw new Error('Quota')
+      return realSet.call(this, key, value)
+    })
+    const { result, setLocal } = setup()
+    await waitFor(() => expect(result.current.status).toBe('uploaded'))
+    failWrites = true
+    setLocal('{"bits":2}')
+    bridge.deviceBackup.mockResolvedValue(saved('r2'))
+    act(() => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(result.current.status).toBe('storage_error'))
+    failWrites = false
+    setLocal('{"bits":3}')
+    bridge.deviceBackup.mockResolvedValue(saved('r3'))
+    act(() => window.dispatchEvent(new Event('online')))
+    await waitFor(() => expect(result.current.status).toBe('uploaded'))
+    expect(bridge.deviceBackup).toHaveBeenLastCalledWith(expect.objectContaining({ version: 'r2', payload: '{"bits":3}' }))
+    expect(readDeviceBackupPreference('0')).toMatchObject({ version: 'r3' })
+  })
+
+  it('shows a paused slot again after switching away and back', async () => {
+    bridge.deviceBackup.mockRejectedValueOnce({ code: 'backup_changed' })
+    const { result, rerender, game } = setup()
+    await waitFor(() => expect(result.current.status).toBe('backup_changed'))
+    rerender({ ...game, sandboxActive: true })
+    rerender({ ...game })
+    await waitFor(() => expect(result.current.status).toBe('backup_changed'))
+    expect(bridge.deviceBackup).toHaveBeenCalledTimes(1)
+  })
 })

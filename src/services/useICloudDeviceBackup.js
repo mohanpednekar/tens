@@ -16,8 +16,8 @@ export const CHECK_INTERVAL = 120_000
 const slotOf = game => game.savesMeta?.activeSlotId ?? '0'
 const unchanged = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // Codes that stop automatic writes until the player resolves them. Everything
-// else (offline, signed out, server errors) simply retries on the next check.
-const BLOCKING = ['backup_changed', 'incompatible_backup', 'storage_error']
+// else (offline, signed out, local storage or server errors) retries on the next check.
+const BLOCKING = ['backup_changed', 'incompatible_backup']
 
 export const describeDeviceBackup = code => ({
   idle: 'Backs up this device automatically. Other devices keep their own progress.',
@@ -41,6 +41,9 @@ export function useICloudDeviceBackup(game) {
   const rerun = useRef(false)
   const blocked = useRef(new Map())
   const lastUpload = useRef(null)
+  // A revision iCloud accepted that local storage could not record yet. It is
+  // written before the next upload so a storage hiccup never strands the slot.
+  const unsaved = useRef(new Map())
   const slot = slotOf(game)
   const eligible = Boolean(backend && !game.sandboxActive && !game.devModeActive)
   const latest = useRef(null)
@@ -77,11 +80,20 @@ export function useICloudDeviceBackup(game) {
   const upload = async id => {
     if (!current(id) || latest.current.game.incompatibleSaveReason) return
     if (running.current) { rerun.current = true; return }
-    if (blocked.current.has(id)) return
+    if (blocked.current.has(id)) { show(id, blocked.current.get(id)); return }
     if (navigator.onLine === false) { show(id, 'offline'); return }
     running.current = true
     let preference = readDeviceBackupPreference(id)
     try {
+      const pending = unsaved.current.get(id)
+      if (pending) {
+        if (!unchanged(preference, pending.before)) unsaved.current.delete(id)
+        else if (!writePreference(id, pending.after)) throw { code: 'storage_error' }
+        else {
+          unsaved.current.delete(id)
+          preference = pending.after
+        }
+      }
       if (!preference?.enabled) {
         preference = await enroll(id)
         if (!preference) return
@@ -99,8 +111,11 @@ export function useICloudDeviceBackup(game) {
       if (!result?.version) throw { code: 'invalid_backup' }
       const currentPreference = readDeviceBackupPreference(id)
       if (unchanged(currentPreference, preference)) {
-        if (!writePreference(id, { ...currentPreference, version: result.version, savedAt: result.savedAt })) {
-          throw { code: 'storage_error' }
+        const after = { ...currentPreference, version: result.version, savedAt: result.savedAt }
+        if (!writePreference(id, after)) {
+          unsaved.current.set(id, { before: currentPreference, after })
+          show(id, 'storage_error')
+          return
         }
         lastUpload.current = { id, account: preference.accountToken, version: result.version, payload }
         show(id, 'uploaded', result.savedAt)
@@ -162,6 +177,7 @@ export function useICloudDeviceBackup(game) {
       if (!writePreference(slot, { enabled: true, accountToken: list.accountToken,
         version: own?.version ?? null, savedAt: own?.savedAt ?? null })) throw { code: 'storage_error' }
       blocked.current.delete(slot)
+      unsaved.current.delete(slot)
       lastUpload.current = null
       show(slot, 'idle')
       void upload(slot)
@@ -202,11 +218,11 @@ export function useICloudDeviceBackup(game) {
     const pref = readDeviceBackupPreference(slot)
     if (confirmedOwnBackup && pref?.accountToken === confirmedOwnBackup.accountToken) {
       if (!writePreference(slot, { ...pref, enabled: true, version: confirmedOwnBackup.version })) {
-        blocked.current.set(slot, 'storage_error')
         show(slot, 'storage_error')
         return
       }
       blocked.current.delete(slot)
+      unsaved.current.delete(slot)
     }
     // The copied progress becomes this device's progress and backs up as usual.
     void upload(slot)
