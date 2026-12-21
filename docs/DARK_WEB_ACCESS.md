@@ -8,7 +8,7 @@ bridge, enters saves, or gets sent to analytics. The browser and Android remain
 closed unless an approved provider is integrated. Denied and unknown users still
 earn ordinary achievements; no progress is deleted.
 
-## Premiere release gate
+## Next-release signing gate
 
 Production Dark Web stays off until the Apple **Declared Age Range** capability and
 `com.apple.developer.declared-age-range` entitlement are present in the signed app
@@ -16,6 +16,15 @@ and the corresponding provisioning profile. Verify the capability is added along
 not in place of, existing entitlements. The bridge requires iOS/iPadOS 26.2 or later; on 26.2–26.4 accept only
 Apple's payment- or government-ID-confirmed provenance, and on 26.5+ accept its
 equivalent unified confirmed value. This does not change the overall app minimum.
+Do not change or resubmit the existing premiere build when refreshing this capability.
+For a new candidate, enable the capability on the app ID, generate a new App Store
+distribution provisioning profile with the existing distribution certificate (do not
+revoke the old profile or certificate), and update only the protected `store-release`
+environment secret `IOS_APP_STORE_PROFILE_BASE64`. Add the capability entitlement to
+the candidate archive’s effective entitlements without dropping its existing iCloud
+or Game Center entries; validate the signed archive and profile before uploading.
+Keep production disabled until a signed Dev/TestFlight candidate passes these tests.
+
 Before enabling the production feature, verify signed Apple sandbox responses: confirmed
 18 or older permits access after the usual game unlock; self-declared 18+, a minor,
 declined sharing, missing entitlement, unavailable service and a fresh session do not.

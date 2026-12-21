@@ -19,7 +19,7 @@ import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
@@ -40,7 +40,7 @@ import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
+import { formatBitsInNearestUnit, getActiveChallenge, getLifetimePurges, getTierCost, getTierSpendableAmount, isTierUnlocked, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -662,13 +662,33 @@ function App() {
     }
   }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
+  const isGuidePreview = alreadyOpen ? openGuide.preview : Boolean(preview)
   const acknowledgeGuide = () => {
-    if (!(alreadyOpen ? openGuide.preview : preview)) {
+    if (!isGuidePreview) {
       game.actions.markGuideSeen(visibleGuide.id)
       if (visibleGuide.layout === 'factoryChain' && currentPage !== 'game') navigate('game')
     }
     setOpenGuide(null)
     setGuidePreview(null)
+  }
+
+  // The first-run handoff uses a single normal purchase, never a grant or a preview mutation.
+  const firstTier = TIER_DEFINITIONS[0]
+  let factoryPurchase
+  if (visibleGuide?.layout === 'factoryChain' && !isGuidePreview && !factoryChallenge) {
+    const state = game.state
+    const cost = getTierCost(firstTier, state.purchaseLevels?.[firstTier.id] ?? 1)
+    const canBuy = isTierUnlocked(state)(firstTier) && !isProductionFrozen(state) &&
+      getTierSpendableAmount(state, firstTier) >= cost
+    factoryPurchase = {
+      canBuy,
+      cost: formatBitsInNearestUnit(cost),
+      onBuy: () => {
+        if (!canBuy) return
+        game.actions.buySingleTierUnit(firstTier.id)
+        acknowledgeGuide()
+      },
+    }
   }
 
   const renderPage = (id, primary, swipePreview = false) => {
@@ -681,7 +701,10 @@ function App() {
       activate: factoryInversion.toggle,
     } : undefined
     let content
-    if (needsFullGuide && (id === 'game' || id === 'boosters')) {
+    if (id === 'game' && primary && !swipePreview && !isGuidePreview && visibleGuide?.id === 'factory') {
+      // Keep the Foundry visible beneath the handoff. Its controls stay inert until the guide closes.
+      content = <div inert>{renderPage('foundry', false)}</div>
+    } else if (needsFullGuide && (id === 'game' || id === 'boosters')) {
       content = (
         <>
           {id === 'game' && primary && !swipePreview && (
@@ -884,6 +907,7 @@ function App() {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={getGuidePresentation(game.state, visibleGuide)}
+            factoryPurchase={factoryPurchase}
             onAcknowledge={acknowledgeGuide}
           />
         )}

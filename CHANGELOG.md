@@ -8,18 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
 
 ### Changed
+- The iOS and Android apps now run on Capacitor 9.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
 
 ### Security
 
+
+## [0.69.1] - 2026-12-20
+
+### Changed
+- Building your first disk now shows how it feeds the Byte Factory. You can buy your first KB generator right there or open the Factory without buying.
+
+## [0.69.0] - 2026-12-19
+
+### Added
+- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
 
 ## [0.68.0] - 2026-12-19
 
