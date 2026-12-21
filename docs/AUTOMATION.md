@@ -769,7 +769,8 @@ then the `claude/` or `codex/` branch prefix, then the PR body; Codex reviews Cl
 Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR without Codex commits gets Claude).
 It sets the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its
 first run once ready for review; runs while a draft, and every later run, are normal reviews, and the later
-ones re-check the adversarial review's blocking findings. Blocking findings set `failure`; a missing key
+ones re-check the adversarial review's blocking findings. That one-adversarial rule covers the cross review only: the
+per-head `code-reviewer` adversarial marker ("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Blocking findings set `failure`; a missing key
 (named), a plan failure, unusable model output or a cancelled review set `error`. Findings land in a
 `github-actions[bot]` PR comment, not review threads, so they never block on conversation resolution.
 Dependabot and fork PRs pass as "Not reviewed". The PR's code is only read: the shared job removes `.claude/`
