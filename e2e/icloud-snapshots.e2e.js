@@ -29,9 +29,9 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
       const payload = JSON.stringify({ ...sample, purge: { ...sample.purge, points: 23 } })
       window.CapacitorCustomPlatform = { name: 'ios' }
       window.deviceReads = 0
-      window.cloudWrites = 0
+      window.cloudWrites = []
       window.Capacitor = {
-        PluginHeaders: [{ name: 'ICloudBackup', methods: ['status', 'deviceList', 'deviceRead', 'deviceBackup']
+        PluginHeaders: [{ name: 'ICloudBackup', methods: ['status', 'deviceAccount', 'deviceList', 'deviceRead', 'deviceBackup']
           .map(name => ({ name, rtype: 'promise' })) }],
         async nativePromise(plugin, method, args) {
           if (plugin !== 'ICloudBackup') throw Error(`Unexpected plugin ${plugin}`)
@@ -45,7 +45,12 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
               if (args.sourceId !== 'guest' || args.version !== 'guest-v1' || args.accountToken !== 'test-account') throw Error('Wrong source')
               window.deviceReads++
               return { payload }
-            case 'deviceBackup': window.cloudWrites++; throw Error('Backup is off in this test')
+            case 'deviceAccount': return { accountToken: 'test-account' }
+            case 'deviceBackup':
+              if (args.accountToken !== 'test-account' || args.sourceId) throw Error('Wrong backup target')
+              window.cloudWrites.push(JSON.parse(args.payload).purge.points)
+              return { id: 'own', name: 'This device', version: `own-v${window.cloudWrites.length}`,
+                savedAt: new Date().toISOString(), schemaVersion: args.schemaVersion }
             default: throw Error(`Unexpected iCloud method ${method}`)
           }
         },
@@ -62,7 +67,10 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
     await page.getByRole('button', { name: 'open tools', exact: true }).click()
     await page.getByRole('button', { name: 'iCloud backup settings', exact: true }).click()
     const backup = page.getByRole('region', { name: 'iCloud Backup', exact: true })
-    await expect(backup.getByRole('switch', { name: 'iCloud Backup' })).toHaveAttribute('aria-checked', 'false')
+    // Always on: no switch, and this device's own progress is already backed up.
+    await expect(backup.getByRole('switch')).toHaveCount(0)
+    await expect(backup.getByText(/This device is backed up/)).toBeVisible()
+    expect((await page.evaluate(() => window.cloudWrites)).length).toBeGreaterThan(0)
     await backup.getByRole('button', { name: /^Snapshots / }).click()
     if (shouldCopy) {
       await backup.getByRole('textbox', { name: 'Device name' }).fill('Travel phone')
@@ -94,7 +102,9 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
     await expect(review).toBeHidden()
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).purge.points)).toBe(shouldCopy ? 23 : 7)
     expect(await page.evaluate(() => window.deviceReads)).toBe(shouldCopy ? 2 : 1)
-    expect(await page.evaluate(() => window.cloudWrites)).toBe(0)
+    // Another device's save is never written to; a copied save backs up as this device's own.
+    if (shouldCopy) await expect.poll(() => page.evaluate(() => window.cloudWrites.at(-1))).toBe(23)
+    else expect(await page.evaluate(() => window.cloudWrites)).not.toContain(23)
     if (shouldCopy) {
       await expect(backup.getByRole('button', { name: /^Before last replacement/ })).toBeVisible()
       expect(await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('tens_icloud_before_copy_0')).payload).purge.points)).toBe(7)

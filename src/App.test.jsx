@@ -178,6 +178,8 @@ test('reselecting Firmware cycles visible tabs and reentering opens the default 
   // Firmware is a React.lazy chunk: wait for its tabs.
   expect(await screen.findByRole('tab', { selected: true }, { timeout: 10000 })).toHaveAccessibleName(/open automation/i)
   await user.click(firmware)
+  expect(selected()).toHaveAccessibleName(/open upgrade controls/i)
+  await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open prestige/i)
   await user.click(firmware)
   expect(selected()).toHaveAccessibleName(/open automation/i)
@@ -747,7 +749,7 @@ test('AppNav Factory attention dot lights when a full purchase level is affordab
   expect(screen.queryByRole('button', { name: /^open upgrades$/i })).not.toBeInTheDocument()
 })
 
-test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with two labelled tabs', async () => {
+test('the Byte Factory screen has no second-level tabs; Firmware is its own AppNav page with three labelled tabs', async () => {
   seedMainGameState({ purge: { xp: 0, points: 10, count: 1, highestMilestone: 1 } })
   render(<App />)
 
@@ -756,7 +758,7 @@ test('the Byte Factory screen has no second-level tabs; Firmware is its own AppN
   expect(screen.getByRole('heading', { level: 1, name: /firmware/i })).toBeInTheDocument()
   const tablist = screen.getByRole('tablist', { name: /firmware view/i })
   // Icon + label, like Challenges' tabs.
-  expect(within(tablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['🤖Automation', '✦Prestige'])
+  expect(within(tablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['🤖Automation', '⏫Upgrades', '✦Prestige'])
   expect(within(tablist).getByRole('tab', { name: /open automation/i })).toHaveAttribute('aria-selected', 'true')
 })
 test('Hyperscale is hidden before its reveal and lets you buy a hyperscaler after Reboot', async () => {
@@ -2210,7 +2212,7 @@ test('the Overclock button is disabled once production freezes at a googol', () 
   expect(screen.getByRole('button', { name: /overclock \(requires 5 completed quettabytes levels/i })).toBeDisabled()
 })
 
-test('Firmware groups by feature: Automation holds every automation, Prestige the standalone perks', async () => {
+test('Firmware separates owning, upgrading and standalone Prestige perks', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2226,7 +2228,9 @@ test('Firmware groups by feature: Automation holds every automation, Prestige th
   expect(screen.queryByLabelText(/^tier tickspeed autobuyers category$/i)).not.toBeInTheDocument()
   const kbCard = screen.getByLabelText(/^kilobytes automation$/i)
   const halves = within(kbCard).getAllByLabelText(/^kilobytes (tickspeed )?autobuyer$/i).map(el => el.getAttribute('aria-label'))
-  expect(halves).toEqual(['Kilobytes tickspeed autobuyer', 'Kilobytes autobuyer'])
+  expect(halves).toEqual(['Kilobytes autobuyer'])
+  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+  expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
   expect(screen.queryByLabelText(/^purge points category$/i)).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('tab', { name: /open prestige/i }))
@@ -2255,7 +2259,7 @@ test.each([
     purge: { xp: 0, points: 1000, count: milestone - 1, highestMilestone: 1 },
   })
   const { unmount } = render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
   expect(screen.getByLabelText(rowName)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: new RegExp(`enable ${name}`, 'i') })).not.toBeInTheDocument()
   unmount()
@@ -2689,7 +2693,7 @@ test('Global Automation lists the next step with its Purge milestone and hides l
     purge: { xp: 0, points: 1000, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.getByLabelText('Auto Accelerate unlocks at Purge 8')).toBeInTheDocument()
   for (const name of ['Auto Scale Up', 'Auto Restage', 'Auto Overclock', 'Auto Purge']) {
@@ -2735,7 +2739,7 @@ test('Auto Purge offers no speed upgrade or interval until it is bought', async 
     autoOverclock: true,
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.queryByRole('button', { name: /upgrade auto purge speed/i })).not.toBeInTheDocument()
   expect(screen.getByLabelText(/^auto purge row$/i)).not.toHaveTextContent(/1024s/)
@@ -2753,7 +2757,7 @@ test('Auto-Prestige is active from Purge 128 and its row carries the interval an
     purge: { xp: 0, points: 64, count: 128, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeInTheDocument()
@@ -2784,7 +2788,7 @@ test('the Auto-Prestige speed upgrade starts at 64 PP, and stays disabled withou
     purge: { xp: 0, points: 63, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.getByLabelText(/^auto purge row$/i)).toHaveTextContent('1024s')
   expect(screen.getByRole('button', { name: /upgrade auto purge speed to level 1 for 64 purge points/i })).toBeDisabled()
@@ -2955,14 +2959,14 @@ test('locked global automations report Purge progress toward their milestone', a
     purge: { xp: 0, points: 10, count: 10, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   const progress = screen.getByRole('progressbar', { name: /auto scale up unlock milestone progress/i })
   expect(progress).toHaveAttribute('aria-valuenow', '10')
   expect(progress).toHaveAttribute('aria-valuemax', '16')
 })
 
-test('a locked badge appears on Firmware → Automation for a tier whose autobuyer milestone has not been reached yet', async () => {
+test('a locked badge appears on Firmware → Upgrades for a tier whose autobuyer milestone has not been reached yet', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2973,7 +2977,7 @@ test('a locked badge appears on Firmware → Automation for a tier whose autobuy
     purge: { xp: 0, points: 100, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.getByLabelText(/^megabytes's autobuyer unlocks at purge 2$/i)).toBeInTheDocument()
 })
@@ -3022,7 +3026,7 @@ test('a tier\'s tickspeed autobuyer shows a locked badge until its own (later) p
     purge: { xp: 0, points: 1000, count: 10, highestMilestone: 1 }, // one short of Kilobytes's tickspeed milestone (11)
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
 })
@@ -3066,8 +3070,14 @@ test('a tier\'s automation row shows its unlocked autobuyer (no Smart) before th
   render(<App />)
   await openPerksTab(userEvent.setup(), /open automation/i)
 
+  // At 30 Purges every automation is owned, so the player's actual controls are compact tiles.
+  const grid = screen.getByRole('group', { name: 'tier autobuyer tiles' })
+  const tile = within(grid).getByLabelText('Megabytes automation')
+  expect(within(tile).getByRole('button', { name: "Megabytes's autobuyer" })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(tile).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Automation upgrades' }))
   const row = screen.getByLabelText(/^megabytes autobuyer$/i)
-  expect(within(row).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
+  expect(row).toBeVisible()
   expect(within(row).queryByRole('button', { name: /make megabytes's autobuyer smart/i })).not.toBeInTheDocument()
 })
 
@@ -3081,7 +3091,7 @@ test('a tier autobuyer\'s speed upgrade continues past the 10 ms floor, showing 
     purge: { xp: 0, points: 1e30, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(user, /open automation/i)
+  await openPerksTab(user, /open upgrade controls/i)
 
   const row = screen.getByLabelText(/^kilobytes autobuyer$/i)
   expect(row).toHaveTextContent('10ms')
@@ -3092,14 +3102,13 @@ test('a tier autobuyer\'s speed upgrade continues past the 10 ms floor, showing 
   await user.click(button)
 
   const after = screen.getByLabelText(/^kilobytes autobuyer$/i)
-  // At the floor only the bulk is shown, inline: ×2.
+  // Show the actual interval beside its upgraded bulk.
   expect(after).toHaveTextContent('×2')
-  expect(after).not.toHaveTextContent('10ms')
+  expect(after).toHaveTextContent('10ms')
   expect(within(after).getByRole('button', { name: new RegExp(`upgrade kilobytes's autobuyer to level ${maxLevel + 2} for .* up to 4`, 'i') })).toHaveTextContent(/ PP$/)
 })
 
-// Capped (maxed) automations collapse to label + Switch — no interval line, no upgrade button;
-// the interval moves to the cell's title.
+// Capped automations show the current interval and Switch without an upgrade button.
 test.each([
   {
     name: 'a global automation (Auto Accelerate)',
@@ -3131,7 +3140,7 @@ test.each([
   const capped = screen.getByLabelText(cell)
   expect(within(capped).getByRole('button', { name: toggle })).toBeInTheDocument()
   expect(within(capped).getAllByRole('button')).toHaveLength(1)
-  expect(capped).not.toHaveTextContent(/\d+m?s\b|×\d/)
+  expect(capped).toHaveTextContent(/\d+m?s\b/)
   expect(capped).toHaveAttribute('title', expect.stringMatching(/every .* \(max\)$/))
 })
 
@@ -3194,7 +3203,7 @@ test('Milestones is reachable via Progress both before and after the first prest
   expect(screen.getByLabelText(/^milestones page$/i)).toBeInTheDocument()
 })
 
-test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autobuyer unlock milestone once, reflecting what\'s already unlocked', async () => {
+test('Firmware separates every tier\'s autobuyer/tier-tickspeed-autobuyer unlock milestone once, reflecting what\'s already unlocked', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -3209,6 +3218,7 @@ test('Firmware → Automation lists every tier\'s autobuyer/tier-tickspeed-autob
   expect(screen.getByLabelText(/^kilobytes's autobuyer active$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^megabytes's autobuyer active$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^gigabytes's autobuyer active$/i)).toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
   expect(screen.getByLabelText(/^terabytes's autobuyer unlocks at purge 4$/i)).toBeInTheDocument()
 
   // None of the tier tickspeed autobuyer milestones (11+) are reached yet.
@@ -3261,7 +3271,7 @@ test('no autobuyer pause button appears on Firmware → Automation before its au
   render(<App />)
   await openPerksTab(user, /open automation/i)
 
-  expect(screen.getByLabelText("Megabytes's autobuyer unlocks at Purge 2")).toBeInTheDocument()
+  expect(screen.queryByLabelText("Megabytes's autobuyer unlocks at Purge 2")).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Megabytes's autobuyer$/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Kilobytes's autobuyer$/i })).toBeInTheDocument()
 })
@@ -3328,7 +3338,7 @@ test('pausing a tier\'s tickspeed autobuyer via its Firmware toggle stops it fro
   vi.useRealTimers()
 })
 
-test('once every tier autobuyer is unlocked and tickspeed-automated, every tier row still shows its reached milestones and no purchase remains', async () => {
+test('once every tier autobuyer is unlocked and tickspeed-automated, Automation compacts and Upgrades retains all tier details', async () => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -3339,9 +3349,16 @@ test('once every tier autobuyer is unlocked and tickspeed-automated, every tier 
   render(<App />)
   await openPerksTab(user, /open automation/i)
 
+  const grid = screen.getByRole('group', { name: 'tier autobuyer tiles' })
+  expect(within(grid).getAllByRole('button')).toHaveLength(TIER_DEFINITIONS.length * 2)
   for (const tier of TIER_DEFINITIONS) {
-    expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeInTheDocument()
-    expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeInTheDocument()
+    expect(within(grid).getByRole('button', { name: `${tier.name}'s autobuyer` })).toBeVisible()
+    expect(within(grid).getByRole('button', { name: `${tier.name}'s tickspeed autobuyer` })).toBeVisible()
+  }
+  await user.click(screen.getByRole('button', { name: 'Automation upgrades' }))
+  for (const tier of TIER_DEFINITIONS) {
+    expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeVisible()
+    expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeVisible()
   }
 })
 test('a tier whose autobuyer is unlocked but not yet tickspeed-automated still offers its tickspeed-autobuyer milestone', async () => {
@@ -3353,7 +3370,7 @@ test('a tier whose autobuyer is unlocked but not yet tickspeed-automated still o
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 1 },
   })
   render(<App />)
-  await openPerksTab(userEvent.setup(), /open automation/i)
+  await openPerksTab(userEvent.setup(), /open upgrade controls/i)
 
   expect(screen.getByLabelText(/^kilobytes's tickspeed autobuyer unlocks at purge 11$/i)).toBeInTheDocument()
 })

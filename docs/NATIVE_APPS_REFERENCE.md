@@ -169,7 +169,8 @@ It plays Min It's free round and bot duels. Game Center rooms aren't available o
   and spend-at-start rule). Nothing syncs with the phone.
 - **Haptics:** both devices play `getMinuteClockPulse` and `getMinuteResultPulse`
   (`src/game/minuteHaptics.js`): a start buzz, a soft tick each second, an alternating stronger
-  pair in the last ten seconds, and a win, loss or tie buzz at the end. The watch maps them to the
+  pair in the last ten seconds, and a win, loss or tie buzz at the end (on the phone,
+  `useMinuteResultBuzz` plays it once per finish). The watch maps them to the
   closest `WKHapticType`.
 - **Builds:** the committed project leaves the watch app out of the iPhone build, so simulator and
   unsigned builds are unchanged; CI builds the `TensWatch` scheme for the watchOS Simulator on its own
@@ -180,7 +181,11 @@ It plays Min It's free round and bot duels. Game Center rooms aren't available o
   can be sent for App Review by the `submit` lane.
 - **One-time Apple setup (owner):** register the App ID `com.mohanpednekar.tens.watchkitapp`, create
   an App Store distribution profile for it with the existing Apple Distribution certificate, and save
-  it base64-encoded as the repo secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`.
+  it base64-encoded (one line) as the Actions secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`, on the
+  repo or the `store-release` environment. Dependabot or Codespaces secrets and Actions variables are
+  invisible to the release job. The archive step logs "No Apple Watch App Store profile" when the
+  secret is missing, and only a green push to `main` (the internal lane) can test it, because a
+  manual dispatch makes an external build, which never embeds the watch app.
 
 ### Factory orientation easter egg
 

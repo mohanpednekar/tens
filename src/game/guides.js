@@ -135,8 +135,8 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'boosts', introducedIn: '0.11.0', updatedIn: 'next',
-    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.', next: 'Sprint rewards store first. Set Default Boost once in Firmware for both overflow rewards and login Auto Boost.' },
+    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.70.0',
+    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.', '0.70.0': 'Sprint rewards store first. Set Default Boost once in Firmware for both overflow rewards and login Auto Boost.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },
@@ -192,10 +192,10 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Scale Up Head Start', 'Start your next normal Factory run with Scale Ups already done and their production bonuses active. The first costs 30 PP; each further level costs ten times as much. Challenges and Sprints start as usual.', '⏩')],
   },
   {
-    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: 'next',
+    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.70.0',
     whatsNew: {
       '0.61.2': 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.',
-      next: 'Each payout now rounds down to whole PP. A payout under 1 PP pays nothing.',
+      '0.70.0': 'Each payout now rounds down to whole PP. A payout under 1 PP pays nothing.',
     },
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
@@ -214,8 +214,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing to buy all affordable levels at once. In Bits mode, Buy still buys one unit.', '🛒')],
   },
   {
-    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: 'next',
-    whatsNew: { next: 'Your first F1 clear has optional contextual help. Open How challenges work for an overview.', '0.62.0': 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
+    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.70.0',
+    whatsNew: { '0.70.0': 'Your first F1 clear has optional contextual help. Open How challenges work for an overview.', '0.62.0': 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
     page: 'challenges', manualSection: 'factory challenges section', priority: 85,
     steps: [step('Factory challenges', 'Factory Challenges run under special rules while your current Purge waits. Beat the goal to unlock speed upgrades for that automation, or exit any time to resume your Purge.', '🏁')],
   },

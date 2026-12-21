@@ -1,6 +1,6 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
-import { disconnectICloudBeforeLocalReplacement } from 'game/iCloudDeviceBackupState'
+import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
@@ -424,7 +424,7 @@ export const clearSaveSlot = slotId => {
   if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
     return { ok: false, reason: 'locked' }
   }
-  if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
+  if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
 }
@@ -438,11 +438,11 @@ export const clearAllSaveProgress = () => {
   // bypassing getActiveSlotId's dev-mode redirect entirely, so it must refuse to run at all while
   // Dev Mode is active rather than silently destroying real save data behind the dev save's back.
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
-  // Disconnect every linked slot before erasing any of them. An erased local
-  // save must never become an automatic upload over a valid remote backup.
+  // Retire every slot's legacy shared-sync checkpoint before erasing any of
+  // them. Always-on device backups then follow the fresh local progress.
   const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))
   for (const id of ids) {
-    if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
+    if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   }
   for (const id of ids) removeSlotStorage(id)
   // Touch meta so coerce stays normalized without clearing entitlement.
@@ -471,7 +471,7 @@ export const discardIncompatibleActiveSaveIfNeeded = () => {
   if (!parsed) return null
   const result = adaptSaveForLoad(parsed)
   if (result.ok) return null
-  if (disconnectICloudBeforeLocalReplacement(slotId)) removeSlotStorage(slotId)
+  if (prepareICloudForLocalReplacement(slotId)) removeSlotStorage(slotId)
   return isBackwardCompatExempt() ? null : result.reason
 }
 
@@ -1023,7 +1023,7 @@ export const importSaveJson = jsonText => {
   const result = parseImportedGame(jsonText)
   if (result.ok) {
     const slotId = getActiveSlotId()
-    if (slotId !== DEV_SLOT_ID && !disconnectICloudBeforeLocalReplacement(slotId)) return { ok: false, reason: 'storage_error' }
+    if (slotId !== DEV_SLOT_ID && !prepareICloudForLocalReplacement(slotId)) return { ok: false, reason: 'storage_error' }
     saveGameState(result.state)
   }
   return result

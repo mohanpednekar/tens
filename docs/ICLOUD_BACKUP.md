@@ -1,16 +1,24 @@
 # iCloud progress backups (iOS and iPadOS)
 
-In enabled signed builds, Settings → iCloud Backup backs up **this device’s** active normal game.
-Each installation owns a distinct record in the same private Apple Account. Playing on an iPhone
-does not change progress on an iPad, and neither device waits for the other, at launch or later.
-The switch opts the active numbered game into backups; it never downloads game progress.
-iCloud remains off in the public beta and App Store premiere profiles.
+In enabled signed builds, iCloud Backup is **always on**: every device backs up its own active normal
+game automatically, about every two minutes while playing and when the app returns to the foreground.
+There is no switch. Each installation owns a distinct record in the same private Apple Account. Playing
+on an iPhone does not change progress on an iPad, and neither device waits for the other, at launch
+or later. Backing up never downloads game progress; a save moves between devices only when the player
+restores it under Snapshots. iCloud remains off in the public beta and App Store premiere profiles.
+
+The first check on each slot binds it to the Apple Account that is signed in. Signed out, the game
+keeps playing and retries. After an Apple Account change the slot follows the new account with a new
+record and no old revision. Sandbox and Dev Mode progress is never backed up. A deliberate local
+reset, delete, import or discarded incompatible save keeps backing up, so the device backup follows
+that device's fresh progress; earlier progress stays in the device's timed snapshots.
 
 ## Copying a save
 
 Open **Snapshots** under iCloud Backup, pick the named source for the same numbered game slot,
 and compare its time and game stats. Only **Replace progress on this device** applies the selected
-revision, and only to the current local slot. This asks CloudKit to read the selected record again
+revision, and only to the current local slot. Settings → iCloud Backup → Snapshots lists this device
+and **Other devices** for restoring. This asks CloudKit to read the selected record again
 under the same account and revision; a new revision must be reviewed. Play on the source device
 keeps going and the source backup is not edited. The last local state is kept as **Before last
 replacement** in the device’s Snapshots; failure to persist that copy blocks the replacement.
@@ -20,8 +28,7 @@ Nothing is overwritten on a cancel or an interrupted account, slot or game-mode 
 The optional device name is display metadata only, never an identifier. Without a custom name
 other devices see the generic Apple model with a short installation suffix. Each device’s previous
 hour, 4-hour, 12-hour, day and week samples are preserved in its own timed snapshot ring. Only slots
-with backups on the same Apple Account appear; the chooser also works with this device's backup
-switch off. A signed device which never turns backups on does not publish a record.
+with backups on the same Apple Account appear. A device publishes its record on its first backup.
 
 ## Migration and storage
 
@@ -36,12 +43,15 @@ switch off. A signed device which never turns backups on does not publish a reco
   archives or saves. The current device can always discover its own ID while connected.
 - Legacy shared records and their timed history are never mutated or deleted by the new flow. Where
   present, they are a manual source called **Previous shared iCloud save**. An existing unpaused
-  opt-in carries forward to a new *own-device* backup under its original account only; it does not
-  import that shared record, transfer ownership or reuse its write revision. An old paused pairing
-  remains off. Updating both devices prevents old clients from continuing the old shared behavior.
+  opt-in carries forward to a new *own-device* backup under its original account; it does not
+  import that shared record, transfer ownership or reuse its write revision. Every other slot, and
+  any slot that was switched off in the earlier opt-in build, is enrolled automatically under the
+  signed-in account; a same-account switched-off slot keeps its last own revision. Updating both
+  devices prevents old clients from continuing the old shared behavior.
 - If local checkpoint metadata is lost, an existing newer or unrecognized own backup is not silently
-  overwritten. Review that latest backup to reconnect. Account switches need explicit re-enabling
-  before backups can write to the new account. Sandbox and Dev Mode never transfer real progress.
+  overwritten; backups for that slot pause. Review that latest backup to restore and reconnect, or
+  choose **Back up this progress instead** (confirmed) to replace only this device's own latest
+  backup at the revision just read. Sandbox and Dev Mode never transfer real progress.
 
 ## Enable an actual test build
 
@@ -77,7 +87,7 @@ The deployed private record type, `TensProgressBackup`, still uses only `progres
 off until the signed two-device check passes. Use disposable, different progress on the same
 numbered slot on an iPhone and iPad, under the same Apple Account.
 
-- Enable both backups, quit/relaunch in reverse order and play simultaneously. Neither launch
+- Install on both devices (no switch to turn on), quit/relaunch in reverse order and play simultaneously. Neither launch
   waits for iCloud or auto-loads the other copy; each device preserves its independent progress.
 - Change one device’s display alias and verify both independently named sources and current/timed
   snapshots. Confirm one copy and verify only the destination's active save changed, including after

@@ -57,7 +57,7 @@ export const getChallengeReadouts = state => {
     case 'writeLock':
       return [(run.haltSeconds ?? 0) > 0 ? `Production halted: ${formatChallengeTime(Math.ceil(run.haltSeconds))} left` : 'Production running']
     case 'hardRefresh':
-      return [`Next refresh in ${formatChallengeTime(secondsToNext(elapsed, HARD_REFRESH_INTERVAL_SECONDS))} · ${run.refreshes ?? 0} survived`]
+      return [`Next refresh in ${formatChallengeTime(Math.ceil(secondsToNext(elapsed, HARD_REFRESH_INTERVAL_SECONDS)))} · ${run.refreshes ?? 0} survived`]
     case 'clockDrift':
       return [`Next tickspeed loss in ${formatChallengeTime(secondsToNext(elapsed, CLOCK_DRIFT_INTERVAL_SECONDS))}`]
     case 'dutyCycle': {
