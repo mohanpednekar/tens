@@ -1025,7 +1025,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
 
   const renderAutomation = (upgrades = false) => (
     <List aria-label={upgrades ? 'upgrades firmware page' : 'automation firmware page'}>
-      {!upgrades && hasPurged && <Button type="button" onClick={() => setTab('upgrades')}>Automation upgrades</Button>}
+      {!upgrades && hasPurged && <Button type="button" variant="plain" onClick={() => setTab('upgrades')}>Automation upgrades</Button>}
       {hasPurged && (
       <Category aria-label="global automation category">
         <CategoryHeading>Global Automation</CategoryHeading>
