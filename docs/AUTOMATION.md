@@ -752,6 +752,14 @@ event-dependent `fromJSON` matrix, since `matrix` isn't available in a job-level
 follow-up PR or autonomous maintenance (Phase 0 CI/CD failures), not a PR gate. Default setup's Swift autobuild ran a bare `swift build` with no
 `node_modules` and failed once Capacitor plugins were synced in (#915).
 
+### Label community issues (`label-community-issues.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/label-community-issues.yml@main`):
+an issue opened by anyone outside the owner, members and collaborators (bots excluded) gets the `community`
+label, created if missing. A manual `workflow_dispatch` run labels existing open issues. Token scope is
+`issues: write` only, no secrets, and no issue text is read. It tracks `@main` on purpose, so a change to
+the shared workflow applies to every repo without a PR here; that repo holds only account-wide basics.
+
 ### Mutation testing (`mutation-testing.yml`, #592)
 
 Weekly (Sun 03:23 UTC) and `workflow_dispatch` job — **not** a PR check and never gates a merge. Runs

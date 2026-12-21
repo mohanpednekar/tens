@@ -999,8 +999,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Auto Boost</strong> runs each time you log in, once any tier's charge is automated:
-              if no Boost is running, it spends one token of your highest automated tier on a 10-hour Eco
-              Boost. You can still start any Boost yourself. Pause it on Firmware → Automation.
+              if no Boost is running, it spends one token of your highest automated tier using your Default Boost.
+              Choose the default on Firmware → Automation. It starts on Eco, and manual Boosts still use the preset you tap.
             </li>
             <li>Fusions are used only to fund Boosts.</li>
           </ul>
@@ -1064,15 +1064,15 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ul>
             <li>
               Each tier’s autobuyer and its tickspeed autobuyer unlock automatically as your Purge
-              count grows — see Firmware → 🤖 Automation for the exact thresholds.
+              count grows — see Firmware → Upgrades for the exact thresholds.
             </li>
             <li>
-              Once unlocked, the same row pauses or resumes it without losing it.
+              Once unlocked, pause or resume it in Firmware → Automation without losing it.
             </li>
             <li>
               An autobuyer buys <strong>one full level per attempt</strong>, only when that whole level
               (or the rest of a partly bought one) is affordable; Buy max never applies to it. Speed
-              upgrades on that same row shorten its interval down to 10 ms; each level after that
+              upgrades in Firmware → Upgrades show its current speed and shorten its interval down to 10 ms; each level after that
               doubles how many levels one attempt can buy, up to 1024. In Buy mode <strong>Bits</strong>{' '}
               (Firmware → Prestige) an attempt buys one unit instead, at the same interval, and those extra levels pause. A tier autobuyer’s speed
               upgrades start at {AUTOBUYER_INTERVAL_UPGRADE_BASE_COST} PP × the tier’s number (10, 20, 30 …); its tickspeed autobuyer’s at {TIER_TICKSPEED_INTERVAL_CONFIG.baseCost} PP × the same.
@@ -1123,7 +1123,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>Progress → Milestones tracks your story milestones{seeReboot ? ' and Reboot progress' : ''}.</li>
             {seeSprints && (
-              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main game. Win them for rewards. Keep a Daily streak for a speed bonus.</li>
+              <li><strong>Sprints:</strong> Daily, Weekly, and Monthly Sprints live in Arena and run alongside your main game. Win them for rewards. Booster rewards go into Power storage first. If their tier is full, they use your Default Boost; if that queue is full too, the reward waits. Keep a Daily streak for a speed bonus.</li>
             )}
           </ul>
         </ManualSection>
@@ -1227,7 +1227,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               <strong>Purge Dividend</strong> (Firmware → Prestige) unlocks at 16 lifetime Purges, starting at 10% for free.
               Each upgrade adds 10 percentage points: level 2 costs 100 PP, level 3 costs 10,000 PP, and level 10 costs 10¹⁸ PP.
               Each payout is your best PP per second × your shortest Purge duration × your Dividend percentage.
-              When only the interval shortens, you get smaller payments more often at the same rate.
+              Each payment is rounded down to whole PP; fractions are discarded.
               Normal manual, Auto Purge, and offline-assisted Purges count. Challenges and timed events don’t.
               {seeReboot && ' Reboot keeps unlocked levels but clears both records.'}
             </li>}

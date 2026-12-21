@@ -115,7 +115,7 @@ const RAW_CHALLENGE_DEFINITIONS = [
   tierChallenge(1, 'F2', 'tierAutobuyer', 'Write Lock', 'writeLock', 'Buying Megabytes pauses production briefly.', { scaleUpPower: 0.9 }),
   tierChallenge(2, 'F3', 'tierAutobuyer', 'Cascade Delete', 'cascadeDelete', 'Buying Gigabytes resets lower tiers\' owned counts.', { costMultiplier: 3 }),
   tierChallenge(3, 'F4', 'tierAutobuyer', 'Premium Tier', 'premiumTier', 'Terabytes cost ×1000.', { clockSpeedPower: 0.85 }),
-  tierChallenge(4, 'F5', 'tierAutobuyer', 'Hard Refresh', 'hardRefresh', 'Petabytes owned resets every 5 min.'),
+  tierChallenge(4, 'F5', 'tierAutobuyer', 'Hard Refresh', 'hardRefresh', 'Petabytes owned resets every 10s.'),
   tierChallenge(5, 'F6', 'tierAutobuyer', 'Address Space', 'addressSpace', 'Exabytes is the top tier.', { scaleUpPower: 2, clockSpeedPower: 1.5 }),
   tierChallenge(6, 'F7', 'tierAutobuyer', 'Single Instance', 'singleInstance', 'Scale Up never doubles Zettabytes.', { costMultiplier: 3 }),
   tierChallenge(7, 'F8', 'tierAutobuyer', 'Memory Leak', 'memoryLeak', 'Yottabytes lose 1% owned per second.'),
@@ -153,7 +153,7 @@ export const CHALLENGE_DEFINITIONS = RAW_CHALLENGE_DEFINITIONS.map(def => {
 export const HALF_DUPLEX_PRODUCTION_MULTIPLIER = 0.5 // F1
 export const WRITE_LOCK_HALT_SECONDS = 10 // F2
 export const PREMIUM_TIER_COST_MULTIPLIER = 1000 // F4
-export const HARD_REFRESH_INTERVAL_SECONDS = 300 // F5
+export const HARD_REFRESH_INTERVAL_SECONDS = 10 // F5
 export const ADDRESS_SPACE_TIER_COUNT = 6 // F6
 export const MEMORY_LEAK_RATE_PER_SECOND = 0.01 // F8
 export const BIT_ROT_GRACE_SECONDS = 120 // F9: no corruption for this long after a cycle starts
@@ -887,9 +887,9 @@ export const COMPUTE_BOOST_PRESETS = {
   standard: { multiplier: 5, durationSeconds: 3600, poolBonusPercent: 50 },
   sustain: { multiplier: 2, durationSeconds: 36000, poolBonusPercent: 10 },
 }
-// Auto Boost's preset: at each login with no Boost running, one token of the highest automated Power tier
-// starts this preset (Eco, 10 hours) — see applyLoginAutoBoost in engine.js.
-export const LOGIN_AUTO_BOOST_PRESET = 'sustain'
+// Fallback for the shared Default Boost (Eco, 10 hours). Login Auto Boost and Sprint
+// overflow use the player's explicit preference when available — see getDefaultComputeBoostType.
+export const DEFAULT_COMPUTE_BOOST_PRESET = 'sustain'
 // A boost's multiplier and duration are the preset's own values whichever compute-ladder tier funds
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).

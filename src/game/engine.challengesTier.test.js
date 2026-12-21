@@ -86,18 +86,21 @@ describe('tier autobuyer challenges', () => {
     expect(buyTierQuantity(T(3), 1)(runOf('F1', seed(unit * 2))).owned[T(3)]).toBeGreaterThan(1)
   })
 
-  it('F5 Hard Refresh resets Petabytes at each 5-minute mark, one long tick equal to many', () => {
+  it('F5 Hard Refresh resets Petabytes every 10 seconds, one long tick equal to many', () => {
     const seed = state => ({ owned: { ...state.owned, [T(4)]: 50 }, resources: { ...state.resources, [T(4)]: 50 } })
-    const near = withChallenge(runOf('F5', seed), { activeSeconds: 299.5 })
-    const after = tickGame(1)(near)
+    const near = withChallenge(runOf('F5', seed), { activeSeconds: 9.5 })
+    const before = tickGame(0.25)(near)
+    expect(before.owned[T(4)]).toBe(50)
+    expect(before.challenges.run.refreshes).toBe(0)
+    const after = tickGame(0.25)(before)
     expect(after.owned[T(4)]).toBe(0)
     expect(after.challenges.run.refreshes).toBe(1)
-    const long = tickGame(700)(withChallenge(runOf('F5', seed), { activeSeconds: 0 }))
+    const long = tickGame(23)(withChallenge(runOf('F5', seed), { activeSeconds: 0 }))
     expect(long.challenges.run.refreshes).toBe(2)
     let stepped = withChallenge(runOf('F5', seed), { activeSeconds: 0 })
-    for (let i = 0; i < 7000; i++) stepped = tickGame(0.1)(stepped)
+    for (let i = 0; i < 230; i++) stepped = tickGame(0.1)(stepped)
     expect(stepped.challenges.run.refreshes).toBe(2)
-    expect(tickGame(1)(withChallenge(runOf('F1', seed), { activeSeconds: 299.5 })).owned[T(4)]).toBe(50)
+    expect(tickGame(1)(withChallenge(runOf('F1', seed), { activeSeconds: 9.5 })).owned[T(4)]).toBe(50)
   })
 
   it('F6 Address Space leaves six tiers, with Exabytes as the final tier for Scale Up', () => {
@@ -446,10 +449,10 @@ describe('offline replay equals one long tick for time-based rules', () => {
     expect(offline.tickspeedLevels[T(tierIndex)]).toBe(long.tickspeedLevels[T(tierIndex)])
   })
 
-  it('F5: Hard Refresh fires at 300 s and 600 s in both paths, leaving Petabytes empty', () => {
+  it('F5: 60 Hard Refreshes fire over 600 s in both paths, leaving Petabytes empty', () => {
     const { offline, long } = replay('F5', 4, 0)
-    expect(offline.challenges.run.refreshes).toBe(2)
-    expect(long.challenges.run.refreshes).toBe(2)
+    expect(offline.challenges.run.refreshes).toBe(60)
+    expect(long.challenges.run.refreshes).toBe(60)
     expect(offline.owned[T(4)]).toBe(0)
   })
 

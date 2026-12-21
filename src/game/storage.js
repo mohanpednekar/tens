@@ -1,6 +1,6 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
-import { sanitizePurgeDividend } from './purgeDividend.js'
-import { disconnectICloudBeforeLocalReplacement } from 'game/iCloudDeviceBackupState'
+import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
+import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
@@ -424,7 +424,7 @@ export const clearSaveSlot = slotId => {
   if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
     return { ok: false, reason: 'locked' }
   }
-  if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
+  if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
 }
@@ -438,11 +438,11 @@ export const clearAllSaveProgress = () => {
   // bypassing getActiveSlotId's dev-mode redirect entirely, so it must refuse to run at all while
   // Dev Mode is active rather than silently destroying real save data behind the dev save's back.
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
-  // Disconnect every linked slot before erasing any of them. An erased local
-  // save must never become an automatic upload over a valid remote backup.
+  // Retire every slot's legacy shared-sync checkpoint before erasing any of
+  // them. Always-on device backups then follow the fresh local progress.
   const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))
   for (const id of ids) {
-    if (!disconnectICloudBeforeLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
+    if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   }
   for (const id of ids) removeSlotStorage(id)
   // Touch meta so coerce stays normalized without clearing entitlement.
@@ -471,7 +471,7 @@ export const discardIncompatibleActiveSaveIfNeeded = () => {
   if (!parsed) return null
   const result = adaptSaveForLoad(parsed)
   if (result.ok) return null
-  if (disconnectICloudBeforeLocalReplacement(slotId)) removeSlotStorage(slotId)
+  if (prepareICloudForLocalReplacement(slotId)) removeSlotStorage(slotId)
   return isBackwardCompatExempt() ? null : result.reason
 }
 
@@ -632,6 +632,7 @@ const mergeState = rawSaved => {
     foundrySpeedBenchmark: _removedFoundryTrialBenchmark,
     foundrySpeedFills: _removedFoundryFills,
     foundrySpeedFillTimes: _removedFoundryTimes,
+    computeAutoBoostType: legacyBoostType,
     ...savedIntroClean
   } = saved.intro ?? {}
 
@@ -705,6 +706,9 @@ const mergeState = rawSaved => {
     purge: {
       ...fresh.purge,
       ...(saved.purge ?? {}),
+      // Legacy Dividend payouts could leave fractional PP; whole points only. Float noise just
+      // below a whole number (shown rounded up before) snaps up rather than losing a point.
+      points: Number.isFinite(saved.purge?.points) ? Math.max(0, floorPurgeDividendPayout(saved.purge.points)) : fresh.purge.points,
       unboundedUnlocked: Boolean(saved.purge?.unboundedUnlocked),
       dividend: sanitizePurgeDividend(saved.purge?.dividend),
       // A new session starts a new continuous active-play wait. The earned achievement is kept.
@@ -751,7 +755,6 @@ const mergeState = rawSaved => {
       checkpoints: saved.daily?.checkpoints ?? 0,
       streakPaid: saved.daily?.streakPaid ?? 0,
       monthlySpeedWins: saved.daily?.monthlySpeedWins ?? 0,
-      rewardChoice: saved.daily?.rewardChoice ?? 'ask',
       autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
     hackathon: normalizeHackathonState(saved.hackathon),
@@ -773,6 +776,11 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      // Old saves prefilled Balanced even without a selection, so only the
+      // distinguishable legacy choices (Turbo and Eco) transfer.
+      computeDefaultBoostType: Object.hasOwn(savedIntroClean, 'computeDefaultBoostType')
+        ? (['burst', 'standard', 'sustain'].includes(savedIntroClean.computeDefaultBoostType) ? savedIntroClean.computeDefaultBoostType : null)
+        : (['burst', 'sustain'].includes(legacyBoostType) ? legacyBoostType : null),
       // Old saves only carried bits, even above 1 KiB. Do not use that balance
       // to fund a Byte; only a carry from the currently active mode survives.
       bitsRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
@@ -1015,7 +1023,7 @@ export const importSaveJson = jsonText => {
   const result = parseImportedGame(jsonText)
   if (result.ok) {
     const slotId = getActiveSlotId()
-    if (slotId !== DEV_SLOT_ID && !disconnectICloudBeforeLocalReplacement(slotId)) return { ok: false, reason: 'storage_error' }
+    if (slotId !== DEV_SLOT_ID && !prepareICloudForLocalReplacement(slotId)) return { ok: false, reason: 'storage_error' }
     saveGameState(result.state)
   }
   return result

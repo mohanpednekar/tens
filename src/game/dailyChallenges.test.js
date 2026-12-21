@@ -19,10 +19,8 @@ import {
   getPeriodId,
   getDailyStreak,
   getDailyStreakDays,
-  claimDailyReward,
   getPendingRewards,
   getRewardTier,
-  setRewardChoice,
   getCheckpoints,
   repairDailyStreak,
   getRunProgress,
@@ -37,12 +35,11 @@ import {
   syncDailyViewing,
   tickDailyRuns,
 } from './dailyChallenges'
-import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier } from './engine'
-import { COMPUTE_MERGE_BOUNDARIES, DAILY_CHALLENGES_FEATURE, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY } from './layers'
+import { createInitialGameState, getComputeBoostLanes, getDailyStreakMultiplier, setDefaultComputeBoostType } from './engine'
+import { COMPUTE_MERGE_BOUNDARIES, COMPUTE_BOOST_MAX_STACKS, DAILY_CHALLENGES_FEATURE } from './layers'
 
 const T0 = Date.UTC(2026, 10, 12, 10, 0, 0)
 const purged = () => ({ ...createInitialGameState(), purge: { ...createInitialGameState().purge, count: 1 } })
-const saving = () => ({ ...purged(), daily: { ...purged().daily, rewardChoice: 'save' }, intro: { ...purged().intro } })
 const withRun = (state, formatId, patch) => ({
   ...state,
   daily: { ...state.daily, runs: { ...state.daily.runs, [formatId]: { ...state.daily.runs[formatId], ...patch } } },
@@ -396,7 +393,7 @@ describe('availability and lifecycle', () => {
   })
 
   test('each win pays once per period under unlimited retries: booster tiers and permanent Monthly speed', () => {
-    let state = saving()
+    let state = purged()
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const { id, stepSeconds } of DAILY_FORMATS) {
         state = startDailyRun(id, T0)(state)
@@ -508,7 +505,7 @@ describe('rewards and streak', () => {
   const withResults = (state, results, extra = {}) => ({ ...state, daily: { ...state.daily, results, ...extra } })
 
   test('booster rewards follow the highest automated Power tier; the Weekly pays one higher', () => {
-    const automated = { ...saving(), intro: { ...saving().intro, [COMPUTE_MERGE_BOUNDARIES[2].autoFlagField]: true } }
+    const automated = { ...purged(), intro: { ...purged().intro, [COMPUTE_MERGE_BOUNDARIES[2].autoFlagField]: true } }
     expect(getRewardTier(automated, '10m')).toBe(3)
     expect(getRewardTier(automated, '1h')).toBe(4)
     expect(getRewardTier(purged(), '10m')).toBe(1)
@@ -526,39 +523,35 @@ describe('rewards and streak', () => {
     expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
   })
 
-  test('with room, the default asks: the reward waits until claimed as save or spend', () => {
-    const state = withResults(purged(), { '2026-11-12': { '10m': won } })
-    const asking = tickDailyRuns(T0)(state)
-    expect(asking.daily.rewarded).toEqual({})
-    expect(asking.intro.computeCores ?? 0).toBe(0)
-    expect(getPendingRewards(asking)).toEqual([{ key: '2026-11-12|10m', periodId: '2026-11-12', formatId: '10m', tier: 1, full: false }])
-    const saved = claimDailyReward('2026-11-12|10m', 'save', T0)(asking)
-    expect(saved.intro.computeCores).toBe(1)
-    expect(getPendingRewards(saved)).toEqual([])
-    const spent = claimDailyReward('2026-11-12|10m', 'spend', T0)(asking)
-    expect(spent.intro.computeCores ?? 0).toBe(0)
-    expect(getComputeBoostLanes(spent.intro).length).toBeGreaterThan(0)
-    expect(claimDailyReward('2026-11-12|10m', 'save', T0)(saved)).toBe(saved)
+  test('stores immediately even when an old preference said Spend; repeated ticks do not pay twice', () => {
+    const state = withResults(purged(), { '2026-11-12': { '10m': won } }, { rewardChoice: 'spend' })
+    const stored = tickDailyRuns(T0)(setDefaultComputeBoostType('burst')(state))
+    expect(stored.intro.computeCores).toBe(1)
+    expect(getComputeBoostLanes(stored.intro)).toEqual([])
+    expect(getPendingRewards(stored)).toEqual([])
+    expect(tickDailyRuns(T0)(stored)).toBe(stored)
   })
 
-  test('a reward keeps the tier of the day it was won while it waits', () => {
+  test('full storage uses Eco by default and honors an explicit shared setting', () => {
     const state = withResults(purged(), { '2026-11-12': { '10m': won } })
-    const asking = tickDailyRuns(T0)(state)
-    expect(asking.daily.rewardTiers['2026-11-12|10m']).toBe(1)
-    const stored = { ...asking, daily: { ...asking.daily, rewardTiers: { '2026-11-12|10m': 2 } } }
-    expect(getPendingRewards(stored)[0].tier).toBe(2)
-    expect(tickDailyRuns(T0)(asking)).toBe(asking)
+    const full = { ...state, intro: { ...state.intro, computeCores: 10 } }
+    expect(getComputeBoostLanes(tickDailyRuns(T0)(full).intro).map(lane => lane.type)).toEqual(['sustain'])
+    const turbo = tickDailyRuns(T0)(setDefaultComputeBoostType('burst')(full))
+    expect(getComputeBoostLanes(turbo.intro).map(lane => lane.type)).toEqual(['burst'])
+    expect(turbo.intro.computeCores).toBe(10)
   })
 
-  test('the Firmware choice settles rewards without asking', () => {
+  test('keeps the receipt and its original tier if both storage and the selected lane are full', () => {
     const state = withResults(purged(), { '2026-11-12': { '10m': won } })
-    expect(setRewardChoice('bogus')(state)).toBe(state)
-    expect(setRewardChoice('ask')(state)).toBe(state)
-    const save = tickDailyRuns(T0)(setRewardChoice('save')(state))
-    expect(save.intro.computeCores).toBe(1)
-    const spend = tickDailyRuns(T0)(setRewardChoice('spend')(state))
-    expect(spend.intro.computeCores ?? 0).toBe(0)
-    expect(spend.daily.rewarded['2026-11-12|10m']).toBe(true)
+    const blocked = { ...state, intro: { ...state.intro, computeCores: 10,
+      computeBoosts: { sustain: { queue: Array(COMPUTE_BOOST_MAX_STACKS).fill(1), remainingSeconds: 10 } } } }
+    const pending = tickDailyRuns(T0)(blocked)
+    expect(pending.daily.rewarded['2026-11-12|10m']).toBeUndefined()
+    expect(getPendingRewards(pending)).toMatchObject([{ key: '2026-11-12|10m', tier: 1, full: true }])
+    const stored = tickDailyRuns(T0)({ ...pending, intro: { ...pending.intro, computeCores: 9, autoMergeNodesIntoCluster: true } })
+    expect(stored.intro.computeCores).toBe(10)
+    expect(stored.daily.rewarded['2026-11-12|10m']).toBe(true)
+    expect(getPendingRewards(stored)).toEqual([])
   })
 
   test('the streak grows per Daily won, loses 10 per missed day (floor 0) and the bonus scales with it', () => {
@@ -689,7 +682,7 @@ describe('rewards and streak', () => {
 describe('legacy weekly/monthly runs', () => {
   test('a 1h run begun with a plain date id settles under its start week, not the date', () => {
     const T = Date.UTC(2026, 10, 12, 8)
-    const started = startDailyRun("1h", T)(saving())
+    const started = startDailyRun("1h", T)(purged())
     const legacy = { ...started, daily: { ...started.daily, runs: { '1h': { ...started.daily.runs['1h'], def: { ...started.daily.runs['1h'].def, dateId: '2026-11-12' } } } } }
     const won = withValue(legacy, '1h', legacy.daily.runs['1h'].def.objective.target)
     const after = tickDailyRuns(T + 5000)(won)
@@ -745,12 +738,11 @@ describe('getDailyAttention', () => {
   })
 })
 
-test('Arena counts only an unhandled Save/Spend decision, not opted-in autopay or optional replays', () => {
-  const NOW = Date.UTC(2026, 0, 5, 12)
+test('Arena does not request a decision for automatic rewards', () => {
+  const now = Date.UTC(2026, 0, 5, 12)
   const state = purged()
   const ready = {
     ...state,
-    intro: { ...state.intro, capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY },
     daily: {
       ...state.daily,
       results: {
@@ -760,12 +752,7 @@ test('Arena counts only an unhandled Save/Spend decision, not opted-in autopay o
       },
     },
   }
-  expect(getDailyAttentionCount(ready, NOW)).toBe(1)
-  expect(getDailyAttentionCount(setRewardChoice('save')(ready), NOW)).toBe(0)
-  expect(getDailyAttentionCount(setRewardChoice('spend')(ready), NOW)).toBe(0)
-  expect(getDailyAttentionCount({ ...ready, intro: { ...ready.intro, computeCores: 10 } }, NOW)).toBe(0)
-  const claimed = claimDailyReward('2026-01-05|10m', 'save', NOW)(ready)
-  expect(getDailyAttentionCount(claimed, NOW)).toBe(0)
+  expect(getDailyAttentionCount(ready, now)).toBe(0)
 })
 
 it('starts with only granted automation overrides and rejects an expired setup', () => {
