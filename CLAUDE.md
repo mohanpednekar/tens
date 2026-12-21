@@ -113,8 +113,9 @@ behind a dependency's engines floor — #771) then `yarn test`, printing a `✅`
 an informational AI-file cost-hygiene staleness note (below; it fetches `origin/main` first if the clone
 lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `autonomous-maintenance.yml`
 does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
-in Claude Code cloud sessions only (see "graphify"). `.claude/settings.json` also enables the `basics@mohan-basics`
-plugin (marketplace `mohanpednekar/.github`), whose own `SessionStart` hook prints the shared baseline rules into context. The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
+in Claude Code cloud sessions only (see "graphify").
+`.claude/settings.json` also enables the `basics@mohan-basics` plugin (marketplace `mohanpednekar/.github`),
+whose own `SessionStart` hook prints the shared baseline rules into context. The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
 
