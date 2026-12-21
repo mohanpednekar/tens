@@ -19,7 +19,8 @@ name: graphify weekly upgrade
 # - `open-pr` (PAT): applies that diff only if it modifies nothing but existing graphify-out/ files
 #   (no mode changes) and stamps exactly that version (no repo scripts run in this job), pushes
 #   chore/graphify-upgrade-<version> and opens a PR.
-# Never pushes to main, never merges or enables auto-merge (the PR babysitter routine does).
+# Never pushes to main, never merges or enables auto-merge (auto-merge.yml skips chore/graphify-upgrade-*;
+# the PR babysitter routine merges these).
 # See docs/AUTOMATION.md "graphify weekly upgrade".
 
 on:
