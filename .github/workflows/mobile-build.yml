@@ -4,26 +4,15 @@ name: Mobile build
 # .app, uploaded as workflow artifacts, plus an R8-minified release build signed with a throwaway
 # CI key that is booted on an emulator to prove minification didn't break the app. None of these
 # artifacts is store-ready — store uploads are signed locally with the real upload key
-# (docs/RELEASE_ANDROID.md). Runs on demand, and on
-# PRs/pushes that touch the native projects or their Capacitor config so a broken native tree is
-# caught before merge — ordinary web-only changes don't spend runner time here.
+# (docs/RELEASE_ANDROID.md). Runs on demand, and after merge on pushes to main that touch the
+# native projects or their Capacitor config — not on PRs, which run only the basic checks. A failure
+# here stops that commit's automatic internal TestFlight upload (store-release.yml waits for this
+# workflow first, since Tens Dev distributes every upload). Web-only changes don't run it.
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-    paths:
-      - 'android/**'
-      - 'ios/**'
-      - 'capacitor.config.js'
-      - 'viteConfigFactory.js'
-      - 'package.json'
-      - 'yarn.lock'
-      - 'src/watch/**'
-      - 'src/game/minute*.js'
-      - 'scripts/build-watch-engine.mjs'
-      - '.github/workflows/mobile-build.yml'
-  pull_request:
     paths:
       - 'android/**'
       - 'ios/**'

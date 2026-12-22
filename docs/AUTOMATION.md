@@ -680,8 +680,9 @@ session):
 
 ### Mobile build (`mobile-build.yml`)
 
-Deterministic (no agent, no secrets, `contents: read`) — the CI half of the Capacitor native
-apps (#70). Runs on `workflow_dispatch` and on push-to-`main`/PRs whose diff touches `android/**`,
+Deterministic (no agent, no secrets, `contents: read`) — the post-merge half of the Capacitor native
+apps (#70). PRs run only the basic checks (`test`, CodeQL), so this runs after merge: on
+`workflow_dispatch` and on pushes to `main` whose diff touches `android/**`,
 `ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock`, the Apple
 Watch engine (`src/watch/**`, `src/game/minute*.js`, `scripts/build-watch-engine.mjs`) or the
 workflow itself. `android` (ubuntu, JDK 21) runs `yarn build:capacitor` → `cap sync android` →
@@ -696,7 +697,12 @@ for the watchOS Simulator and, best effort, boots a watch simulator and captures
 (home, countdown, round, last seconds, result) through the debug-only `-TensWatchShowcaseMs`
 launch argument. They upload as the `tens-watch-screenshots` artifact and are also printed as
 Base64 in the job log, since artifact downloads can be unavailable to agents. Its artifacts are never store-uploadable;
-store builds come from `store-release.yml` (below) or a local build with the real upload key.
+store builds come from `store-release.yml` (below) or a local build with the real upload key. It gates
+publishing: Tens Dev distributes every processed upload automatically, so `store-release.yml`'s
+`post-merge-checks` job (shared `wait-for-workflows` action in `mohanpednekar/.github`, up to 60 min)
+waits for this workflow to pass on the commit before the automatic internal upload starts. A failure means
+no TestFlight build for that commit (fix forward; the next green merge ships). A run that didn't trigger
+(web-only change) doesn't block, and a macOS runner-retry re-run gets 10 minutes to start.
 
 ### Store assets (`store-assets.yml`)
 
