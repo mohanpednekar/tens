@@ -1137,6 +1137,19 @@ Reboots together, newest first. Purge durations use the current Factory cycle cl
 Reboot durations use active play since the previous Reboot (or since starting the first save). Legacy Purge records
 without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
 
+**Reset trends** (`ResetTrends.jsx`, right after Factory, open by default, hidden until there is history): a segmented choice of the soft
+resets that have history (opens on the biggest), then two panels. The first compares the two newest groups: each one's average time per
+run, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
+second lists up to 10 groups, newest first: label, run count, average with a bar, and Improvement over the group before it.
+
+- Grouping: Restages by Scale Up, Scale Ups by Overclock, Overclocks by Purge. A group is named after the bigger reset its runs led up to
+  ("Overclock #2" = the Scale Ups between the first and second Overclock of that Purge), with that reset's own parent underneath.
+- A run's time is `purge.cycleSeconds` since the previous reset of its kind or bigger, so credited Sleep mode time counts.
+- Improvement = the earlier group's average ÷ the later one's, over run numbers both groups timed (`compareGroups`). ×2 = twice as fast.
+- `era.resetTrends` keeps 10 groups per kind and the first 20 runs of each (`count` keeps counting); it survives everything but a full Reset.
+  Challenge, Sprint and Hackathon runs are never recorded. Older progress has no history: the run in progress at the update has no time, and
+  Overclocks or Restages whose number in the current group can't be known are skipped until the next bigger reset.
+
 ### Foundry open pool (#1142)
 
 Only the open pool's disk area and its lake's buffer changed: every `DiskArrayRow` / lake disk row is a

@@ -30,11 +30,17 @@ import {
 import { ACHIEVEMENT_DEFINITIONS, COMPUTE_FLOPS_TIER_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 import { getRecentPrestiges, validRunSeconds } from './prestigeHistory.js'
+import { compareGroups, getGroupAverage, RESET_TREND_KINDS } from './resetTrends.js'
 
 const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0)
 const count = value => formatAmount(Math.floor(num(value)))
 const ratio = (current, target) => (target > 0 ? Math.min(1, num(current) / target) : 0)
 const percent = multiplier => `+${formatAmount(Math.round((num(multiplier) - 1) * 1000) / 10)}%`
+// Soft resets can be seconds apart late in the game, so short runs keep a decimal.
+export const formatRunSeconds = seconds => {
+  if (!validRunSeconds(seconds)) return '—'
+  return seconds < 59.95 && seconds > 0 ? `${seconds < 0.05 ? '<0.1' : Math.round(seconds * 10) / 10}s` : formatOfflineDuration(Math.round(seconds))
+}
 const times = multiplier => `×${formatAmount(Math.round(num(multiplier) * 100) / 100)}`
 
 export const getLifetimePurgeCount = state => getLifetimePurges(state)
@@ -214,4 +220,53 @@ export const getStatsSections = state => {
   })
 
   return sections
+}
+
+// Reset trends card (`era.resetTrends`, game/resetTrends.js): one view per soft reset that has history, smallest first.
+// `groups` lists the bigger resets the runs led up to, newest first, each compared with the one before it; `latest` is
+// that comparison for the two newest, run by run.
+const RESET_TREND_LABELS = {
+  restage: { name: 'Restage', icon: '🧬', parent: 'Scale Up', grandparent: 'Overclock' },
+  scaleUp: { name: 'Scale Up', icon: '📈', parent: 'Overclock', grandparent: 'Purge' },
+  overclock: { name: 'Overclock', icon: '⏩', parent: 'Purge', grandparent: null },
+}
+const improvement = value => (value === null
+  ? { text: '—', trend: 'none' }
+  : { text: times(value), trend: value >= 1.005 ? 'faster' : value < 0.995 ? 'slower' : 'same' })
+const resetLabel = (name, number) => (number > 0 ? `${name} #${count(number)}` : name)
+
+export const getResetTrends = state => {
+  const trends = state.era?.resetTrends
+  if (!trends) return []
+  return RESET_TREND_KINDS.filter(kind => trends.groups[kind].length > 0).map(kind => {
+    const labels = RESET_TREND_LABELS[kind]
+    const recorded = trends.groups[kind]
+    const groups = recorded.map((group, index) => ({
+      id: `${kind}-${index}`,
+      label: resetLabel(labels.parent, group.number),
+      within: labels.grandparent && group.within > 0 ? resetLabel(labels.grandparent, group.within) : null,
+      count: count(group.count),
+      averageSeconds: getGroupAverage(group),
+      average: formatRunSeconds(getGroupAverage(group)),
+      improvement: improvement(recorded[index + 1] ? compareGroups(group, recorded[index + 1]).ratio : null),
+    }))
+    const comparison = compareGroups(recorded[0], recorded[1])
+    return {
+      kind, ...labels, groups,
+      latest: {
+        // The first run after this history appeared has no known start, so a group can hold runs without a time.
+        average: formatRunSeconds(comparison.average ?? getGroupAverage(recorded[0])),
+        earlierAverage: formatRunSeconds(comparison.earlierAverage ?? getGroupAverage(recorded[1])),
+        matched: comparison.runs.length,
+        improvement: improvement(comparison.ratio),
+        series: [recorded[0], recorded[1]].map(group => (group?.runs ?? []).filter(([, seconds]) => seconds !== null)),
+        runs: comparison.runs.map(run => ({
+          number: run.number,
+          time: formatRunSeconds(run.seconds),
+          earlier: formatRunSeconds(run.earlierSeconds),
+          improvement: improvement(run.ratio),
+        })),
+      },
+    }
+  })
 }

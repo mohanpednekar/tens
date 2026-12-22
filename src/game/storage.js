@@ -7,6 +7,7 @@ import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
 import { DAILY_FORMATS } from './dailyChallenges.js'
 import { normalizeHackathonState } from './hackathon.js'
+import { normalizeResetTrends } from './resetTrends.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
 import { DEV_MODE_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 
@@ -758,7 +759,11 @@ const mergeState = rawSaved => {
       autoPause: normalizeTrialAutoPause(saved.daily?.autoPause),
     },
     hackathon: normalizeHackathonState(saved.hackathon),
-    era: { ...fresh.era, ...(saved.era ?? {}) },
+    era: {
+      ...fresh.era,
+      ...(saved.era ?? {}),
+      ...(saved.era?.resetTrends ? { resetTrends: normalizeResetTrends(saved.era.resetTrends) } : {}),
+    },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },
     hyperscalerCount: saved.hyperscalerCount ?? fresh.hyperscalerCount,
     eonsUpgrades: mergeEonsUpgrades(fresh.eonsUpgrades, saved.eonsUpgrades),
