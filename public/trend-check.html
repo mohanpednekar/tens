@@ -5,5 +5,5 @@ localStorage.setItem('tens_whats_new_seen', '999.0.0')
 localStorage.setItem('tens_theme_preference', q.get('theme') || 'dark')
 localStorage.setItem('tens_theme_style', q.get('style') || 'tens')
 localStorage.setItem('tens_game_state', JSON.stringify(state))
-for (const w of (q.get('w') || '390').split(',')) { const f = document.createElement('iframe'); f.src = '/'; f.title = 'w' + w; f.style.cssText = 'border:0;height:' + (q.get('h') || 960) + 'px;width:' + w + 'px'; document.body.append(f) }
+for (const w of (q.get('w') || '390').split(',')) { const f = document.createElement('iframe'); f.src = '/web/'; f.title = 'w' + w; f.style.cssText = 'border:0;height:' + (q.get('h') || 960) + 'px;width:' + w + 'px'; document.body.append(f) }
 </script>
