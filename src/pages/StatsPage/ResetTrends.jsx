@@ -144,9 +144,9 @@ const Table = styled.table`
   font-size: 0.85rem;
   width: 100%;
 
-  th, td { padding: 0.35rem 0.2rem; text-align: right; vertical-align: top; }
+  th, td { padding: 0.35rem 0.1rem; text-align: right; vertical-align: top; }
   th:first-child, td:first-child { text-align: left; }
-  thead th { color: ${props => props.theme.color.textMuted}; font-size: 0.75rem; font-weight: 500; }
+  thead th { color: ${props => props.theme.color.textMuted}; font-size: 0.7rem; font-weight: 500; }
   tbody th { font-weight: 600; }
   td { white-space: nowrap; }
   tbody tr { border-top: 1px solid ${props => props.theme.color.border}; }
