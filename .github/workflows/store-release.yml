@@ -9,7 +9,8 @@ name: Store release
 #   Tens Public receives only the exact binary already submitted to Apple; no public rebuilds.
 # - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
 # - Automatic iOS: Internal Only after each successful CI run on a push to main, once that commit's
-#   post-merge checks (Mobile build) have passed (that exact SHA, skipped once main has moved on). Public assignment happens in App Store Connect after App Review submission.
+#   post-merge checks (Mobile build) have passed (that exact SHA, skipped once main has moved on).
+#   Public assignment happens in App Store Connect after App Review submission.
 #   No automatic listing/submission.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
@@ -246,9 +247,11 @@ jobs:
 
   # PRs run only the basic checks (CI `test`, CodeQL); the native builds (Mobile build) run after
   # merge. Tens Dev distributes every processed upload automatically, so an upload is a publish: the
-  # automatic internal upload starts only once the commit's post-merge checks have passed. A workflow
-  # that didn't run on the commit (web-only change) doesn't block; a macOS runner-retry re-run gets
-  # 10 minutes to start.
+  # automatic internal upload starts only once the commit's post-merge checks have passed. When Mobile
+  # build didn't run on the commit (web-only change), its newest earlier run on main must have passed;
+  # a macOS runner-retry re-run gets 10 minutes to start; the wait ends early once main moves on. A
+  # commit whose check failed isn't uploaded (re-running Store release doesn't upload either): the next
+  # green merge ships.
   post-merge-checks:
     if: >-
       github.run_attempt == 1 && github.event_name == 'workflow_run' &&
@@ -265,8 +268,8 @@ jobs:
         with:
           workflows: Mobile build
           sha: ${{ github.event.workflow_run.head_sha }}
+          branch: main
           timeout-minutes: '60'
-          missing-grace-minutes: '1'
           failure-grace-minutes: '10'
 
   testflight-preflight:

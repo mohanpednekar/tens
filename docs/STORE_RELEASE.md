@@ -203,8 +203,8 @@ Claude to run it (`store-release` skill).
 - **Tag push** `v*` — when `STORE_AUTO_RELEASE=true`, release to the Play **internal** track
   with listing updates if Android is enabled. Tags do not upload iOS.
 - **Automatic iOS** — **Tens Dev** after every successful CI run on a same-repository push
-  to main (`workflow_run`), for that exact SHA; a run that starts after main has moved on skips,
-  because the newer push uploads instead. Automatic runs only distribute Internal Only builds.
+  to main (`workflow_run`), for that exact SHA, once the commit's post-merge checks (Mobile build) have
+  passed; a run that starts after main has moved on skips, because the newer push uploads instead. Automatic runs only distribute Internal Only builds.
   They do not populate Tens Public, edit the App Store listing or submit for App Review.
 - **Pre-1.0 manual TestFlight** skips App Store listing, images and release notes; an explicit
   `ios_action: submit` keeps its existing review behavior and listing choice.

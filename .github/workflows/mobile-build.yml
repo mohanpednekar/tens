@@ -28,9 +28,10 @@ on:
 permissions:
   contents: read
 
+# Runs on main always finish: store-release.yml waits for them before the internal TestFlight upload.
 concurrency:
-  group: mobile-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: mobile-build-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'manual' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   android:
