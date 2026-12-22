@@ -249,9 +249,9 @@ jobs:
   # merge. Tens Dev distributes every processed upload automatically, so an upload is a publish: the
   # automatic internal upload starts only once the commit's post-merge checks have passed. When Mobile
   # build didn't run on the commit (web-only change), its newest earlier run on main must have passed;
-  # a macOS runner-retry re-run gets 10 minutes to start; the wait ends early once main moves on. A
-  # commit whose check failed isn't uploaded (re-running Store release doesn't upload either): the next
-  # green merge ships.
+  # a macOS runner-retry re-run gets 10 minutes to start; the wait ends early once main moves on (then
+  # preflight skips). A red Mobile build on main blocks the uploads of later web-only merges too:
+  # re-run it or merge a native fix, and later merges ship once it's green.
   post-merge-checks:
     if: >-
       github.run_attempt == 1 && github.event_name == 'workflow_run' &&
@@ -271,6 +271,7 @@ jobs:
           branch: main
           timeout-minutes: '60'
           failure-grace-minutes: '10'
+          on-superseded: skip # preflight's own "main moved past" check then skips the upload
 
   testflight-preflight:
     needs: post-merge-checks

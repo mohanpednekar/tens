@@ -701,7 +701,8 @@ store builds come from `store-release.yml` (below) or a local build with the rea
 publishing: Tens Dev distributes every processed upload automatically, so `store-release.yml`'s
 `post-merge-checks` job (shared `wait-for-workflows` action in `mohanpednekar/.github`, up to 60 min)
 waits for this workflow to pass on the commit before the automatic internal upload starts. A failure means
-no TestFlight build for that commit (fix forward; the next green merge ships). A run that didn't trigger
+no TestFlight build for that commit, nor for later web-only merges: re-run the failed Mobile build or merge a
+native fix, and later merges ship once it's green. A run that didn't trigger
 (web-only change) is judged by its newest earlier run on main, which must have passed (so a later web-only merge
 can't ship an unchecked native change); a macOS runner-retry re-run gets 10 minutes to start, and the wait ends
 early once main moves on. Runs on main are never cancelled by a newer push.
