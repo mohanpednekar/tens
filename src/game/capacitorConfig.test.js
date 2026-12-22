@@ -152,6 +152,13 @@ describe('Capacitor foundation (#70)', () => {
   })
 })
 
+describe('Vitest timeout under Stryker', () => {
+  it('raises the per-test timeout only inside Stryker test-runner workers', () => {
+    expect(createViteConfig({ env: {} }).test.testTimeout).toBeUndefined()
+    expect(createViteConfig({ env: { STRYKER_MUTATOR_WORKER: '0' } }).test.testTimeout).toBe(30000)
+  })
+})
+
 describe('Android release configuration', () => {
   const read = file => readFileSync(join(root, file), 'utf8')
 
