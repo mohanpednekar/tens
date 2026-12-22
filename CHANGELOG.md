@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
+- Firmware Automation and Upgrades tuck controls against the right edge of their rows; use the usual Firmware navigation instead of a duplicate Upgrades shortcut.
 
 ### Deprecated
 

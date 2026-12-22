@@ -696,14 +696,13 @@ attention. Header shows the spendable PP (`aria-label="purge points display"`) o
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
 Rows are grouped by feature, with operation and acquisition on separate screens:
 - 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
-  on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). A single Automation upgrades
-  shortcut leads to the acquisition screen. Fully owned Factory tier controls use compact tiles.
+  on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). The normal Firmware navigation opens Upgrades. Fully owned Factory tier controls use compact tiles.
 - ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
   milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
   purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
   Compute autobuyers list locked Reboot milestone tiles here; purchase of Power Auto-charge stays on Power.
   The existing progression gates and owned-plus-next tier reveal are unchanged. In both screens, labels
-  stay left and the control group centers and wraps within its own column; the two tier columns remain
+  stay left and the control group aligns to the right and wraps within its own column; the two tier columns remain
   aligned under Tickspeed and Buy.
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
