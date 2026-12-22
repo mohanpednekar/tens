@@ -477,11 +477,11 @@ jobs:
             echo "DEPALERT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          # Open Dependabot dependency-update PRs (separate from the claude/auto-* list
-          # above), so the prompt can tell whether an alert above already has a fix in
-          # flight before deciding to act on it directly.
+          # Open dependency-update PRs, Dependabot security updates and Renovate (separate
+          # from the claude/auto-* list above), so the prompt can tell whether an alert above
+          # already has a fix in flight before deciding to act on it directly.
           dependabot_prs=$(gh pr list --state open --limit 100 --json number,headRefName,title \
-            --jq '[.[] | select(.headRefName | startswith("dependabot/"))]
+            --jq '[.[] | select(.headRefName | startswith("dependabot/") or startswith("renovate/"))]
                   | .[] | "- #\(.number) (\(.headRefName)): \(.title)"')
           {
             echo "dependabot_prs<<DEPPR_EOF"
@@ -858,7 +858,7 @@ jobs:
           then medium, then low):
           $DEPENDABOT_ALERTS
 
-          Currently-open Dependabot dependency-update PRs (branch: title) — cross-check these
+          Currently-open dependency-update PRs, Dependabot and Renovate (branch: title) — cross-check these
           against the alerts above before deciding an alert needs a fix of your own; a fix
           already in flight there means Phase 0(b) above (or the daily PR babysitter routine,
           once its checks pass) already has it covered:
@@ -971,6 +971,10 @@ jobs:
               push your own commits to a `dependabot/*` branch). If the branch is NOT behind
               main, the failure is a real issue with the bump itself — leave it for a human, do
               not attempt a code fix.
+            - For a Renovate PR (branch starts with `renovate/`): never push to the branch
+              (Renovate stops updating a branch someone else edited). If it is behind main,
+              Renovate rebases it on its own next run; otherwise the failure is a real issue
+              with the bump — leave it for a human, do not attempt a code fix.
             - For any other non-`claude/auto-*` PR, only act if you can identify a genuine,
               small, confidently-correct fix; otherwise leave it for a human rather than guessing.
             - After handling one PR this way, end the run — do not also attempt Phase A or B.
@@ -979,9 +983,10 @@ jobs:
             before high; lowest alert number breaks a tie) — a real, disclosed vulnerability
             outranks the feature/maintenance backlog the same way a broken main outranks
             everything else:
-            - First check whether "Currently-open Dependabot dependency-update PRs" already
+            - First check whether "Currently-open dependency-update PRs" already
               has an entry for the same package (match by package name against the PR title
-              or branch). If so, a fix is already in flight — Phase 0(b) above (if it's
+              or branch; for a grouped Renovate PR such as `renovate/minor-patch`, check its
+              body's update table with `gh pr view <number> --json body`). If so, a fix is already in flight — Phase 0(b) above (if it's
               failing) or the daily PR babysitter routine (once its checks pass) already has it covered, so
               skip straight to whichever of (a)/(b) actually applies instead of duplicating
               that work here.
@@ -1226,9 +1231,9 @@ jobs:
           - Never change the dev/test server host binding away from 127.0.0.1.
           - Never use `--no-verify`, never skip or delete a failing test to make it pass, never
             force-push, and never push directly to main.
-          - Never push your own commits to a `dependabot/*` branch — Dependabot owns that
-            branch's content; the only allowed interaction is the `@dependabot rebase` comment
-            described in Phase 0(b).
+          - Never push your own commits to a `dependabot/*` or `renovate/*` branch — the bot owns
+            that branch's content; the only allowed interaction is the `@dependabot rebase`
+            comment described in Phase 0(b).
           - Never call the Dependabot alerts API to dismiss an alert directly — an alert closes
             automatically once the vulnerable version is gone from a merged fix; only Phase
             0(c)'s actual dependency bump (or a human) may resolve one.
