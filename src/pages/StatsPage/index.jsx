@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 import StatCard from 'components/StatCard'
-import { getStatsOverview, getStatsSections } from 'game/stats'
+import { getResetTrends, getStatsOverview, getStatsSections } from 'game/stats'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
+import ResetTrends from './ResetTrends'
 
 // Stats screen (page id 'stats') — a pure renderer of `game/stats` selectors. Reached directly via AppNav,
 // gate-exempt like Milestones. Hero tiles on top, then one card per reached layer; only a
@@ -145,7 +146,10 @@ const StatsPage = ({ game }) => {
   const { state } = game
   const [expanded, setExpanded] = useState({})
   const overview = getStatsOverview(state)
-  const sections = getStatsSections(state)
+  const trends = getResetTrends(state)
+  const sections = getStatsSections(state).flatMap(section => (section.id === 'factory' && trends.length > 0
+    ? [section, { id: 'resetTrends', name: 'Reset trends', icon: '📉', tone: 'accent', note: 'Average game time per run', trends }]
+    : [section]))
 
   return (
     <RootDiv aria-label="stats page">
@@ -184,7 +188,8 @@ const SectionCard = ({ section, open, onToggle }) => {
       <SectionBody id={controls} hidden={!open}>
         {open && <>
           {section.note && <Label>{section.note}</Label>}
-          <Grid>
+          {section.trends && <ResetTrends trends={section.trends} />}
+          {section.stats && <Grid>
             {section.stats.map(stat => (
               <Tile $wide={stat.wide} key={stat.id}>
                 <dt>{stat.label}</dt>
@@ -196,7 +201,7 @@ const SectionCard = ({ section, open, onToggle }) => {
                 )}
               </Tile>
             ))}
-          </Grid>
+          </Grid>}
         </>}
       </SectionBody>
     </Section>
