@@ -1,7 +1,7 @@
-# Graph Report - tens  (2026-12-21)
+# Graph Report - tens  (2026-12-22)
 
 ## Corpus Check
-- 601 files · ~1,247,025 words
+- 602 files · ~1,247,435 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 35 file(s) not represented in the graph (top: (none) 13, .xml 9, .properties 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a6958402`
+- Built from commit: `6c9f752a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -369,12 +369,12 @@
   docs/AUTOMATION.md → scripts/verify-maintainer-checklist.mjs
 - `Stage approved iOS screenshots (draft only)` --references--> `sha256()`  [INFERRED]
   docs/STORE_RELEASE.md → scripts/store-assets/production-draft.mjs
-- `PP over actual powers, not excess (2026-11-23)` --references--> `getPrestigePointsAwarded()`  [INFERRED]
-  docs/DESIGN_HISTORY.md → src/game/engine.js
 - `Kernel shop (#414) — 2026-11-23` --references--> `getEonsAwarded()`  [INFERRED]
   docs/DESIGN_HISTORY.md → src/game/engine/metaProgression.js
-- `Tier autobuyer/tier-tickspeed-autobuyer milestones` --references--> `purgeGame()`  [INFERRED]
-  docs/ECONOMY_REFERENCE.md → src/game/engine.js
+- `Data Stream balance kept through Prestige (#1096)` --references--> `buildEraIntroReset()`  [INFERRED]
+  docs/DESIGN_HISTORY.md → src/game/engine.js
+- `Changed` --references--> `normalizePoolMemoryCapacity()`  [INFERRED]
+  CHANGELOG.md → src/game/engine.js
 
 ## Import Cycles
 - None detected.
@@ -1594,7 +1594,7 @@ Cohesion: 0.67
 Nodes (3): [0.42.0] - 2026-11-26, Added, Changed
 
 ## Knowledge Gaps
-- **176 isolated node(s):** `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js`, `file:src/pages/SettingsPage/ManualSaveSection.jsx` (+171 more)
+- **176 isolated node(s):** `github>mohanpednekar/.github`, `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js`, `file:src/game/storagePrefix.test.js` (+171 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2418 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1602,15 +1602,15 @@ Nodes (3): [0.42.0] - 2026-11-26, Added, Changed
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `2024-05-24 - Content Security Policy (CSP) unsafe-eval` connect `useIncrementalGame.js` to `JSMinuteEngine`?**
-  _High betweenness centrality (0.395) - this node is a cross-community bridge._
+  _High betweenness centrality (0.427) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `JS_FreeValue()` (e.g. with `describe_exception()` and `tens_js_eval()`) actually correct?**
   _`JS_FreeValue()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js`, `file:src/game/storagePrefix.js` to the rest of the system?**
+- **What connects `github>mohanpednekar/.github`, `file:scripts/lint-conflict-markers.mjs`, `file:scripts/lint-conflict-markers.test.js` to the rest of the system?**
   _176 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `MinuteEngineError` connect `JSMinuteEngine` to `ICloudBackupPlugin`, `MinuteModel`?**
-  _High betweenness centrality (0.374) - this node is a cross-community bridge._
+  _High betweenness centrality (0.403) - this node is a cross-community bridge._
 - **Are the 401 inferred relationships involving `JS_IsException()` (e.g. with `build_arg_list()` and `build_backtrace()`) actually correct?**
   _`JS_IsException()` has 401 INFERRED edges - model-reasoned connections that need verification._
 - **Should `JS_FreeAtom` be split into smaller, more focused modules?**

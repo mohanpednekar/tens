@@ -9822,6 +9822,7 @@ direct-merge exclusions apply) with a current-head `APPROVE` (or passing `verify
 still never do. Accepted trade-offs, documented in `docs/AUTOMATION.md` "Auto-merge": only required
 checks gate it, PRs can land out of PR-number order, and a write-access push doesn't disarm it before
 the next daily run. "Allow auto-merge" must stay on (it was previously described as best turned off).
+Superseded 2026-12-21 by "Auto-merge armed by a workflow once CI passes" at the end of this file.
 
 ## engine.js split: barrel + one leaf domain per PR (2026-11, #1212)
 
@@ -10022,3 +10023,15 @@ No tier costs, Boost strengths, durations, or unlock thresholds change.
 ### Firmware: operation and upgrades (2026-12-21)
 
 Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Factory tier controls collapse into compact tiles once all tier automations are owned (even if their speed can still be upgraded); Upgrades retains each current speed and purchase multiple even at max. This changes navigation, not unlock thresholds, PP costs, or automation rules.
+
+## Auto-merge armed by a workflow once CI passes (2026-12-21)
+
+Supersedes "PR babysitter may enable auto-merge (2026-11)" above. The maintainer chose a shared
+`auto-merge.yml` (reusable workflow in `mohanpednekar/.github`) over the babysitter-only rule: it arms
+auto-merge (merge commit) on the maintainer's PRs once `CI` succeeds on the head commit, with no
+adversarial `APPROVE` marker, and disarms on a new push, a CI failure or a hold label. Rejected
+alternative: keeping the babysitter as the only arming path, which held merges for up to a day and
+tied them to the review marker. Kept from the old rule: drafts, hold labels, `revert-deploy/*`,
+`release/next`, workflow-control files, and every branch that workflows or agents open stay excluded,
+so autonomous runs keep their never-self-merge rule. It runs on `pull_request_target` so a PR can't
+loosen its own exclusions.

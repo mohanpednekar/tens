@@ -190,7 +190,8 @@ engine (`devin-autonomous-maintenance.yml`; `workflow_dispatch` only since 2026-
 `DEVIN_CLI_CREDENTIALS`; git/`gh` via `GH_AUTOMATION_PAT`). Both engines share one 5-open-PR ceiling
 (`claude/auto-*` + `devin/auto-*` together) and the same merge path. No workflow follows up on, refreshes or merges
 PRs: a daily Claude Code scheduled routine (the "PR babysitter", `docs/AUTOMATION.md`) does that, processing
-PRs in ascending PR-number order (it may arm auto-merge, so a PR can land out of order).
+PRs in ascending PR-number order; `auto-merge.yml` arms auto-merge on maintainer PRs once CI passes, so a
+PR can land out of order.
 The Devin prompt has no file-scope restriction (it may edit `.github/workflows/`, its own file
 included), but every change lands via PR and workflow-file changes stay human-gated. On your own PR,
 loop check feedback → address → resolve threads until mergeable before the run ends (post-run feedback
@@ -227,10 +228,10 @@ check at draft creation, multiple adversarial-review rounds once ready. Full det
 
 **After the final commit** on a finished PR: run the adversarial `code-reviewer`, post its
 `<!-- adversarial-review sha=… verdict=… -->` marker as a PR comment, and mark the PR ready on
-`APPROVE`. Only the PR babysitter routine enables GitHub auto-merge, and only on a PR not excluded from
-direct merge (all direct-merge exclusions apply) with a current-head `APPROVE` (for `release/next`: a passing
-`verify-pr`), no conflicts and no unresolved threads — pending checks don't block arming; every other
-agent/workflow never does. Never force-merge,
+`APPROVE`. GitHub auto-merge is armed only by `auto-merge.yml`, on the maintainer's PRs once `CI` passes
+on the head commit (no `APPROVE` needed; maintainer decision 2026-12-21), never on drafts, hold labels,
+workflow- or agent-opened branches, `revert-deploy/*`, `release/next` or workflow-control files; no
+other agent or workflow enables it. Never force-merge,
 never push to `main`, never GitHub-approve your own PR. Full detail: `CLAUDE.md` Pull requests +
 `docs/AUTOMATION.md` Auto-merge.
 
