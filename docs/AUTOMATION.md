@@ -645,8 +645,8 @@ outside this repo, so if it still disarms PRs without an `APPROVE` marker, that 
 update. Requires the repo setting **"Allow auto-merge"** (Settings → General) to stay on.
 
 Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
-- it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL,
-  mobile builds) doesn't stop an armed merge, unlike direct merge's "nothing still running";
+- it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL)
+  doesn't stop an armed merge (mobile builds no longer run on PRs; they gate the TestFlight upload), unlike direct merge's "nothing still running";
 - an armed PR can land **out of PR-number order** when its checks finish first;
 - GitHub itself doesn't disarm on a push by someone with write access; `auto-merge.yml` does, on the
   push's `synchronize` event, and re-arms once `CI` passes on the new head.
@@ -680,8 +680,9 @@ session):
 
 ### Mobile build (`mobile-build.yml`)
 
-Deterministic (no agent, no secrets, `contents: read`) — the CI half of the Capacitor native
-apps (#70). Runs on `workflow_dispatch` and on push-to-`main`/PRs whose diff touches `android/**`,
+Deterministic (no agent, no secrets, `contents: read`) — the post-merge half of the Capacitor native
+apps (#70). PRs run only the basic checks (`test`, CodeQL), so this runs after merge: on
+`workflow_dispatch` and on pushes to `main` whose diff touches `android/**`,
 `ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock`, the Apple
 Watch engine (`src/watch/**`, `src/game/minute*.js`, `scripts/build-watch-engine.mjs`) or the
 workflow itself. `android` (ubuntu, JDK 21) runs `yarn build:capacitor` → `cap sync android` →
@@ -696,7 +697,15 @@ for the watchOS Simulator and, best effort, boots a watch simulator and captures
 (home, countdown, round, last seconds, result) through the debug-only `-TensWatchShowcaseMs`
 launch argument. They upload as the `tens-watch-screenshots` artifact and are also printed as
 Base64 in the job log, since artifact downloads can be unavailable to agents. Its artifacts are never store-uploadable;
-store builds come from `store-release.yml` (below) or a local build with the real upload key.
+store builds come from `store-release.yml` (below) or a local build with the real upload key. It gates
+publishing: Tens Dev distributes every processed upload automatically, so `store-release.yml`'s
+`post-merge-checks` job (shared `wait-for-workflows` action in `mohanpednekar/.github`, up to 60 min)
+waits for this workflow to pass on the commit before the automatic internal upload starts. A failure means
+no TestFlight build for that commit, nor for later web-only merges: re-run the failed Mobile build or merge a
+native fix, and later merges ship once it's green. A run that didn't trigger
+(web-only change) is judged by its newest earlier run on main, which must have passed (so a later web-only merge
+can't ship an unchecked native change); a macOS runner-retry re-run gets 10 minutes to start, and the wait ends
+early once main moves on. Runs on main are never cancelled by a newer push.
 
 ### Store assets (`store-assets.yml`)
 
@@ -726,7 +735,8 @@ Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable
 `STORE_AUTO_RELEASE` is `true` (Play internal only; Play production promotes a tested version code).
-TestFlight Internal Only uploads after each successful CI run on a push to main (that exact SHA; skipped once main moves on);
+TestFlight Internal Only uploads after each successful CI run on a push to main, once the `post-merge-checks` job has seen
+Mobile build pass for that commit (that exact SHA; skipped once main moves on);
 the public beta goes nightly at 00:07 UTC with three hourly retries (01:07 to 03:07 UTC) that can claim the day again only while it has no upload,
 independently of release tags. Unchanged SHAs skip the signed runner. Each automatic channel claims
 its upload and records actual uploads separately; a newer internal push replaces an internal build whose distribution never finished.
