@@ -1529,7 +1529,7 @@ const eraGameCore = state => {
       startedAtActiveSeconds: activeSeconds,
       recentPrestiges: recordPrestige(state, 'reboot', nextEraCount, rebootSeconds),
       // Reboot also ends an active Challenge, so unlike a Purge it starts a new cycle even from inside one.
-      ...(state.era?.resetTrends ? { resetTrends: recordReset(state.era.resetTrends, 'cycle') } : {}),
+      ...(state.era?.resetTrends ? { resetTrends: recordReset(state.era.resetTrends, 'abandon', { purge: getLifetimePurges(state) + 1 }) } : {}),
     },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
@@ -8249,7 +8249,7 @@ export const exitChallenge = state => {
 // reference before the main game is unlocked or while production is frozen (Purge instead).
 export const restartPurge = state => {
   if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
-  const reset = withResetTrend(state, clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state)), 'cycle')
+  const reset = withResetTrend(state, clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state)), 'abandon')
   if (!getActiveChallenge(state)) return reset
   return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
 }
@@ -8581,7 +8581,7 @@ export const normalizeOverclockFastCap = state => typeof state.overclockFastCapE
 const withinOverclockFastCap = state => !normalizeOverclockFastCap(state)
   && (state.scaleUpCount ?? 0) <= OVERCLOCK_FAST_SCALE_UP_CAP
 
-// Adds one reset to the Stats run history (game/resetTrends.js). `reset` = 'restage' | 'scaleUp' | 'overclock' | 'cycle'.
+// Adds one reset to the Stats run history (game/resetTrends.js). `reset` is recordReset's.
 // Challenge, Sprint and Hackathon runs play by other rules, so they leave the history alone; the paused Factory's clock and
 // counts come back unchanged afterwards.
 const withResetTrend = (before, after, reset) => after === before || isIsolatedFactoryRun(before)

@@ -762,7 +762,7 @@ const mergeState = rawSaved => {
     era: {
       ...fresh.era,
       ...(saved.era ?? {}),
-      ...(saved.era?.resetTrends ? { resetTrends: normalizeResetTrends(saved.era.resetTrends) } : {}),
+      ...(saved.era?.resetTrends !== undefined ? { resetTrends: normalizeResetTrends(saved.era.resetTrends) } : {}),
     },
     eons: { ...fresh.eons, ...(saved.eons ?? {}) },
     hyperscalerCount: saved.hyperscalerCount ?? fresh.hyperscalerCount,

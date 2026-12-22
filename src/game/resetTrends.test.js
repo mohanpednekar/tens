@@ -24,6 +24,8 @@ const restage = (state, seconds, xp) => {
     ...waited, owned: { ...waited.owned, [LAST_TIER]: 1 }, purge: { ...waited.purge, xp },
   })
 }
+// Purge once done and the last tier bought: every name on the card is known to the player.
+const revealAll = state => ({ ...state, purge: { ...state.purge, count: Math.max(1, state.purge.count) }, purchased: { ...state.purchased, [LAST_TIER]: 1 } })
 const groups = (state, kind) => state.era.resetTrends.groups[kind]
 
 describe('reset trends', () => {
@@ -41,7 +43,7 @@ describe('reset trends', () => {
     state = purge(state, 50)
     state = overclock(state, 25)
     expect(groups(state, 'overclock').map(({ number, runs }) => [number, runs])).toEqual([[2, [[1, 25]]], [1, [[1, 100]]]])
-    const view = getResetTrends(state)
+    const view = getResetTrends(revealAll(state))
     expect(view.map(trend => trend.kind)).toEqual(['scaleUp', 'overclock'])
     expect(view[1].latest.improvement).toEqual({ text: '×4', trend: 'faster' })
     expect(view[1].groups.map(group => group.label)).toEqual(['Purge #2', 'Purge #1'])
@@ -90,6 +92,7 @@ describe('reset trends', () => {
     let state = scaleUp(start(), 10)
     state = scaleUp(restartPurge(wait(state, 5)), 4)
     expect(groups(state, 'scaleUp').map(group => group.runs)).toEqual([[[1, 4]], [[1, 10]]])
+    expect(groups(state, 'scaleUp').map(group => Boolean(group.endedEarly))).toEqual([false, true])
     state = eraGame({ ...state, purge: { ...state.purge, points: ERA_ELIGIBILITY_PP } })
     state = scaleUp(state, 2)
     expect(groups(state, 'scaleUp').map(group => group.runs)).toEqual([[[1, 2]], [[1, 4]], [[1, 10]]])
@@ -102,7 +105,7 @@ describe('reset trends', () => {
     expect(groups(state, 'scaleUp')).toEqual([{ number: null, within: 1, count: 2, runs: [[5, null], [6, 6]] }])
     state = overclock(state, 10)
     expect(groups(state, 'overclock')).toEqual([])
-    expect(getResetTrends(state)[0].groups[0].label).toBe('Overclock')
+    expect(getResetTrends(revealAll(state))[0].groups[0].label).toBe('Overclock')
   })
 
   it('caps groups and runs but keeps counting', () => {
@@ -135,11 +138,65 @@ describe('reset trends', () => {
       ...normalizeResetTrends(null),
       groups: { restage: [], scaleUp: [{ number: null, within: null, count: 1, runs: [[1, null]] }], overclock: [] },
     })
-    expect(getResetTrends(repaired)[0].latest).toMatchObject({ average: '—', improvement: { text: '—' } })
+    expect(getResetTrends(revealAll(repaired))[0].latest).toMatchObject({ average: '—', improvement: { text: '—' } })
     expect(() => scaleUp(repaired, 1)).not.toThrow()
 
     saveGameState(start())
     expect(loadGameState().era.resetTrends).toBeUndefined()
+  })
+
+  it.each([false, 0, '', 'x', []])('starts over from unreadable history (%j)', damaged => {
+    const state = start()
+    saveGameState({ ...state, era: { ...state.era, resetTrends: damaged } })
+    const loaded = loadGameState()
+    expect(loaded.era.resetTrends).toEqual(normalizeResetTrends(null))
+    expect(groups(scaleUp(loaded, 5), 'scaleUp')[0].runs).toEqual([[1, 5]])
+  })
+
+  it('does not reopen an older group when the newest one is unreadable', () => {
+    const old = { number: 1, within: 1, count: 1, runs: [[1, 9]] }
+    const { open, groups: kept } = normalizeResetTrends({ open: { scaleUp: true }, groups: { scaleUp: [{ runs: 'bad' }, old] } })
+    expect(open.scaleUp).toBe(false)
+    expect(kept.scaleUp).toEqual([old])
+  })
+
+  it('names nothing the player has not reached', () => {
+    const first = scaleUp(start(), 10)
+    expect(getResetTrends(first)).toEqual([])
+    const nearLast = { ...first, purchased: { ...first.purchased, [LAST_TIER]: 1 } }
+    expect(getResetTrends(nearLast).map(trend => trend.kind)).toEqual(['scaleUp'])
+    expect(getResetTrends(nearLast)[0].groups[0]).toMatchObject({ label: 'Overclock #1', within: null })
+    const overclocked = overclock(first, 10)
+    expect(getResetTrends(overclocked).map(trend => trend.kind)).not.toContain('overclock')
+  })
+
+  it('keeps one Purge number for a cycle interrupted by a Challenge win', () => {
+    const fresh = start()
+    let state = overclock({
+      ...fresh, autobuyers: { ...fresh.autobuyers, [TIER_DEFINITIONS[0].id]: 1 }, purge: { ...fresh.purge, count: 15 },
+    }, 10)
+    state = enterChallenge('F1')(state)
+    state = purge(state, 30)
+    expect(state.challenges.active).toBeNull()
+    expect(state.purge.count).toBe(16)
+    state = overclock(state, 4)
+    expect(groups(state, 'overclock')).toEqual([{ number: 16, within: null, count: 2, runs: [[1, 10], [2, 4]] }])
+  })
+
+  it('tells an abandoned Purge from the one that reuses its number', () => {
+    const state = overclock(restartPurge(overclock(start(), 50)), 25)
+    expect(getResetTrends(revealAll(state)).at(-1).groups.map(({ label, within }) => [label, within]))
+      .toEqual([['Purge #1', null], ['Purge #1', 'ended early']])
+  })
+
+  it('lists unmatched runs too', () => {
+    let state = start()
+    for (const seconds of [10, 20]) state = scaleUp(state, seconds)
+    state = scaleUp(overclock(state, 5), 5)
+    const { latest } = getResetTrends(revealAll(state)).find(trend => trend.kind === 'scaleUp')
+    expect(latest.matched).toBe(1)
+    expect(latest.runs.map(({ number, time, earlier, improvement }) => [number, time, earlier, improvement.text]))
+      .toEqual([[1, '5s', '10s', '×2'], [2, '—', '20s', '—']])
   })
 
   it('formats short runs with a decimal', () => {

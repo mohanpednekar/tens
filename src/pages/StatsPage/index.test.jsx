@@ -41,7 +41,7 @@ describe('StatsPage', () => {
     const { rerender } = renderWithTheme(<StatsPage game={{ state: { ...base, intro } }} />)
     expect(screen.queryByLabelText('Reset trends stats')).toBeNull()
 
-    rerender(<ThemeProvider theme={buildTheme('dark')}><StatsPage game={{ state: { ...base, intro, era: { count: 0, resetTrends } } }} /></ThemeProvider>)
+    rerender(<ThemeProvider theme={buildTheme('dark')}><StatsPage game={{ state: { ...base, intro, purge: { ...base.purge, count: 1 }, purchased: { ...base.purchased, tier10: 1 }, era: { count: 0, resetTrends } } }} /></ThemeProvider>)
     expect(screen.getByRole('button', { name: 'show Overclock trends' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'show Scale Up trends' }))
     expect(screen.getByLabelText('Scale Up comparison')).toHaveTextContent('×2 faster')
