@@ -629,26 +629,27 @@ internal, nightly public) waits for the next push or slot instead. Any allowed S
 
 ### Auto-merge
 
-**Only the PR babysitter routine enables GitHub auto-merge** (maintainer standing rule, reversing
-the 2026-11-21 decision in `docs/DESIGN_HISTORY.md`; its own scheduled-task prompt is the authority).
-Processing PRs in ascending PR-number order, it arms auto-merge (merge method `merge`) only on a PR not
-excluded from direct merge — every `CLAUDE.md` "Direct merge" / "PR babysitter" exclusion applies
-(workflow-control fail-closed rule, `revert-deploy/*`, `do-not-merge`/`wip`/`hold`, drafts) — that has
-an adversarial `APPROVE` marker for the current head (for `release/next`: a passing `verify-pr`), no
-conflicts and no unresolved threads. Pending checks do **not** block arming — arming while CI runs is
-the point, and GitHub merges once the required checks pass; it may instead merge directly when every
-check is already green. On its next run it re-checks armed PRs and disarms any whose head lost its
-`APPROVE` (for `release/next`: re-runs `verify-pr` on the new head). Workflows,
-autonomous runs, Devin and dev-team roles never enable it; maintainer-driven interactive sessions
-merge directly (`CLAUDE.md` "Direct merge"). Requires the repo setting **"Allow auto-merge"**
-(Settings → General) to stay on.
+**`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
+the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
+`mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
+and on PR pushes, label changes and draft toggles (`pull_request_target`, so main's copy of the caller runs), and looks at the PR as it is now: on a maintainer PR
+whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
+head); otherwise it disarms. So a new push disarms it until CI passes again. Never armed: drafts, forks,
+outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
+(`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
+`chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
+touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
+`GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive
+sessions still merge directly under "Direct merge"; the babysitter's own scheduled-task prompt lives
+outside this repo, so if it still disarms PRs without an `APPROVE` marker, that prompt needs the same
+update. Requires the repo setting **"Allow auto-merge"** (Settings → General) to stay on.
 
 Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
 - it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL,
   mobile builds) doesn't stop an armed merge, unlike direct merge's "nothing still running";
 - an armed PR can land **out of PR-number order** when its checks finish first;
-- a push by someone **with write access** (agents pushing with `GH_AUTOMATION_PAT`) does not disarm
-  it, so a new head can merge on green required checks before the next daily run re-reviews it.
+- GitHub itself doesn't disarm on a push by someone with write access; `auto-merge.yml` does, on the
+  push's `synchronize` event, and re-arms once `CI` passes on the new head.
 
 Merge commits only: the Main ruleset's
 `allowed_merge_methods` is `merge` + `rebase`; squash is rejected (issue #343). The former low-risk
@@ -660,7 +661,7 @@ adversarial reviewer on the final head → post the
 `<!-- adversarial-review sha=<headOid> verdict=… -->` marker (via
 `scripts/adversarialReviewMarker.js`'s formatter) → on APPROVE mark ready. `NEEDS_CHANGES`/`BLOCK`:
 fix and re-review. Never merge, enable auto-merge, force-merge, push to `main`, or GitHub-approve
-your own PR (autonomous workflow runs, Devin, dev-team roles).
+your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` is the only workflow that arms auto-merge.
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
@@ -670,7 +671,7 @@ session):
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
-- "Allow auto-merge" in Settings → General **on** (the PR babysitter arms auto-merge — see
+- "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
   workflow-control entries (workflows, actions, CODEOWNERS, automation-token scripts, the reviewer agent)
@@ -888,8 +889,8 @@ cheap while work is still private to the session, heavier once other reviewers c
    (human, Copilot, other bots) — per `CLAUDE.md`'s existing "keep repeating check → address → push
    until status quo" loop. Don't stop after the first round just because it was addressed; a
    finding that recurs after a fix means dig for the root cause, not declare done.
-4. **Merging.** No workflow merges anything. The babysitter may arm auto-merge under the conditions in
-   "Auto-merge". A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
+4. **Merging.** Only `auto-merge.yml` arms auto-merge, once CI passes, under the conditions in
+   "Auto-merge"; no other workflow merges anything. A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
    with `main`, then re-reviewed for the new head), every required check is complete and passing,
    nothing is still running, no review threads are unresolved, and an adversarial `APPROVE` marker
    exists for the **current head SHA**. Autonomous workflow runs, Devin and
