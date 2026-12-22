@@ -114,8 +114,15 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
   await drag(page, { x: 363, y: 500 }, { x: 362, y: 130 })
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40)
   await expect(title(page, 'Achievements')).toBeAttached()
-  await page.mouse.move(280, 320)
-  await page.mouse.wheel(0, -10000)
+  // Let the touch fling settle first, or it keeps scrolling past a reset.
+  let settled = -1
+  await expect.poll(async () => {
+    const y = await page.evaluate(() => window.scrollY)
+    const done = y === settled
+    settled = y
+    return done
+  }, { intervals: [300] }).toBe(true)
+  await page.evaluate(() => window.scrollTo(0, 0))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await drag(page, { x: 382, y: 74 }, { x: 140, y: 76 })
   await expect(title(page, 'Achievements')).toBeVisible()
@@ -148,10 +155,11 @@ test('Firmware’s inner tabs take precedence over the compact Systems group', a
   await expect(active).toHaveText(/Automation/)
   const tabSurface = page.locator('main[data-swipe-views]')
   await expect(tabSurface).toBeVisible()
-  // Start in the heading-to-tab gap, not on an interactive upgrade control.
+  // Start in the heading-to-tab gap, not on an interactive upgrade control; a toast would cover it.
+  await page.addStyleTag({ content: '[aria-label="achievement notifications"]{display:none}' })
   const tabTop = (await tabs.boundingBox()).y
   await swipe(page, true, tabTop - 6)
-  await expect(active).toHaveText(/Prestige/)
+  await expect(active).toHaveText(/Upgrades/)
   await expect(title(page, 'Firmware Upgrades')).toBeVisible()
   await swipe(page, false, tabTop - 6)
   await expect(active).toHaveText(/Automation/)
@@ -402,6 +410,7 @@ test('title icons navigate instantly with reduced motion and stay off split titl
   await expect(page.locator('[data-swipe-preview] h1')).toHaveCount(0)
 
   await page.setViewportSize({ width: 1133, height: 744 })
+  await emulateSeamlessFold(page)
   await expect(page.getByRole('region', { name: 'Side: Achievements' })).toBeVisible()
   await expect(page.locator('[data-page-neighbor]')).toHaveCount(0)
 })
