@@ -1138,7 +1138,7 @@ Reboot durations use active play since the previous Reboot (or since starting th
 without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
 
 **Reset trends** (`ResetTrends.jsx`, right after Factory, open by default): a segmented choice of the soft resets that have history
-and whose bigger reset is revealed by the Manual's own rule (opens on the biggest; no card while there are none), then two panels. The first compares the two newest groups: each one's average time over
+and whose bigger reset is revealed by the Manual's own rule (opens on the biggest; no card while there are none), then two panels (side by side from 38rem). The first compares the two newest groups: each one's average time over
 the run numbers both timed (so it can differ from the group's own average in the second panel), how many matched, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
 second lists up to 10 groups, newest first: label, run count, average with a bar, and Improvement over the group before it.
 
