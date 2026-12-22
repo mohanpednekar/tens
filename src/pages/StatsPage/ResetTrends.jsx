@@ -33,6 +33,14 @@ const PickerButton = styled(Button)`
   `}
 `
 
+const Panels = styled.div`
+  align-items: start;
+  display: grid;
+  gap: 0.55rem;
+
+  @container stats (min-width: 38rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+`
+
 const Panel = styled.div`
   background: ${props => props.theme.color.surfaceSunken};
   border-radius: ${props => props.theme.radius.sm};
@@ -230,64 +238,65 @@ const ResetTrends = ({ trends }) => {
         ))}
       </Picker>
 
-      <Panel>
-        <Summary aria-label={`${name} comparison`}>
-          <div>
-            <dt><Key aria-hidden="true" />{title(newest)}</dt>
-            <dd>{latest.average}</dd>
-          </div>
-          {previous && <>
+      <Panels>
+        <Panel>
+          <Summary aria-label={`${name} comparison`}>
             <div>
-              <dt><Key $earlier aria-hidden="true" />{title(previous)}</dt>
-              <dd>{latest.earlierAverage}</dd>
+              <dt><Key aria-hidden="true" />{title(newest)}</dt>
+              <dd>{latest.average}</dd>
             </div>
-            <div>
-              <dt>Improvement</dt>
-              <dd><Ratio value={latest.improvement} /></dd>
-            </div>
+            {previous && <>
+              <div>
+                <dt><Key $earlier aria-hidden="true" />{title(previous)}</dt>
+                <dd>{latest.earlierAverage}</dd>
+              </div>
+              <div>
+                <dt>Improvement</dt>
+                <dd><Ratio value={latest.improvement} /></dd>
+              </div>
+            </>}
+          </Summary>
+          {latest.matched > 0 && <Caption>{latest.matched === 1 ? '1 matching run' : `${latest.matched} matching runs`}</Caption>}
+          {hasPoints && <RunChart label={`Time per ${name}, by run`} series={latest.series} />}
+          {latest.runs.length > 0 && <>
+            <Disclosure aria-controls={runsId} aria-expanded={runsOpen} onClick={() => setRunsOpen(open => !open)} type="button">
+              <span aria-hidden="true">{runsOpen ? '▾' : '▸'}</span> Run by run
+            </Disclosure>
+            <Scroller hidden={!runsOpen} id={runsId}>
+              {runsOpen && (
+                <Table aria-label={`${name} run by run`}>
+                  <thead><tr><th scope="col">{name}</th><th scope="col">{title(newest)}</th>{previous && <><th scope="col">{title(previous)}</th><th scope="col">Improvement</th></>}</tr></thead>
+                  <tbody>
+                    {latest.runs.map(run => (
+                      <tr key={run.number}><th scope="row">#{run.number}</th><td>{run.time}</td>{previous && <><td>{run.earlier}</td><td><Ratio value={run.improvement} /></td></>}</tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Scroller>
           </>}
-        </Summary>
-        {latest.matched > 0 && <Caption>{latest.matched === 1 ? '1 matching run' : `${latest.matched} matching runs`}</Caption>}
-        {hasPoints && <RunChart label={`Time per ${name}, by run`} series={latest.series} />}
-        {latest.runs.length > 0 && <>
-          <Disclosure aria-controls={runsId} aria-expanded={runsOpen} onClick={() => setRunsOpen(open => !open)} type="button">
-            <span aria-hidden="true">{runsOpen ? '▾' : '▸'}</span> Run by run
-          </Disclosure>
-          <Scroller hidden={!runsOpen} id={runsId}>
-            {runsOpen && (
-              <Table aria-label={`${name} run by run`}>
-                <thead><tr><th scope="col">{name}</th><th scope="col">{title(newest)}</th>{previous && <><th scope="col">{title(previous)}</th><th scope="col">Improvement</th></>}</tr></thead>
-                <tbody>
-                  {latest.runs.map(run => (
-                    <tr key={run.number}><th scope="row">#{run.number}</th><td>{run.time}</td>{previous && <><td>{run.earlier}</td><td><Ratio value={run.improvement} /></td></>}</tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
+        </Panel>
+        <Panel>
+          <Scroller>
+            <Table aria-label={`${name} trend by ${parent}`}>
+              <thead><tr><th scope="col">{parent}</th><th scope="col">Runs</th><th scope="col">Average</th><th scope="col">Improvement</th></tr></thead>
+              <tbody>
+                {groups.map(group => (
+                  <tr key={group.id}>
+                    <th scope="row">{group.shortLabel}{group.within && <small>{group.within}</small>}</th>
+                    <td>{group.count}</td>
+                    <td>
+                      {group.average}
+                      {group.averageSeconds !== null && slowest > 0 && <Bar aria-hidden="true" style={{ width: `${group.averageSeconds / slowest * 100}%` }} />}
+                    </td>
+                    <td><Ratio value={group.improvement} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
           </Scroller>
-        </>}
-      </Panel>
-
-      <Panel>
-        <Scroller>
-          <Table aria-label={`${name} trend by ${parent}`}>
-            <thead><tr><th scope="col">{parent}</th><th scope="col">Runs</th><th scope="col">Average</th><th scope="col">Improvement</th></tr></thead>
-            <tbody>
-              {groups.map(group => (
-                <tr key={group.id}>
-                  <th scope="row">{group.shortLabel}{group.within && <small>{group.within}</small>}</th>
-                  <td>{group.count}</td>
-                  <td>
-                    {group.average}
-                    {group.averageSeconds !== null && slowest > 0 && <Bar aria-hidden="true" style={{ width: `${group.averageSeconds / slowest * 100}%` }} />}
-                  </td>
-                  <td><Ratio value={group.improvement} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Scroller>
-      </Panel>
+        </Panel>
+      </Panels>
     </>
   )
 }
