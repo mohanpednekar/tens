@@ -1137,13 +1137,14 @@ Reboots together, newest first. Purge durations use the current Factory cycle cl
 Reboot durations use active play since the previous Reboot (or since starting the first save). Legacy Purge records
 without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
 
-**Reset trends** (`ResetTrends.jsx`, right after Factory, open by default, hidden until there is history): a segmented choice of the soft
-resets that have history (opens on the biggest), then two panels. The first compares the two newest groups: each one's average time per
-run, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
+**Reset trends** (`ResetTrends.jsx`, right after Factory, open by default): a segmented choice of the soft resets that have history
+and whose bigger reset is revealed by the Manual's own rule (opens on the biggest; no card while there are none), then two panels. The first compares the two newest groups: each one's average time over
+the run numbers both timed (so it can differ from the group's own average in the second panel), how many matched, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
 second lists up to 10 groups, newest first: label, run count, average with a bar, and Improvement over the group before it.
 
 - Grouping: Restages by Scale Up, Scale Ups by Overclock, Overclocks by Purge. A group is named after the bigger reset its runs led up to
-  ("Overclock #2" = the Scale Ups between the first and second Overclock of that Purge), with that reset's own parent underneath.
+  ("Overclock #2" = the Scale Ups between the first and second Overclock of that Purge), with that reset's own parent underneath. Purge numbers stay fixed for a cycle, even if a Challenge win counts as a Purge meanwhile.
+  Restart Purge and Reboot reuse the number, so the abandoned cycle's groups say "ended early".
 - A run's time is `purge.cycleSeconds` since the previous reset of its kind or bigger, so credited Sleep mode time counts.
 - Improvement = the earlier group's average ÷ the later one's, over run numbers both groups timed (`compareGroups`). ×2 = twice as fast.
 - `era.resetTrends` keeps 10 groups per kind and the first 20 runs of each (`count` keeps counting); it survives everything but a full Reset.

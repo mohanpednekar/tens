@@ -23,6 +23,7 @@ import {
   getPurgePercent,
   getStoragePoolCount,
   getVisibleStoragePoolCount,
+  isAchievementConditionMet,
   isAchievementEarned,
   isOverflowModeUnlocked,
   isStorageUnlocked,
@@ -30,6 +31,7 @@ import {
 import { ACHIEVEMENT_DEFINITIONS, COMPUTE_FLOPS_TIER_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS } from './layers'
 
 import { getRecentPrestiges, validRunSeconds } from './prestigeHistory.js'
+import { MANUAL_SECTION_REVEALS } from './manualReveals.js'
 import { compareGroups, getGroupAverage, RESET_TREND_KINDS } from './resetTrends.js'
 
 const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0)
@@ -224,7 +226,8 @@ export const getStatsSections = state => {
 
 // Reset trends card (`era.resetTrends`, game/resetTrends.js): one view per soft reset that has history, smallest first.
 // `groups` lists the bigger resets the runs led up to, newest first, each compared with the one before it; `latest` is
-// that comparison for the two newest, run by run.
+// that comparison for the two newest, run by run. A view waits until its bigger reset has been revealed (same rule as the
+// Manual); the history keeps recording meanwhile.
 const RESET_TREND_LABELS = {
   restage: { name: 'Restage', icon: '🧬', parent: 'Scale Up', grandparent: 'Overclock' },
   scaleUp: { name: 'Scale Up', icon: '📈', parent: 'Overclock', grandparent: 'Purge' },
@@ -234,17 +237,34 @@ const improvement = value => (value === null
   ? { text: '—', trend: 'none' }
   : { text: times(value), trend: value >= 1.005 ? 'faster' : value < 0.995 ? 'slower' : 'same' })
 const resetLabel = (name, number) => (number > 0 ? `${name} #${count(number)}` : name)
+const RESET_REVEALS = { 'Scale Up': 'scale up section', Overclock: 'overclock section', Purge: 'prestige section' }
+
+// Every run either group timed, matched or not.
+const getRunRows = (later, earlier) => {
+  const [laterTimes, earlierTimes] = [later, earlier].map(group => new Map(group?.runs ?? []))
+  const ratios = new Map(compareGroups(later, earlier).runs.map(run => [run.number, run.ratio]))
+  return [...new Set([...laterTimes.keys(), ...earlierTimes.keys()])].sort((a, b) => a - b).map(number => ({
+    number,
+    time: formatRunSeconds(laterTimes.get(number)),
+    earlier: formatRunSeconds(earlierTimes.get(number)),
+    improvement: improvement(ratios.get(number) ?? null),
+  }))
+}
 
 export const getResetTrends = state => {
   const trends = state.era?.resetTrends
   if (!trends) return []
-  return RESET_TREND_KINDS.filter(kind => trends.groups[kind].length > 0).map(kind => {
+  const isRevealed = name => isAchievementConditionMet(state, MANUAL_SECTION_REVEALS[RESET_REVEALS[name]])
+  return RESET_TREND_KINDS.filter(kind => trends.groups[kind].length > 0 && isRevealed(RESET_TREND_LABELS[kind].parent)).map(kind => {
     const labels = RESET_TREND_LABELS[kind]
     const recorded = trends.groups[kind]
     const groups = recorded.map((group, index) => ({
       id: `${kind}-${index}`,
       label: resetLabel(labels.parent, group.number),
-      within: labels.grandparent && group.within > 0 ? resetLabel(labels.grandparent, group.within) : null,
+      within: [
+        labels.grandparent && group.within > 0 && isRevealed(labels.grandparent) ? resetLabel(labels.grandparent, group.within) : null,
+        group.endedEarly ? 'ended early' : null,
+      ].filter(Boolean).join(', ') || null,
       count: count(group.count),
       averageSeconds: getGroupAverage(group),
       average: formatRunSeconds(getGroupAverage(group)),
@@ -254,18 +274,13 @@ export const getResetTrends = state => {
     return {
       kind, ...labels, groups,
       latest: {
-        // The first run after this history appeared has no known start, so a group can hold runs without a time.
+        // Over the matching runs only, so these can differ from the groups' own averages below.
         average: formatRunSeconds(comparison.average ?? getGroupAverage(recorded[0])),
         earlierAverage: formatRunSeconds(comparison.earlierAverage ?? getGroupAverage(recorded[1])),
         matched: comparison.runs.length,
         improvement: improvement(comparison.ratio),
         series: [recorded[0], recorded[1]].map(group => (group?.runs ?? []).filter(([, seconds]) => seconds !== null)),
-        runs: comparison.runs.map(run => ({
-          number: run.number,
-          time: formatRunSeconds(run.seconds),
-          earlier: formatRunSeconds(run.earlierSeconds),
-          improvement: improvement(run.ratio),
-        })),
+        runs: getRunRows(recorded[0], recorded[1]),
       },
     }
   })

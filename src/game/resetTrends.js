@@ -2,9 +2,11 @@
 // Restages by Scale Up, Scale Ups by Overclock, Overclocks by Purge. Stored at `era.resetTrends`, because `era` is
 // carried through every reset but a full Reset. Pure; engine.js supplies the clock and the counts.
 //
-// `{ overclocks, restages, since: { [kind]: seconds }, open: { [kind]: bool }, groups: { [kind]: [group] } }`
-// group (newest first) = `{ number, within, count, runs: [[runNumber, seconds | null]] }`: `number` is the parent
-// reset the runs led up to, `within` that parent's own parent. `open` = groups[kind][0] still takes new runs.
+// `{ purge, overclocks, restages, since: { [kind]: seconds }, open: { [kind]: bool }, groups: { [kind]: [group] } }`
+// group (newest first) = `{ number, within, count, runs: [[runNumber, seconds | null]], endedEarly? }`: `number` is the
+// parent reset the runs led up to, `within` that parent's own parent. `open` = groups[kind][0] still takes new runs.
+// `purge` = the number the cycle in progress started with (a Challenge won mid-cycle also counts as a Purge).
+// `endedEarly` = its Purge was given up by Restart Purge or Reboot, so the next cycle reuses the number.
 export const RESET_TREND_KINDS = ['restage', 'scaleUp', 'overclock']
 export const RESET_TREND_GROUP_LIMIT = 10
 export const RESET_TREND_RUN_LIMIT = 20
@@ -25,15 +27,18 @@ const normalizeGroup = group => {
     within: orNull(group?.within, isCount),
     count: Math.max(runs.length, isCount(group?.count) ? group.count : 0),
     runs,
+    ...(group?.endedEarly === true ? { endedEarly: true } : {}),
   }
 }
 
 // Saved history can be missing (older progress) or damaged; whatever is readable is kept.
 export const normalizeResetTrends = saved => ({
+  purge: orNull(saved?.purge, isCount),
   overclocks: orNull(saved?.overclocks, isCount),
   restages: orNull(saved?.restages, isCount),
   since: mapKinds(kind => orNull(saved?.since?.[kind], isSeconds)),
-  open: mapKinds(kind => saved?.open?.[kind] === true),
+  // An unreadable newest group is dropped below, so the one behind it must not reopen.
+  open: mapKinds(kind => saved?.open?.[kind] === true && normalizeGroup(saved?.groups?.[kind]?.[0]).runs.length > 0),
   groups: mapKinds(kind => (Array.isArray(saved?.groups?.[kind]) ? saved.groups[kind] : [])
     .slice(0, RESET_TREND_GROUP_LIMIT).map(normalizeGroup).filter(group => group.runs.length > 0)),
 })
@@ -58,13 +63,17 @@ const addRun = (trends, kind, { clock, startedAt, run, number, within }) => {
   }
 }
 
-const RESET_LEVEL = { restage: 0, scaleUp: 1, overclock: 2, cycle: 3 }
+const RESET_LEVEL = { restage: 0, scaleUp: 1, overclock: 2, cycle: 3, abandon: 3 }
+// Which field of a group holds its Purge number.
+const PURGE_FIELD = { scaleUp: 'within', overclock: 'number' }
 
-// One reset happened. `reset` = a kind, or 'cycle' (Purge, Reboot, Restart Purge). `context`, read from the state just
+// One reset happened. `reset` = a kind, 'cycle' (Purge) or 'abandon' (Restart Purge, Reboot). `context`, read from the state just
 // before it: `clock` (Factory cycle seconds), `purge` (number of the Purge in progress), `scaleUps` (Scale Ups held),
 // `overclocked` / `restaged` (whether one happened since its own bigger reset).
-export const recordReset = (saved, reset, { clock = 0, purge = null, scaleUps = 0, overclocked = false, restaged = false } = {}) => {
+export const recordReset = (saved, reset, { clock = 0, purge: nextPurge = null, scaleUps = 0, overclocked = false, restaged = false } = {}) => {
   let trends = saved ?? normalizeResetTrends(null)
+  const purge = trends.purge ?? nextPurge
+  const endsCycle = RESET_LEVEL[reset] === RESET_LEVEL.cycle
   const overclocks = overclocked ? trends.overclocks : 0
   const restages = restaged ? trends.restages : 0
   const untouched = !overclocked && scaleUps === 0
@@ -85,10 +94,14 @@ export const recordReset = (saved, reset, { clock = 0, purge = null, scaleUps = 
     })
   }
   const level = RESET_LEVEL[reset]
-  const mark = reset === 'cycle' ? 0 : clock
+  const mark = endsCycle ? 0 : clock
+  const groups = reset !== 'abandon' || purge === null ? trends.groups : mapKinds(kind => trends.groups[kind].map(group =>
+    (PURGE_FIELD[kind] && group[PURGE_FIELD[kind]] === purge ? { ...group, endedEarly: true } : group)))
   return {
     ...trends,
-    overclocks: reset === 'cycle' ? 0 : reset === 'overclock' && overclocks !== null ? overclocks + 1 : overclocks,
+    groups,
+    purge: endsCycle ? null : purge,
+    overclocks: endsCycle ? 0 : reset === 'overclock' && overclocks !== null ? overclocks + 1 : overclocks,
     restages: reset === 'restage' ? (restages === null ? null : restages + 1) : 0,
     since: mapKinds(kind => (RESET_LEVEL[kind] <= level ? mark : trends.since[kind])),
     open: mapKinds(kind => (RESET_LEVEL[kind] < level ? false : trends.open[kind])),

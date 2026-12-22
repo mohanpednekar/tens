@@ -122,6 +122,11 @@ const Axis = styled.div`
   justify-content: space-between;
 `
 
+const Caption = styled.span`
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.75rem;
+`
+
 const Scroller = styled.div`
   overflow-x: auto;
 `
@@ -241,6 +246,7 @@ const ResetTrends = ({ trends }) => {
             </div>
           </>}
         </Summary>
+        {latest.matched > 0 && <Caption>{latest.matched === 1 ? '1 matching run' : `${latest.matched} matching runs`}</Caption>}
         {hasPoints && <RunChart label={`Time per ${name}, by run`} series={latest.series} />}
         {latest.runs.length > 0 && <>
           <Disclosure aria-controls={runsId} aria-expanded={runsOpen} onClick={() => setRunsOpen(open => !open)} type="button">
@@ -248,11 +254,11 @@ const ResetTrends = ({ trends }) => {
           </Disclosure>
           <Scroller hidden={!runsOpen} id={runsId}>
             {runsOpen && (
-              <Table>
-                <thead><tr><th scope="col">{name}</th><th scope="col">{title(newest)}</th><th scope="col">{title(previous)}</th><th scope="col">Improvement</th></tr></thead>
+              <Table aria-label={`${name} run by run`}>
+                <thead><tr><th scope="col">{name}</th><th scope="col">{title(newest)}</th>{previous && <><th scope="col">{title(previous)}</th><th scope="col">Improvement</th></>}</tr></thead>
                 <tbody>
                   {latest.runs.map(run => (
-                    <tr key={run.number}><th scope="row">#{run.number}</th><td>{run.time}</td><td>{run.earlier}</td><td><Ratio value={run.improvement} /></td></tr>
+                    <tr key={run.number}><th scope="row">#{run.number}</th><td>{run.time}</td>{previous && <><td>{run.earlier}</td><td><Ratio value={run.improvement} /></td></>}</tr>
                   ))}
                 </tbody>
               </Table>
