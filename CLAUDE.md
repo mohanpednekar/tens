@@ -4,9 +4,10 @@ Guidance for Claude Code (claude.ai/code) in this repository. It documents **cur
 signatures, constants, state shape, conventions. For the *why* (superseded formulas, incident
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
-Rules that apply to every repo (task ownership, PR habits, model delegation) also load from the shared
-`basics` plugin in `mohanpednekar/.github` (`.claude/settings.json`); this file holds Tens specifics and
-wins where they differ, and this repo's own agents and skills win over the plugin's `basics:*` ones.
+Rules shared by every repo (task ownership, PR habits, model delegation) come from the `basics` plugin
+(`mohanpednekar/.github`; see "Interactive session startup"); this file wins where they differ, as do this
+repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
+cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
 ## Task ownership
 
@@ -114,8 +115,8 @@ an informational AI-file cost-hygiene staleness note (below; it fetches `origin/
 lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `autonomous-maintenance.yml`
 does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
 in Claude Code cloud sessions only (see "graphify").
-`.claude/settings.json` also enables the `basics@mohan-basics` plugin (marketplace `mohanpednekar/.github`),
-whose own `SessionStart` hook prints the shared baseline rules into context.
+`.claude/settings.json` also enables the `basics@mohan-basics` plugin, whose `SessionStart` hook prints the
+shared baseline rules where the plugin is installed.
 The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
