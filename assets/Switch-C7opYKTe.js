@@ -1,4 +1,4 @@
-import{di as e,ta as t}from"./index-CFN6gZBp.js";var n=t.button.attrs({type:`button`})`
+import{ia as e,mi as t}from"./index-CDM7wKnp.js";var n=e.button.attrs({type:`button`})`
   background: ${e=>e.$on?e.theme.color.good:e.theme.color.textMuted};
   border: none;
   border-radius: 999px;
@@ -24,7 +24,7 @@ import{di as e,ta as t}from"./index-CFN6gZBp.js";var n=t.button.attrs({type:`but
     width: 1.1rem;
   }
 
-  ${e`
+  ${t`
     box-shadow: inset 0 2px 3px ${e=>e.theme.game.bevelLow}, 0 0 0 1.5px color-mix(in srgb, ${e=>e.theme.game.frame} 50%, transparent);
 
     &::after {
