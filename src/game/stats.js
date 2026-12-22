@@ -261,6 +261,7 @@ export const getResetTrends = state => {
     const groups = recorded.map((group, index) => ({
       id: `${kind}-${index}`,
       label: resetLabel(labels.parent, group.number),
+      shortLabel: group.number > 0 ? `#${count(group.number)}` : '—',
       within: [
         labels.grandparent && group.within > 0 && isRevealed(labels.grandparent) ? resetLabel(labels.grandparent, group.within) : null,
         group.endedEarly ? 'ended early' : null,
