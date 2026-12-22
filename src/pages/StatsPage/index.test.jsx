@@ -47,7 +47,7 @@ describe('StatsPage', () => {
     expect(screen.getByLabelText('Scale Up comparison')).toHaveTextContent('×2 faster')
     const rows = within(screen.getByRole('table', { name: 'Scale Up trend by Overclock' })).getAllByRole('row')
     expect(rows).toHaveLength(3)
-    expect(rows[1]).toHaveTextContent('Overclock #2')
+    expect(rows[1]).toHaveTextContent('#2')
 
     const runs = screen.getByRole('button', { name: /Run by run/ })
     expect(screen.getAllByRole('table')).toHaveLength(1)

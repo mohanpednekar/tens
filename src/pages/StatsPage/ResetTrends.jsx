@@ -45,7 +45,7 @@ const Panel = styled.div`
 const Summary = styled.dl`
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   margin: 0;
 
   div { min-width: 0; }
@@ -140,6 +140,7 @@ const Table = styled.table`
   th:first-child, td:first-child { text-align: left; }
   thead th { color: ${props => props.theme.color.textMuted}; font-size: 0.75rem; font-weight: 500; }
   tbody th { font-weight: 600; }
+  td { white-space: nowrap; }
   tbody tr { border-top: 1px solid ${props => props.theme.color.border}; }
   small { color: ${props => props.theme.color.textMuted}; display: block; font-size: 0.75rem; font-weight: 400; }
 `
@@ -270,11 +271,11 @@ const ResetTrends = ({ trends }) => {
       <Panel>
         <Scroller>
           <Table aria-label={`${name} trend by ${parent}`}>
-            <thead><tr><th scope="col">{parent}</th><th scope="col">{name}s</th><th scope="col">Average</th><th scope="col">Improvement</th></tr></thead>
+            <thead><tr><th scope="col">{parent}</th><th scope="col">Runs</th><th scope="col">Average</th><th scope="col">Improvement</th></tr></thead>
             <tbody>
               {groups.map(group => (
                 <tr key={group.id}>
-                  <th scope="row">{group.label}{group.within && <small>{group.within}</small>}</th>
+                  <th scope="row">{group.shortLabel}{group.within && <small>{group.within}</small>}</th>
                   <td>{group.count}</td>
                   <td>
                     {group.average}
