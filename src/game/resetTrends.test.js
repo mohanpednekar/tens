@@ -70,7 +70,10 @@ describe('reset trends', () => {
   })
 
   it('does not record Challenge resets, and resumes the paused run where it stopped', () => {
-    let state = scaleUp({ ...start(), purge: { ...start().purge, count: 1000 } }, 10)
+    const fresh = start()
+    let state = scaleUp({
+      ...fresh, autobuyers: { ...fresh.autobuyers, [TIER_DEFINITIONS[0].id]: 1 }, purge: { ...fresh.purge, count: 15 },
+    }, 10)
     state = wait(state, 7)
     const history = state.era.resetTrends
     const inside = enterChallenge('F1')(state)
