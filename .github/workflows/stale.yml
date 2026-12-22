@@ -1,0 +1,25 @@
+name: Stale cleanup
+
+# Weekly: marks long-untouched PRs stale and closes them later, with the shared workflow in
+# mohanpednekar/.github (after 60 days, closed 30 days after the warning). Issues are left alone
+# here: the claude-task backlog is worked in priority order, not by age, and the pinned maintainer
+# checklist (#62) is deliberately unlabeled, so no exempt label would protect it. Community,
+# pinned and security PRs are never touched; here neither are blocked or priority:high ones.
+on:
+  schedule:
+    - cron: '17 2 * * 1' # Mondays 07:47 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stale:
+    uses: mohanpednekar/.github/.github/workflows/stale.yml@main
+    with:
+      days-before-issue-stale: -1 # PRs only (see above)
+      extra-exempt-labels: blocked,priority:high
+    permissions:
+      actions: write # lets a run that hits its operation limit resume next time
+      issues: write
+      pull-requests: write
