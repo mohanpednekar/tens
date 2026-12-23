@@ -14,6 +14,7 @@ import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRap
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { webAdPauseState } from 'services/monetization/webAdPause'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
@@ -170,6 +171,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
+      let lastAdRevision = webAdPauseState().revision
       let sleepBegan = null
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
@@ -185,6 +187,12 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
         const now = Date.now()
+        const ad = webAdPauseState()
+        if (ad.playing || ad.revision !== lastAdRevision) {
+          lastAdRevision = ad.revision
+          lastTickRealTime = now
+          return
+        }
         const gapSeconds = (now - lastTickRealTime) / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
           now - lastTickRealTime > SANDBOX_RETURN_WINDOW_MS) {

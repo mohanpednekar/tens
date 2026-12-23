@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ADMOB_TEST_REWARDED_IDS,
   ADS_ENABLED,
+  WEB_ADS_ENABLED,
   CLOUD_SAVE_ENABLED,
   IAP_ENABLED,
   IAP_PRODUCTS,
@@ -17,6 +18,7 @@ describe('services/config', () => {
   it('ships every optional feature off by default', () => {
     expect(IS_NATIVE_BUILD).toBe(false)
     expect(ADS_ENABLED).toBe(false)
+    expect(WEB_ADS_ENABLED).toBe(false)
     expect(IAP_ENABLED).toBe(false)
     expect(CLOUD_SAVE_ENABLED).toBe(false)
   })

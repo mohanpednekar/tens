@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import { ThemeProvider } from 'theme'
+import { createWebRewardedAdapter } from 'services/monetization/webRewardedAdapter'
+import { createMonetizationService } from 'services/monetization'
 
 const summary = { elapsedRealSeconds: 2 * 3600, effectiveSeconds: 3600 }
 const WATCH = 'Watch a video for 100% speed on your time away'
@@ -28,6 +30,24 @@ describe('OfflineProgressNotice rewarded bonus', () => {
     await userEvent.click(screen.getByRole('button', { name: WATCH }))
     expect(monetization.showRewarded).toHaveBeenCalledWith('offline_full_speed')
     await waitFor(() => expect(claim).toHaveBeenCalledWith(summary))
+  })
+
+  it('only claims after the visible offer and actual H5 completion', async () => {
+    const claim = vi.fn(), calls = []
+    const adapter = createWebRewardedAdapter({ load: async () => options => calls.push(options) })
+    const monetization = createMonetizationService({ loadAds: async () => adapter, webMode: true, demoAds: true })
+    await monetization.init()
+    renderNotice({ claimOfflineAdReward: claim, monetization })
+    expect(calls).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: WATCH }))
+    expect(calls).toHaveLength(1)
+    const ad = calls[0]
+    act(() => { ad.beforeReward(() => {}); ad.beforeAd(); ad.adViewed() })
+    expect(claim).not.toHaveBeenCalled()
+    await act(async () => { ad.afterAd(); ad.adBreakDone({ breakStatus: 'viewed' }) })
+    await waitFor(() => expect(claim).toHaveBeenCalledWith(summary))
+    act(() => ad.adBreakDone({ breakStatus: 'viewed' }))
+    expect(claim).toHaveBeenCalledTimes(1)
   })
 
   it('grants nothing when the video is closed early', async () => {

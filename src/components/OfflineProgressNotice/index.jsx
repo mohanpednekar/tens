@@ -5,6 +5,7 @@ import { formatOfflineDuration, getOfflineRewardBonusSeconds } from 'game/engine
 import { OFFLINE_PROGRESS_SPEED_MULTIPLIER } from 'game/layers'
 import { useEffect, useRef, useState } from 'react'
 import { getMonetizationService } from 'services/monetization'
+import { WEB_ADS_ENABLED } from 'services/config'
 import styled, { useTheme } from 'styled-components'
 
 // Offline-progress notice auto-dismiss timing (UI chrome only — not a game/economy constant, so
@@ -202,7 +203,7 @@ const OfflineProgressNotice = ({
   const titleRef = useRef(null)
 
   useModalFocus({
-    active: Boolean(offlineProgress),
+    active: Boolean(offlineProgress) && !(WEB_ADS_ENABLED && pendingAction === 'video'),
     modalRef,
     initialFocusRef: titleRef,
     onEscape: () => { if (!adPending) dismissOfflineProgress() },
@@ -414,7 +415,7 @@ const OfflineProgressNotice = ({
               {pendingAction === 'video'
                 ? (adFree ? 'Claiming…' : 'Loading video…')
                 : (adFree ? '⚡ Claim 100% speed' : '▶ Watch a video for 100% speed')}
-              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep {reducedSpeedPercent}%</OfferDetail>}
+              {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep {reducedSpeedPercent}%{WEB_ADS_ENABLED && ' · Test ad'}</OfferDetail>}
               {countdown}
             </OfferButton>
           ) : (

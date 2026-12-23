@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Optional browser rewarded-ad testing, off in ordinary builds. A completed test video can restore full offline progress; browser progress and native purchases are independent.
 - Stats now has Reset trends, which times your Restages, Scale Ups and Overclocks and shows how much faster each group is than the one before.
   - Restages are grouped by Scale Up, Scale Ups by Overclock, and Overclocks by Purge.
   - History starts with this update.
