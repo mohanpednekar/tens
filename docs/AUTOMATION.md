@@ -612,20 +612,13 @@ reopen the PR (restoring its branch first if it was deleted). Upgrade PRs only t
 14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
 cloud session installs the new version.
 
-### macOS runner retry (`macos-runner-retry.yml`)
+### Shared macOS queue
 
-GitHub-hosted macOS (arm64) runners are capacity-constrained: a `macos-latest` job can wait in the queue
-until GitHub gives up after ~15 min ("The job was not acquired by Runner of type hosted even after
-multiple attempts") and cancels it with no steps run. On 1–2 Dec 2026 this cancelled the iOS job of every
-tag-pushed `Store release` (v0.46.0–v0.48.1) and several `Mobile build` runs while the ubuntu jobs passed.
-Trigger: `workflow_run: [completed]` on `Store release` and `Mobile build`, filtered to
-`conclusion == 'failure'` and `run_attempt < 3`. It re-runs only jobs that are cancelled with no runner,
-no steps and GitHub's "not acquired by Runner" annotation (`gh run rerun --job` for one, `--failed` for
-several), so a job that ran and failed, or a concurrency-group cancel (run conclusion `cancelled`), is
-never retried. At most three attempts per run. The re-run uses `GH_AUTOMATION_PAT` so the retried
-attempt's completion fires this workflow again (falls back to `GITHUB_TOKEN`, which allows one retry).
-Only manual/tag Store release runs are eligible for the runner retry; automatic TestFlight (per-push
-internal, nightly public) waits for the next push or slot instead. Any allowed Store release rerun still respects the environment's reviewers.
+All iOS/Watch work is admitted by the account-wide Linux controller in `mohanpednekar/.github`.
+It holds one entire chain until upload/distribution or validation finishes (or fails), then selects
+the next request. Bounded retry of dropped, unassigned macOS jobs stays on the same workflow run;
+a real failure is terminal. Never directly re-run old Mac jobs: GitHub can retain a prior
+successful admission prerequisite. There is no local retry workflow or direct Mac schedule.
 
 ### Auto-merge
 
@@ -646,7 +639,7 @@ update. Requires the repo setting **"Allow auto-merge"** (Settings → General) 
 
 Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
 - it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL)
-  doesn't stop an armed merge (mobile builds no longer run on PRs; they gate the TestFlight upload), unlike direct merge's "nothing still running";
+  doesn't stop an armed merge (native validation no longer runs on PRs; exact Linux gates precede Dev upload), unlike direct merge's "nothing still running";
 - an armed PR can land **out of PR-number order** when its checks finish first;
 - GitHub itself doesn't disarm on a push by someone with write access; `auto-merge.yml` does, on the
   push's `synchronize` event, and re-arms once `CI` passes on the new head.
@@ -678,34 +671,19 @@ session):
   actually take effect (tracked in issue #62's checklist until confirmed done). The owner can't approve
   their own PR, so with a sole owner the maintainer's own workflow-control PRs need a ruleset bypass.
 
-### Mobile build (`mobile-build.yml`)
+### Mobile build and native daily validation
 
-Deterministic (no agent, no secrets, `contents: read`) — the post-merge half of the Capacitor native
-apps (#70). PRs run only the basic checks (`test`, CodeQL), so this runs after merge: on
-`workflow_dispatch` and on pushes to `main` whose diff touches `android/**`,
-`ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock`, the Apple
-Watch engine (`src/watch/**`, `src/game/minute*.js`, `scripts/build-watch-engine.mjs`) or the
-workflow itself. `android` (ubuntu, JDK 21) runs `yarn build:capacitor` → `cap sync android` →
-`./gradlew assembleDebug` and uploads the unsigned debug APK. `android-release` generates a
-throwaway upload key in `$RUNNER_TEMP`, builds the R8-minified `bundleRelease` + `assembleRelease`,
-boots the release APK on an API 34 emulator (`reactivecircus/android-emulator-runner`,
-`scripts/android-boot-smoke.sh` — fails on a crash or if the game UI never renders) and uploads the
-CI-signed AAB + R8 mapping (not uploadable to Play: wrong key). `ios` (macos) syncs, runs `yarn
-ios:configure`, then `xcodebuild` builds the `App` scheme for the iOS Simulator with
-`CODE_SIGNING_ALLOWED=NO` and uploads the zipped `App.app`. It then builds the `TensWatch` scheme
-for the watchOS Simulator and, best effort, boots a watch simulator and captures Min It screenshots
-(home, countdown, round, last seconds, result) through the debug-only `-TensWatchShowcaseMs`
-launch argument. They upload as the `tens-watch-screenshots` artifact and are also printed as
-Base64 in the job log, since artifact downloads can be unavailable to agents. Its artifacts are never store-uploadable;
-store builds come from `store-release.yml` (below) or a local build with the real upload key. It gates
-publishing: Tens Dev distributes every processed upload automatically, so `store-release.yml`'s
-`post-merge-checks` job (shared `wait-for-workflows` action in `mohanpednekar/.github`, up to 60 min)
-waits for this workflow to pass on the commit before the automatic internal upload starts. A failure means
-no TestFlight build for that commit, nor for later web-only merges: re-run the failed Mobile build or merge a
-native fix, and later merges ship once it's green. A run that didn't trigger
-(web-only change) is judged by its newest earlier run on main, which must have passed (so a later web-only merge
-can't ship an unchecked native change); a macOS runner-retry re-run gets 10 minutes to start, and the wait ends
-early once main moves on. Runs on main are never cancelled by a newer push.
+`mobile-build.yml` retains both Linux Android builds: unsigned debug APK and minified
+R8 CI-signed APK/AAB boot smoke. They remain post-merge and on demand.
+
+The shared Mac queue calls `native-validation.yml` daily: pin the latest confirmed
+internal Dev receipt, compile the exact iPhone and Watch source in `ios-native-tests.yml`,
+then add exactly that already-uploaded build to Nightly if validation passes. No new
+archive. The native job retains the simulator SDK and both build checks. Watch screenshots
+and simulator-app artifacts are available on demand (manual capture request), not on
+daily uploads. Release candidates require the full native validation and Swift CodeQL
+inside their admitted chain. Weekly Swift CodeQL is separately admitted; PRs and main
+run only Linux CodeQL. No external group or App Store submission is automatic.
 
 ### Store assets (`store-assets.yml`)
 
@@ -735,12 +713,7 @@ Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable
 `STORE_AUTO_RELEASE` is `true` (Play internal only; Play production promotes a tested version code).
-TestFlight Internal Only uploads after each successful CI run on a push to main, once the `post-merge-checks` job has seen
-Mobile build pass for that commit (that exact SHA; skipped once main moves on);
-the public beta goes nightly at 00:07 UTC with three hourly retries (01:07 to 03:07 UTC) that can claim the day again only while it has no upload,
-independently of release tags. Unchanged SHAs skip the signed runner. Each automatic channel claims
-its upload and records actual uploads separately; a newer internal push replaces an internal build whose distribution never finished.
-No automatic App Store listing or production App Review.
+The shared queue selects the latest unstarted main SHA only after the previous admitted chain finishes. Exact Linux CI/CodeQL success is reused before archive; every accepted Dev upload is Internal Only and records an immutable receipt after verified distribution. Nightly validates an exact delivered Dev receipt and promotes that same build only on success. No automatic App Store listing, public beta upload, or production App Review.
 Store jobs use the `store-release` environment (maintainer can add required reviewers there). **Android is parked:** the
 `android` job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` (maintainer decision,
 2026-12), so until then a run's result is the iOS job's.
@@ -938,4 +911,5 @@ where available:
 This pass is scoped to the AI-instruction files themselves — it never touches source code,
 `TIER_DEFINITIONS`, or workflow YAML behavior, and it must preserve every documented fact, safety
 rule, and `docs/DESIGN_HISTORY.md` pointer even while shortening the prose around them.
+
 

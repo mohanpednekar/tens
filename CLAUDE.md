@@ -295,7 +295,7 @@ Phase B (maintenance menu). A genuine out-of-scope bug noticed mid-run gets a `c
 pipeline — covers shared helpers (`.github/actions/setup-node-yarn` — trusted refs only;
 `scripts/claude-deny-settings.sh`), the PR babysitter routine, every other workflow (`devin-*`, `release`,
 `main-ci-heal`, `revert-deploy`, `automation-self-heal`, `codeql`, `mutation-testing`, `mobile-build`,
-`macos-runner-retry`, `graphify-weekly-upgrade`), the
+`graphify-weekly-upgrade`), the
 slot schedule, #62 checklist verification (#63; a new manual-only prerequisite adds a line to #62 and, if
 API-checkable, to `scripts/verify-maintainer-checklist.mjs`'s `CHECKS`), the `## RUN SUMMARY` step (#74),
 the Ideas-discussion feed (#66), and guard-feed bounds (any new feed passes an explicit `--limit` + display
@@ -566,6 +566,8 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 
 ### Native apps (Capacitor — #70)
 
+All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
+
 Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
@@ -651,3 +653,4 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
   session. `graphify-weekly-upgrade.yml` checks weekly for a newer graphifyy (released 7+ days ago) and, if found, bumps the stamp via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.
+
