@@ -141,19 +141,18 @@ one to four short steps. Automatic versioning replaces the placeholders at relea
 
 ## Pull requests
 
-Always create a PR after pushing a branch — don't ask first. Applies to every change in this repo.
-
-Open PRs as drafts, but keep one draft only while real known work is pending (queued commit, fix in
-progress, unrun tests); **always** mark ready the moment it is genuinely finished (local checks pass, nothing further
-planned — maintainer standing rule), since a draft is never reviewed or merged. Autonomous and interactive alike.
+Always create a PR after pushing a branch, without asking. Open it as a draft, keep it draft only while
+real known work is pending (queued commit, fix in progress, unrun tests), and **always** mark it ready the
+moment it is genuinely finished (local checks pass, nothing further planned — maintainer standing rule): a
+draft is never reviewed or merged. Autonomous and interactive alike.
 Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operations use REST under
 `repos/{owner}/{repo}/pulls/N/ccr/` (`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
-rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow reviews, fixes or
-merges PRs — that's the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a
-workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
+rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow reviews or fixes PRs,
+and only `auto-merge.yml` (below) arms merges — the rest is the daily **PR babysitter** scheduled routine
+(Claude Code Remote; don't add a workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
 adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) against that head SHA before
@@ -192,17 +191,16 @@ roles) keep their never-self-merge rule. The babysitter processes PRs in ascendi
 **Merge-when-met rule (maintainer standing rule):** once the requested behavior is delivered and the
 green-and-`APPROVE` conditions hold, merge rather than hold for polish — leftovers become a follow-up PR.
 
-Once anything is pushed to an open PR, stay on it: check CI and review comments (human and bot — Copilot,
-Codex, etc.) and address every actionable item — fix directly if small and confident, ask first if
-ambiguous or architecturally significant. Repeat check → address → push until status quo (no new
-actionable comments and CI green, or only pre-existing/out-of-scope failures), not just one round.
+Once anything is pushed to an open PR, stay on it: check CI and every review comment (human and bot —
+Copilot, Codex, etc.); fix small, confident items directly, ask first if ambiguous or architecturally
+significant. Repeat check → address → push until status quo (no new actionable comments and CI green, or
+only pre-existing/out-of-scope failures), not just one round.
 
-**Explicitly mark each review thread resolved once handled** — reply with what you did (fixed, or why no
-action is needed), then resolve it (`resolve_review_thread` or GraphQL-based `scripts/resolve-pr-threads.sh`; REST `ccr/` above
-where GraphQL is refused). Every thread, including a bot's informational comment: branch
-protection requires all conversations resolved, so one unresolved thread blocks the merge indefinitely.
-"Reply and resolve" is a mandatory pair; sweep the PR's full thread list (not just freshly notified ones)
-before calling it finished.
+**Reply to and resolve every review thread once handled** (a mandatory pair) — say what you did (fixed, or
+why no action is needed), then resolve it (`resolve_review_thread`, GraphQL-based
+`scripts/resolve-pr-threads.sh`, or REST `ccr/` above where GraphQL is refused). Bots' informational
+comments too: branch protection requires all conversations resolved, so one open thread blocks the merge
+indefinitely. Sweep the PR's full thread list, not just freshly notified ones, before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
 never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
@@ -305,8 +303,9 @@ cap with a "+N more" note, titles/labels only, never bodies — #81).
 remaining rolling 5-hour usage window and stay at or under roughly **50%** of a full window, recalculated
 each time (soft target). If a task looks too large, land the largest coherent test-covered slice first
 (`Part of #N`, plus a comment on what remains) rather than risk a runaway session — `docs/AUTOMATION.md`
-"Budget discipline" (~15-20% held back for test/commit/push/PR-open). Scheduled runs share the account's
-**weekly** limit too: a run that dies on it before doing any work is downgraded to a green "Run skipped" warning, so check
+"Budget discipline" (~15-20% held back for test/commit/push/PR-open). The autonomous slots share that
+5-hour window with the Claude Code Remote routines and interactive sessions — an over-budget routine
+starves the next slot (#1790). Scheduled runs share the account's **weekly** limit too: a run that dies on it before doing any work is downgraded to a green "Run skipped" warning, so check
 warnings, not just conclusions, when auditing runs (#1279).
 
 ## Documentation
@@ -318,14 +317,12 @@ change done; code and a stale doc must never ship together. Rationale trails (su
 alternative, incident write-up) go into `docs/DESIGN_HISTORY.md` in the same commit, not here.
 
 **Keep additions here terse; put detail in the matching `docs/*_REFERENCE.md`.** `CLAUDE.md` loads into
-every session (interactive and autonomous), so its size is a recurring cost, and duplicated facts drift.
-It needed a dedicated trim in 2026-09 (`docs/DESIGN_HISTORY.md` "CLAUDE.md Economy model duplication
-trim", #537) because feature PRs kept adding formula-/UI-level prose here instead of the area's reference
-doc (`ECONOMY_REFERENCE.md` economy/engine; `MAINPAGE_REFERENCE.md` MainPage/ByteFoundryPage/ComputePage
-fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_REFERENCE.md`/`THEMING_REFERENCE.md`/`PWA_REFERENCE.md`/`NATIVE_APPS_REFERENCE.md`
-and `AUTOMATION.md` for their areas). Default to one or two orientation sentences (what changed, the
-name to grep for) plus a pointer; put something in full here only if no reference doc exists for that
-area (then consider creating one).
+every session, so its size is a recurring cost and duplicated facts drift (feature PRs once bloated it
+with formula/UI prose — `docs/DESIGN_HISTORY.md` "CLAUDE.md Economy model duplication trim", #537).
+Homes: `ECONOMY_REFERENCE.md` economy/engine; `MAINPAGE_REFERENCE.md` MainPage/ByteFoundryPage/ComputePage
+fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_`/`THEMING_`/`PWA_`/`NATIVE_APPS_REFERENCE.md`
+and `AUTOMATION.md` for their areas. Default to one or two orientation sentences (what changed, the name
+to grep for) plus a pointer; inline in full only where no reference doc exists (then consider creating one).
 
 **Never read a large reference doc whole.** `docs/DESIGN_HISTORY.md` (~200k tokens) and
 `docs/ECONOMY_REFERENCE.md` (~90k) cost more than everything else in a session combined, and
@@ -647,10 +644,11 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
   relationships, `graphify explain "<concept>"` for a concept.
 - After modifying code run `graphify update .` (AST-only, no API cost) in the same session/commit so the committed graph
   doesn't drift from `GRAPH_REPORT.md`'s "Built from commit" pointer.
-- Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
-  `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
-  (via `uv tool`, else `pip --user`, within one 160 s budget), skips if that version is already installed, never fails the
-  session. `graphify-weekly-upgrade.yml` checks weekly for a newer graphifyy (released 7+ days ago) and, if found, bumps the stamp via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
+- Cloud sessions: `.claude/hooks/install-graphify.sh` (SessionStart, only when `CLAUDE_CODE_REMOTE=true`)
+  installs the `graphifyy` version in `graph.json`'s `graph.graphify_version` (`uv tool`, else `pip --user`;
+  one 160 s budget; skips if already installed; never fails the session), so the `hook-guard` hooks below run
+  there too. Local machines: install it yourself. `graphify-weekly-upgrade.yml` bumps that stamp via a PR when
+  a newer graphifyy has been out 7+ days (`docs/AUTOMATION.md`).
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.
 
