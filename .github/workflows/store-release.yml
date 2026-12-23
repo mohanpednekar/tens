@@ -1,4 +1,5 @@
 name: Store release
+run-name: ${{ inputs.queue_id != '' && format('macq:{0}', inputs.queue_id) || 'Store release' }}
 
 # Builds the store-signed Android AAB / iOS IPA and uploads them (plus the listing: text from
 # fastlane/metadata, images from `yarn store:assets`, release notes from CHANGELOG.md) to Google
@@ -8,8 +9,9 @@ name: Store release
 # - Manual dispatch: pick platforms, Play track/status/rollout, and the iOS action.
 #   Tens Public receives only the exact binary already submitted to Apple; no public rebuilds.
 # - Version tags retain Android automation only (STORE_AUTO_RELEASE=true).
-# - Automatic iOS: Internal Only after each successful CI run on a push to main (that exact SHA, skipped
-#   once main has moved on). Public assignment happens in App Store Connect after App Review submission.
+# - Automatic iOS: centrally admitted Internal Only upload after exact Linux CI/CodeQL success.
+#   Native validation runs separately before Nightly; candidates keep full native and Swift checks.
+#   Public assignment happens in App Store Connect after App Review submission.
 #   No automatic listing/submission.
 # - Pre-1.0 is TestFlight only (maintainer decision, 2026-12-03): while package.json's version is 0.x.y,
 #   the ios job skips every App Store-only step (store images, release notes, listing upload) unless the
@@ -21,6 +23,18 @@ name: Store release
 on:
   workflow_dispatch:
     inputs:
+      queue_id:
+        description: Central Mac admission request ID (required for iOS)
+        type: string
+        required: false
+      expected_sha:
+        description: Exact centrally admitted source SHA
+        type: string
+        required: false
+      internal_dev:
+        description: Cadence-managed Internal Only Dev upload
+        type: boolean
+        default: false
       platforms:
         description: Platforms to release
         type: choice
@@ -63,14 +77,8 @@ on:
         description: Also upload listing text, screenshots and graphics
         type: boolean
         default: true
-  schedule:
-    - cron: '7 0 * * *' # 05:37 IST: assign an existing Internal Only build to Tens Nightly.
   push:
     tags: ['v*']
-  workflow_run: # Internal Only TestFlight for each green main push.
-    workflows: [CI]
-    branches: [main]
-    types: [completed]
 
 permissions:
   contents: read
@@ -90,7 +98,7 @@ env:
   VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
   VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
   VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
-  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
+  UPLOAD_LISTING: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.internal_dev && inputs.ios_release_profile != 'production' && inputs.upload_listing) }}
 
 jobs:
   android:
@@ -221,35 +229,73 @@ jobs:
             metadata:"$UPLOAD_LISTING"
 
 
-  tens-nightly:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+  admission:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.internal_dev || inputs.ios_release_profile == 'production' ||
+      (inputs.platforms != 'android' && inputs.ios_action != 'none'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: store-release
+    outputs:
+      attempt: ${{ steps.admit.outputs.attempt }}
+    steps:
+      - id: admit
+        uses: mohanpednekar/.github/actions/mac-admission@main
+        with:
+          queue-id: ${{ inputs.queue_id }}
+          expected-sha: ${{ inputs.expected_sha }}
+      - name: Validate internal Dev request
+        if: inputs.internal_dev
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+          IOS_ACTION: ${{ inputs.ios_action }}
+          PROFILE: ${{ inputs.ios_release_profile }}
+        run: test "$PLATFORMS" = ios && test "$IOS_ACTION" = testflight && test "$PROFILE" = default
+
+  exact-linux:
+    needs: admission
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.ios_action == 'testflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
     permissions:
       contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Reuse exact successful Linux CI and CodeQL checks
+        uses: mohanpednekar/.github/actions/wait-for-workflows@main
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: Assign one confirmed Internal Only build to Tens Nightly
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SCHEDULE_CRON: ${{ github.event.schedule }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node scripts/testflight-cadence.mjs promote-nightly
+          workflows: |
+            ci.yml
+            codeql.yml
+          sha: ${{ inputs.expected_sha }}
+          branch: main
+          timeout-minutes: '60'
+          failure-grace-minutes: '10'
+          on-superseded: continue-exact
+
+  candidate-native:
+    needs: [admission, exact-linux]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && !inputs.internal_dev
+    uses: ./.github/workflows/ios-native-tests.yml
+    with:
+      admitted_attempt: ${{ needs.admission.outputs.attempt }}
+      source_sha: ${{ inputs.expected_sha }}
+
+  candidate-swift:
+    needs: [admission, candidate-native]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
+    uses: ./.github/workflows/codeql.yml
+    with:
+      swift-only: true
+      admitted_attempt: ${{ needs.admission.outputs.attempt }}
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
 
   testflight-preflight:
-    if: >-
-      github.run_attempt == 1 && github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    needs: [admission, exact-linux]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_dev
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: store-release
@@ -275,7 +321,9 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_SHA: ${{ inputs.expected_sha }}
+          CENTRAL_MAC_QUEUE: 'true'
+          MAC_QUEUE_ID: ${{ inputs.queue_id }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -283,11 +331,12 @@ jobs:
         run: node scripts/testflight-cadence.mjs preflight
 
   ios:
-    needs: testflight-preflight
+    needs: [admission, exact-linux, testflight-preflight, candidate-native, candidate-swift]
     if: >-
-      !cancelled() && (
-      (github.event_name == 'workflow_dispatch' && (inputs.ios_release_profile == 'production' || (inputs.platforms != 'android' && (inputs.ios_action == 'testflight' || inputs.ios_action == 'submit')))) ||
-      (github.run_attempt == 1 && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload'))
+      !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.admission.result == 'success' && (
+      (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload') ||
+      (!inputs.internal_dev && inputs.ios_action == 'submit' && inputs.ios_release_profile != 'production') ||
+      (!inputs.internal_dev && inputs.ios_action == 'testflight' && needs.candidate-native.result == 'success' && needs.candidate-swift.result == 'success'))
     permissions:
       contents: write # Reserve the build identity before transport and record Apple visibility.
     outputs:
@@ -349,6 +398,7 @@ jobs:
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           IOS_APP_STORE_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
+          IOS_WATCH_APP_STORE_PROFILE_BASE64: ${{ env.TESTFLIGHT_INTERNAL_ONLY == 'true' && secrets.IOS_WATCH_APP_STORE_PROFILE_BASE64 || '' }}
         run: |
           missing=()
           [ -n "$ASC_KEY_ID" ] || missing+=(ASC_KEY_ID)
@@ -359,6 +409,9 @@ jobs:
             [ -n "$IOS_DISTRIBUTION_P12_BASE64" ] || missing+=(IOS_DISTRIBUTION_P12_BASE64)
             [ -n "$IOS_DISTRIBUTION_P12_PASSWORD" ] || missing+=(IOS_DISTRIBUTION_P12_PASSWORD)
             [ -n "$IOS_APP_STORE_PROFILE_BASE64" ] || missing+=(IOS_APP_STORE_PROFILE_BASE64)
+            if [ "$TESTFLIGHT_INTERNAL_ONLY" = true ]; then
+              [ -n "$IOS_WATCH_APP_STORE_PROFILE_BASE64" ] || missing+=(IOS_WATCH_APP_STORE_PROFILE_BASE64)
+            fi
           fi
           if [ "${#missing[@]}" -gt 0 ]; then
             echo "::error::Missing repository secrets/variables: ${missing[*]} (docs/STORE_RELEASE.md)"
@@ -476,7 +529,7 @@ jobs:
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           IOS_APP_STORE_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
-          # Optional. When set, internal-only TestFlight builds include the Apple Watch Min It app.
+          # Internal-only Dev builds must include the Apple Watch Min It app.
           # External and production builds never embed it, so they never receive (or check) the watch profile.
           IOS_WATCH_APP_STORE_PROFILE_BASE64: ${{ env.TENS_RELEASE_PROFILE != 'production' && env.TESTFLIGHT_INTERNAL_ONLY == 'true' && secrets.IOS_WATCH_APP_STORE_PROFILE_BASE64 || '' }}
         run: |
@@ -514,13 +567,13 @@ jobs:
           if-no-files-found: ignore
 
   testflight-distribute:
-    needs: [testflight-preflight, ios]
+    needs: [admission, testflight-preflight, ios]
     if: >-
-      !cancelled() && github.run_attempt == 1 && needs.testflight-preflight.outputs.lane == 'internal' &&
+      !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.testflight-preflight.outputs.lane == 'internal' &&
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest
-    # Up to 30 min for Apple to process the build, then up to 25 min for Tens Dev to list it.
+    # The lane waits until 55 min after it starts for Apple to process the build and Tens Dev to list it.
     timeout-minutes: 65
     environment: store-release
     permissions:
@@ -560,3 +613,15 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node scripts/testflight-cadence.mjs distributed "$TESTFLIGHT_VERSION" "$TESTFLIGHT_BUILD"
+      - name: Record confirmed internal Dev upload
+        run: |
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg sha "$TESTFLIGHT_CADENCE_SHA" --arg version "$TESTFLIGHT_VERSION" --arg build "$TESTFLIGHT_BUILD" --arg run_id "$GITHUB_RUN_ID" '{repo:$repo,sha:$sha,version:$version,build:$build,run_id:$run_id}' > dev-receipt.json
+      - name: Publish immutable Dev build receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: dev-receipt
+          path: dev-receipt.json
+          retention-days: 90
+          if-no-files-found: error
+          overwrite: true
+

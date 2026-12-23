@@ -1171,6 +1171,10 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               that, repeated claims on the final tier need 6, 9, 12, and so on.
             </li>
             <li>Byte Foundry progress is untouched.</li>
+            <li>
+              Stats → Reset trends times your resets and compares each group with the one before it. Improvement is the
+              earlier time divided by the later one for the same run numbers, so ×2 means twice as fast.
+            </li>
           </ul>
         </ManualSection>
           <ManualSection {...section('overclock section', 'Overclock', '⏩', 'clock')}>

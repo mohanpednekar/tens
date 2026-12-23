@@ -696,14 +696,13 @@ attention. Header shows the spendable PP (`aria-label="purge points display"`) o
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
 Rows are grouped by feature, with operation and acquisition on separate screens:
 - 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
-  on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). A single Automation upgrades
-  shortcut leads to the acquisition screen. Fully owned Factory tier controls use compact tiles.
+  on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). The normal Firmware navigation opens Upgrades. Fully owned Factory tier controls use compact tiles.
 - ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
   milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
   purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
   Compute autobuyers list locked Reboot milestone tiles here; purchase of Power Auto-charge stays on Power.
   The existing progression gates and owned-plus-next tier reveal are unchanged. In both screens, labels
-  stay left and the control group centers and wraps within its own column; the two tier columns remain
+  stay left and the control group aligns to the right and wraps within its own column; the two tier columns remain
   aligned under Tickspeed and Buy.
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
@@ -1136,6 +1135,20 @@ appear only when meaningful. Recent Prestiges is collapsed by default and shows 
 Reboots together, newest first. Purge durations use the current Factory cycle clock, including credited offline game time;
 Reboot durations use active play since the previous Reboot (or since starting the first save). Legacy Purge records
 without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
+
+**Reset trends** (`ResetTrends.jsx`, right after Factory, open by default): a segmented choice of the soft resets that have history
+and whose bigger reset is revealed by the Manual's own rule (opens on the biggest; no card while there are none), then two panels (side by side from 38rem). The first compares the two newest groups: each one's average time over
+the run numbers both timed (so it can differ from the group's own average in the second panel), how many matched, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
+second lists up to 10 groups, newest first: label, run count, average with a bar, and Improvement over the group before it.
+
+- Grouping: Restages by Scale Up, Scale Ups by Overclock, Overclocks by Purge. A group is named after the bigger reset its runs led up to
+  ("Overclock #2" = the Scale Ups between the first and second Overclock of that Purge), with that reset's own parent underneath. Purge numbers stay fixed for a cycle, even if a Challenge win counts as a Purge meanwhile.
+  Restart Purge and Reboot reuse the number, so the abandoned cycle's groups say "ended early".
+- A run's time is `purge.cycleSeconds` since the previous reset of its kind or bigger, so credited Sleep mode time counts.
+- Improvement = the earlier group's average ÷ the later one's, over run numbers both groups timed (`compareGroups`). ×2 = twice as fast.
+- `era.resetTrends` keeps 10 groups per kind and the first 20 runs of each (`count` keeps counting); it survives everything but a full Reset.
+  Challenge, Sprint and Hackathon runs are never recorded. Older progress has no history: the run in progress at the update has no time, and
+  Overclocks or Restages whose number in the current group can't be known are skipped until the next bigger reset.
 
 ### Foundry open pool (#1142)
 

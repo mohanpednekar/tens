@@ -14,6 +14,7 @@ import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRap
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { webAdPauseState } from 'services/monetization/webAdPause'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
@@ -170,6 +171,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
+      let lastAd = webAdPauseState(lastTickRealTime)
+      let deferredNonAdMs = 0
       let sleepBegan = null
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
@@ -185,9 +188,27 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
         const now = Date.now()
-        const gapSeconds = (now - lastTickRealTime) / 1000
+        const ad = webAdPauseState(now)
+        const crossedAd = ad.playing || ad.revision !== lastAd.revision || deferredNonAdMs > 0
+        const effectiveGapMs = crossedAd
+          ? Math.max(0, ad.activeMs - lastAd.activeMs) + deferredNonAdMs
+          : now - lastTickRealTime
+        lastAd = ad
+        // Defer actual non-ad time while the provider is active; a long suspension
+        // immediately after the ad is still genuine offline progress.
+        if (ad.playing) {
+          deferredNonAdMs = effectiveGapMs
+          lastTickRealTime = now
+          return
+        }
+        deferredNonAdMs = 0
+        if (crossedAd && effectiveGapMs < TICK_RATE_MS) {
+          lastTickRealTime = now
+          return
+        }
+        const gapSeconds = effectiveGapMs / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
-          now - lastTickRealTime > SANDBOX_RETURN_WINDOW_MS) {
+          effectiveGapMs > SANDBOX_RETURN_WINDOW_MS) {
           setSandboxReturnExpired(true)
         }
 
@@ -216,6 +237,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
             lastTickRealTime = Date.now()
+            lastAd = webAdPauseState(lastTickRealTime)
             return
           }
         }
@@ -240,6 +262,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : advanced
         })
         lastTickRealTime = Date.now()
+        lastAd = webAdPauseState(lastTickRealTime)
       }
 
       const intervalId = window.setInterval(runTick, TICK_RATE_MS)

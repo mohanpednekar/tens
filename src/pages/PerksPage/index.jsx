@@ -371,13 +371,14 @@ const CellHead = styled.div`
   }
 `
 
-// Current interval (or bulk) inline in a cell's head, between label and Switch — never its own line.
+// Keep the interval (or bulk) directly beside the right-aligned switch or upgrade.
+// Wrap only when the controls genuinely cannot fit in their column.
 const AutomationControls = styled.div`
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-  justify-content: center;
+  justify-content: flex-end;
   min-width: 0;
 
   & > span {
@@ -427,7 +428,6 @@ const InlineAction = styled.span`
 
   ${props => props.$narrow && `
     flex-shrink: 0;
-    margin-left: auto;
     /* Common minimum so a wide cost (1,000 PP) doesn't shift its row's interval/Switch columns. */
     min-width: 4.4rem;
 
@@ -1024,7 +1024,6 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
 
   const renderAutomation = (upgrades = false) => (
     <List aria-label={upgrades ? 'upgrades firmware page' : 'automation firmware page'}>
-      {!upgrades && hasPurged && <Button type="button" variant="plain" onClick={() => setTab('upgrades')}>Automation upgrades</Button>}
       {hasPurged && (
       <Category aria-label="global automation category">
         <CategoryHeading>Global Automation</CategoryHeading>

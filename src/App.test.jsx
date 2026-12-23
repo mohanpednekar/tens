@@ -3075,7 +3075,8 @@ test('a tier\'s automation row shows its unlocked autobuyer (no Smart) before th
   const tile = within(grid).getByLabelText('Megabytes automation')
   expect(within(tile).getByRole('button', { name: "Megabytes's autobuyer" })).toHaveAttribute('aria-pressed', 'true')
   expect(within(tile).getByLabelText("Megabytes's autobuyer active")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Automation upgrades' }))
+  expect(screen.queryByRole('button', { name: 'Automation upgrades' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
   const row = screen.getByLabelText(/^megabytes autobuyer$/i)
   expect(row).toBeVisible()
   expect(within(row).queryByRole('button', { name: /make megabytes's autobuyer smart/i })).not.toBeInTheDocument()
@@ -3355,7 +3356,8 @@ test('once every tier autobuyer is unlocked and tickspeed-automated, Automation 
     expect(within(grid).getByRole('button', { name: `${tier.name}'s autobuyer` })).toBeVisible()
     expect(within(grid).getByRole('button', { name: `${tier.name}'s tickspeed autobuyer` })).toBeVisible()
   }
-  await user.click(screen.getByRole('button', { name: 'Automation upgrades' }))
+  expect(screen.queryByRole('button', { name: 'Automation upgrades' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
   for (const tier of TIER_DEFINITIONS) {
     expect(screen.getByLabelText(`${tier.name} autobuyer`)).toBeVisible()
     expect(screen.getByLabelText(`${tier.name} tickspeed autobuyer`)).toBeVisible()

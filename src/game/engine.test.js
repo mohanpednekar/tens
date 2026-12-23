@@ -9432,7 +9432,7 @@ describe('scaleUpGame', () => {
       computeFlopsAutobuyersEnabled: { [flopId]: false },
     }
     const after = scaleUpGame(state)
-    expect(after.era).toEqual({ count: 2 })
+    expect(after.era).toEqual({ count: 2, resetTrends: expect.any(Object) })
     expect(after.eons).toEqual({ balance: 7 })
     expect(after.hyperscalerCount).toBe(4)
     expect(after.eonsUpgrades).toEqual({ someUpgrade: 3 })
@@ -9747,7 +9747,7 @@ describe('overclockGame', () => {
       computeFlopsAutobuyersEnabled: { [flopId]: false },
     }
     const after = overclockGame(state)
-    expect(after.era).toEqual({ count: 2 })
+    expect(after.era).toEqual({ count: 2, resetTrends: expect.any(Object) })
     expect(after.eons).toEqual({ balance: 7 })
     expect(after.hyperscalerCount).toBe(4)
     expect(after.eonsUpgrades).toEqual({ someUpgrade: 3 })
