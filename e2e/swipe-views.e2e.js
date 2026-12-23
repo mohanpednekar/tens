@@ -122,8 +122,11 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
     settled = y
     return done
   }, { intervals: [300] }).toBe(true)
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  // Drag back down like a player until the page is at the top again.
+  await expect(async () => {
+    await drag(page, { x: 363, y: 160 }, { x: 362, y: 600 })
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 1500 }).toBe(0)
+  }).toPass({ timeout: 15000 })
   await drag(page, { x: 382, y: 74 }, { x: 140, y: 76 })
   await expect(title(page, 'Achievements')).toBeVisible()
   await drag(page, { x: 280, y: 74 }, { x: 90, y: 77 }, 'touchCancel')
