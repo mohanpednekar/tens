@@ -156,7 +156,7 @@ function mockEnvironment() {
 
 function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup = false, advance = false,
   created = '2026-12-11T15:32Z', event = 'workflow_run', externalMembers = [], priorRun = failedRun,
-  headBranch = 'main', headSha = sha, ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
+  headBranch = 'main', headSha = sha, displayTitle = undefined, ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
   let count = 0;
   let ledger = saved;
   let reads = 0;
@@ -164,7 +164,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     const path = new URL(uri).pathname.replace(`/repos/${repo}`, '');
     const data = (value) => new Response(JSON.stringify(value), { status: 200 });
     if (path === '/actions/runs/100/attempts/1') return data(priorRun);
-    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_sha: headSha, head_branch: headBranch, head_repository: { full_name: repo } });
+    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_sha: headSha, head_branch: headBranch, head_repository: { full_name: repo }, display_title: displayTitle });
     if (path === '/git/ref/heads/main') return data({ object: { sha: advance && count++ > 0 ? prior : sha } });
     if (path.startsWith('/git/ref/heads/automation/')) return ledger ? data({ object: { sha } }) : new Response(null, { status: 404 });
     if (path === '/actions/workflows/ci.yml/runs') {
@@ -549,3 +549,46 @@ describe('Tens Nightly', () => {
     expect(writes()).toHaveLength(0);
   });
 });
+
+describe('centrally admitted TestFlight', () => {
+  it('claims only its exact pinned SHA even if main moved, without selecting newer work', async () => {
+    const env = {...mockEnvironment(), GITHUB_EVENT_NAME:'workflow_dispatch', CENTRAL_MAC_QUEUE:'true', MAC_QUEUE_ID:'request-1'};
+    const api = setupNetwork({event:'workflow_dispatch', displayTitle:'macq:request-1', advance:true});
+    await run(env,['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT,'utf8')).toContain(`mode=upload\nsha=${sha}`);
+    expect(api.mock.calls.some(([url])=>url.endsWith('/git/ref/heads/main'))).toBe(false);
+  });
+  it('rejects a mismatched admitted source or dispatch identity before claiming', async () => {
+    for (const config of [{headSha:prior,displayTitle:'macq:request-1'},{displayTitle:'macq:other'}]) {
+      const env={...mockEnvironment(), GITHUB_EVENT_NAME:'workflow_dispatch',CENTRAL_MAC_QUEUE:'true',MAC_QUEUE_ID:'request-1'};
+      const api=setupNetwork({event:'workflow_dispatch',...config});
+      await expect(run(env,['preflight'])).rejects.toThrow(/admitted source/);
+      expect(api.mock.calls.every(([,opts])=>opts.method==='GET')).toBe(true);
+    }
+  });
+  it('reconciles reservation using its actual originating retry attempt, not the first one',()=>{
+    const p={...pending,runAttempt:2};
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'macq:request-1',run_attempt:2},{workflow_id:20},repo,p)).toBe(true);
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'macq:request-1',run_attempt:1},{workflow_id:20},repo,p)).toBe(false);
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'manual',run_attempt:2},{workflow_id:20},repo,p)).toBe(false);
+  });
+  it('routes all real Mac entrypoints through the central queue while Android stays Linux',()=>{
+    const wf=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
+    const release=wf('store-release'), daily=wf('native-validation'), swift=wf('swift-review');
+    for(const [w,job] of [[release,'exact-linux'],[daily,'pin'],[swift,'swift']]){
+      expect(w).toMatch(/actions\/mac-admission@main/);
+      expect(w).toMatch(new RegExp(job+':\\n    needs: admission'));
+      expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);
+    }
+    expect(release).toMatch(/!inputs\.internal_dev && inputs\.ios_action == 'testflight' && needs\.candidate-native\.result == 'success' && needs\.candidate-swift\.result == 'success'/);
+    expect(release).toMatch(/on-superseded: continue-exact/);
+    expect(release).toMatch(/name: dev-receipt/);
+    expect(daily).toMatch(/source_sha: \$\{\{ needs\.pin\.outputs\.sha \}\}/);
+    expect(daily).toMatch(/command: promote-exact[\s\S]*version: \$\{\{ needs\.pin\.outputs\.version \}\}[\s\S]*build: \$\{\{ needs\.pin\.outputs\.build \}\}/);
+    expect(wf('mobile-build')).not.toMatch(/runs-on:.*(?:macos|xcode)/);
+    expect(wf('ios-native-tests')).toMatch(/workflow_call:/);
+    expect(wf('ios-native-tests')).not.toMatch(/workflow_dispatch:|^  push:|^  pull_request:/m);
+    expect(wf('codeql')).toMatch(/inputs\.swift-only &&/);
+  });
+});
+

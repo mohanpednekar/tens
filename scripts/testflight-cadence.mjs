@@ -56,7 +56,8 @@ function validReservation(pending) {
   // be automatically discarded solely on an absent record without their originating run.
   return (pending.runId === undefined && pending.reservedAt === undefined) ||
     (typeof pending.runId === 'string' && numberPattern.test(pending.runId) &&
-     typeof pending.reservedAt === 'string' && Number.isFinite(Date.parse(pending.reservedAt)));
+     typeof pending.reservedAt === 'string' && Number.isFinite(Date.parse(pending.reservedAt)) &&
+     (pending.runAttempt === undefined || (Number.isSafeInteger(pending.runAttempt) && pending.runAttempt > 0)));
 }
 
 function validBuild(build) {
@@ -226,7 +227,8 @@ async function inspectPending(env, lane, build) {
 export function priorRunFailed(prior, run, repository, pending, lane = 'internal') {
   const allowedEvents = lane === 'external' ? ['schedule', 'workflow_dispatch'] : ['schedule', 'workflow_run'];
   return String(prior.id) === pending.runId && Number.isSafeInteger(run.workflow_id) &&
-    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && allowedEvents.includes(prior.event) &&
+    prior.workflow_id === run.workflow_id && prior.run_attempt === (pending.runAttempt ?? 1) &&
+    (allowedEvents.includes(prior.event) || (lane === 'internal' && prior.event === 'workflow_dispatch' && /^macq:/.test(prior.display_title ?? ''))) &&
     prior.head_branch === 'main' && prior.head_repository?.full_name === repository &&
     prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
 }
@@ -247,7 +249,7 @@ async function reconcileReservation(env, gh, run, lane, pending) {
   if (status !== 'unknown') return status;
   if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID) return 'unknown';
   // Read the originating attempt, not a later manual rerun that skipped all cadence jobs.
-  const prior = await gh(`/actions/runs/${pending.runId}/attempts/1`);
+  const prior = await gh(`/actions/runs/${pending.runId}/attempts/${pending.runAttempt ?? 1}`);
   if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending, lane)) return 'unknown';
   // Only count the delay from the exact attempt's terminal update, not from when the
   // archive reserved its number. Transport may have run until the attempt was cancelled.
@@ -302,6 +304,10 @@ function exportBuild(env, mode, build) {
 
 export function triggerFor(env) {
   if (env.GITHUB_EVENT_NAME === 'workflow_run') return { event: 'workflow_run', lane: 'internal' };
+  if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.CENTRAL_MAC_QUEUE === 'true') {
+    if (!shaPattern.test(env.TRIGGER_SHA ?? '') || !env.MAC_QUEUE_ID) throw new Error('Missing admitted TestFlight identity.');
+    return { event: 'workflow_dispatch', lane: 'internal', admitted: true };
+  }
   if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.PUBLIC_TESTFLIGHT_FALLBACK === 'true') {
     return { event: 'workflow_dispatch', lane: 'external' };
   }
@@ -314,7 +320,7 @@ export function triggerFor(env) {
 // so a run that waited in the queue behind a newer one is skipped as already claimed.
 const pushPeriod = (createdAt) => new Date(createdAt).toISOString();
 const currentPeriod = (trigger, run) =>
-  trigger.event === 'workflow_run' ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now(), { manual: trigger.event === 'workflow_dispatch' });
+  trigger.event === 'workflow_run' || trigger.admitted ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now(), { manual: trigger.event === 'workflow_dispatch' });
 
 async function preflight(env, gh) {
   const trigger = triggerFor(env);
@@ -333,9 +339,9 @@ async function preflight(env, gh) {
     console.log('Expired TestFlight slot; waiting for the next nightly slot.');
     return;
   }
-  const ref = await gh('/git/ref/heads/main');
-  const sha = ref.object.sha;
+  const sha = trigger.admitted ? env.TRIGGER_SHA : (await gh('/git/ref/heads/main')).object.sha;
   if (!shaPattern.test(sha)) throw new Error('Invalid main SHA.');
+  if (trigger.admitted && (run.head_sha !== sha || run.display_title !== `macq:${env.MAC_QUEUE_ID}`)) throw new Error('Workflow does not match admitted source.');
   const triggerSha = trigger.event === 'workflow_run' ? env.TRIGGER_SHA : run.head_sha;
   if (trigger.event !== 'schedule' && triggerSha !== sha) {
     console.log(`TestFlight ${lane} skipped: main moved past ${String(triggerSha).slice(0, 12)}; use a fresh run.`);
@@ -391,8 +397,7 @@ async function preflight(env, gh) {
     return;
   }
   if (lane === 'external' && !currentPeriod(trigger, run)) return;
-  const latest = await gh('/git/ref/heads/main');
-  if (latest.object.sha !== sha) {
+  if (!trigger.admitted && (await gh('/git/ref/heads/main')).object.sha !== sha) {
     console.log('Main advanced during preflight; the next run uploads the newer code instead.');
     return;
   }
@@ -456,6 +461,7 @@ export async function run(env, [command, version, number]) {
     if (!env.GITHUB_RUN_ID || !numberPattern.test(env.GITHUB_RUN_ID)) throw new Error('Missing originating workflow run ID.');
     build.runId = env.GITHUB_RUN_ID;
     build.reservedAt = new Date().toISOString();
+    if (Number(env.GITHUB_RUN_ATTEMPT) > 1) build.runAttempt = Number(env.GITHUB_RUN_ATTEMPT);
   }
   const info = await loadState(gh, lane);
   const next = transition(info.state, command, build, env.TESTFLIGHT_CADENCE_PERIOD);
@@ -469,3 +475,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+

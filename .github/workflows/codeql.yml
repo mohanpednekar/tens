@@ -16,15 +16,18 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-  schedule:
-    - cron: '34 6 * * 5'
+  workflow_call:
+    inputs:
+      swift-only:
+        type: boolean
+        default: false
+  workflow_dispatch: # Linux only
 
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    # Swift (macOS runner + Xcode build) is slow, so it runs post-merge (push/schedule) only, never on
-    # PRs (the matrix below omits it on pull_request); failures are handled via follow-up PRs /
-    # autonomous maintenance.
+    # Swift is called only by the centrally admitted weekly review or release candidate. Direct PR,
+    # main and manual runs have only Linux matrix legs.
     # Runner size impacts CodeQL analysis time. To learn more, please see:
     #   - https://gh.io/recommended-hardware-resources-for-running-codeql
     #   - https://gh.io/supported-runners-and-hardware-resources
@@ -47,7 +50,7 @@ jobs:
       matrix:
         # `matrix` isn't available in a job-level `if`, so the Swift leg is dropped from the matrix itself
         # on pull_request (post-merge only).
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"}]' || '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"},{"language":"swift","build-mode":"manual"}]') }}
+        include: ${{ fromJSON(inputs.swift-only && '[{"language":"swift","build-mode":"manual"}]' || '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"}]') }}
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
@@ -110,3 +113,4 @@ jobs:
       uses: github/codeql-action/analyze@v4
       with:
         category: "/language:${{matrix.language}}"
+
