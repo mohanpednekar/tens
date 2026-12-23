@@ -10036,5 +10036,5 @@ tied them to the review marker. Kept from the old rule: drafts, hold labels, `re
 so autonomous runs keep their never-self-merge rule. Only the `CI` completion (`workflow_run`, main's
 copy) arms, so a PR can't loosen its own exclusions; PR events disarm. 2026-12-23: those PR events moved
 from `pull_request_target`, which GitHub now blocks in public repos (every run failed at startup), to
-`pull_request`, which the shared workflow treats as disarm-only; the caller's `workflow_run` also lists
-Auto-merge itself, so ready/unhold changes get a main's-copy re-check.
+`pull_request`, which the shared workflow treats as disarm-only; a no-op `pr-ready.yml` on ready/unlabeled
+feeds `workflow_run`, so those changes get a main's-copy re-check.
