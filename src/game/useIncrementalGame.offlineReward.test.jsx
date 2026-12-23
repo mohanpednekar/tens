@@ -168,3 +168,31 @@ describe('web rewarded video production pause', () => {
     } finally { unmount() }
   })
 })
+
+it('preserves genuine post-ad offline production when no tick occurs until much later', () => {
+  localStorage.clear()
+  vi.useFakeTimers()
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  seedSaveAway(AWAY_SECONDS)
+  const { result, unmount } = renderHook(() => useIncrementalGame())
+  try {
+    const start = Date.now()
+    act(() => {
+      setWebAdPlaying(true)
+      vi.setSystemTime(start + 30_000)
+      setWebAdPlaying(false)
+      vi.setSystemTime(start + 60 * 60_000 + 30_000)
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(result.current.offlineProgress.elapsedRealSeconds).toBeCloseTo(3600, 0)
+    expect(result.current.offlineProgress.effectiveSeconds).toBe(1800)
+    const next = result.current.offlineProgress
+    let claimed
+    act(() => { claimed = result.current.claimOfflineAdReward(next) })
+    expect(claimed).toBe(true)
+    act(() => { claimed = result.current.claimOfflineAdReward(next) })
+    expect(claimed).toBe(false)
+  } finally {
+    unmount(); setWebAdPlaying(false); vi.useRealTimers(); localStorage.clear()
+  }
+})

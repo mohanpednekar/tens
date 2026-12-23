@@ -171,7 +171,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
-      let lastAdRevision = webAdPauseState().revision
+      let lastAd = webAdPauseState(lastTickRealTime)
+      let deferredNonAdMs = 0
       let sleepBegan = null
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
@@ -187,15 +188,27 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
         const now = Date.now()
-        const ad = webAdPauseState()
-        if (ad.playing || ad.revision !== lastAdRevision) {
-          lastAdRevision = ad.revision
+        const ad = webAdPauseState(now)
+        const crossedAd = ad.playing || ad.revision !== lastAd.revision || deferredNonAdMs > 0
+        const effectiveGapMs = crossedAd
+          ? Math.max(0, ad.activeMs - lastAd.activeMs) + deferredNonAdMs
+          : now - lastTickRealTime
+        lastAd = ad
+        // Defer actual non-ad time while the provider is active; a long suspension
+        // immediately after the ad is still genuine offline progress.
+        if (ad.playing) {
+          deferredNonAdMs = effectiveGapMs
           lastTickRealTime = now
           return
         }
-        const gapSeconds = (now - lastTickRealTime) / 1000
+        deferredNonAdMs = 0
+        if (crossedAd && effectiveGapMs < TICK_RATE_MS) {
+          lastTickRealTime = now
+          return
+        }
+        const gapSeconds = effectiveGapMs / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
-          now - lastTickRealTime > SANDBOX_RETURN_WINDOW_MS) {
+          effectiveGapMs > SANDBOX_RETURN_WINDOW_MS) {
           setSandboxReturnExpired(true)
         }
 
@@ -224,6 +237,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
             lastTickRealTime = Date.now()
+            lastAd = webAdPauseState(lastTickRealTime)
             return
           }
         }
@@ -248,6 +262,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : advanced
         })
         lastTickRealTime = Date.now()
+        lastAd = webAdPauseState(lastTickRealTime)
       }
 
       const intervalId = window.setInterval(runTick, TICK_RATE_MS)

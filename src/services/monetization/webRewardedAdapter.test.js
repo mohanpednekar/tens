@@ -105,9 +105,9 @@ describe('Google H5 test rewarded placement', () => {
   it('records ad transitions even when no timer fires during the ad', () => {
     const before = webAdPauseState()
     setWebAdPlaying(true); setWebAdPlaying(true)
-    expect(webAdPauseState()).toEqual({ playing: true, revision: before.revision + 1 })
+    expect(webAdPauseState()).toMatchObject({ playing: true, revision: before.revision + 1 })
     setWebAdPlaying(false)
-    expect(webAdPauseState()).toEqual({ playing: false, revision: before.revision + 2 })
+    expect(webAdPauseState()).toMatchObject({ playing: false, revision: before.revision + 2 })
   })
 })
 
@@ -126,4 +126,19 @@ it('isolates app siblings but not the provider overlay, restoring existing inert
     expect(root.querySelector('nav').hasAttribute('inert')).toBe(false)
     expect(root.querySelector('section').hasAttribute('inert')).toBe(true)
   } finally { root.remove(); sdk.remove() }
+})
+
+it('excludes multiple ad intervals and preserves active time after a clock rollback', () => {
+  const before = webAdPauseState(1000).activeMs
+  setWebAdPlaying(true, 1100)
+  expect(webAdPauseState(1500).activeMs - before).toBe(100)
+  setWebAdPlaying(false, 2000)
+  setWebAdPlaying(true, 5000)
+  setWebAdPlaying(false, 5500)
+  expect(webAdPauseState(9000).activeMs - before).toBe(6600)
+  // A backwards clock change while watching resets the anchor; real post-ad
+  // time remains, instead of being erased by the old total wall gap.
+  setWebAdPlaying(true, 10000)
+  setWebAdPlaying(false, 8000)
+  expect(webAdPauseState(9000).activeMs - before).toBe(8600)
 })

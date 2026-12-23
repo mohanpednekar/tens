@@ -1,13 +1,24 @@
 let playing = false
 let revision = 0
+let activeMs = 0
+let lastSample = Date.now()
 
-export const setWebAdPlaying = next => {
-  if (playing !== next) {
-    playing = next
-    revision++
-  }
+// Sample active wall time at every transition and tick. A backwards clock jump resets
+// the anchor, and ad time is never accumulated, even when browser timers are suspended.
+const sample = now => {
+  if (!playing) activeMs += Math.max(0, now - lastSample)
+  lastSample = now
 }
-export const webAdPauseState = () => ({ playing, revision })
+export const setWebAdPlaying = (next, now = Date.now()) => {
+  sample(now)
+  if (playing === next) return
+  playing = next
+  revision++
+}
+export const webAdPauseState = (now = Date.now()) => {
+  sample(now)
+  return { playing, revision, activeMs }
+}
 
 // Hide only application siblings while the SDK's separate body-level overlay is active.
 export const isolateAppWhileAdPending = modal => {
