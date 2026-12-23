@@ -98,42 +98,46 @@ test('fallback navigation fits full labels at 320px and preserves reachable targ
   expect(await title.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 })
 
-test('Firmware separates controls from upgrades and centers each at phone width', async ({ page }) => {
-  await boot(page, undefined, 10)
-  await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-  const automation = page.getByLabel('automation firmware page')
-  const upgrades = page.getByLabel('upgrades firmware page')
-  const assertCentered = async screen => {
-    const groups = screen.locator('[data-automation-controls]').filter({ hasText: /\S/ })
-    expect(await groups.count()).toBeGreaterThan(0)
-    for (const group of await groups.all()) {
-      const centered = await group.evaluate(element => {
-        const own = element.getBoundingClientRect()
-        const boxes = [...element.children].map(child => child.getBoundingClientRect()).filter(rect => rect.width)
-        return boxes.every(rect => rect.left >= own.left - 1 && rect.right <= own.right + 1)
-          && Math.abs((Math.min(...boxes.map(box => box.left)) + Math.max(...boxes.map(box => box.right))) / 2 - (own.left + own.width / 2)) < 2
-      })
-      expect(centered).toBe(true)
+for (const [width, height, colorScheme] of [[320, 568, 'dark'], [430, 932, 'light']]) {
+  test(`Firmware separates controls from upgrades and right-aligns each at ${width}px (${colorScheme})`, async ({ page }) => {
+    await boot(page, { width, height }, 10)
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
+    await page.getByRole('button', { name: 'open firmware', exact: true }).click()
+    const automation = page.getByLabel('automation firmware page')
+    const upgrades = page.getByLabel('upgrades firmware page')
+    const assertRightAligned = async screen => {
+      const groups = screen.locator('[data-automation-controls]')
+      expect(await groups.count()).toBeGreaterThan(0)
+      for (const group of await groups.all()) {
+        const rightAligned = await group.evaluate(element => {
+          const own = element.getBoundingClientRect()
+          const boxes = [...element.children].map(child => child.getBoundingClientRect()).filter(rect => rect.width)
+          return boxes.length > 0 && boxes.every(rect => rect.left >= own.left - 1 && rect.right <= own.right + 1)
+            && Math.abs(Math.max(...boxes.map(box => box.right)) - own.right) < 2
+        })
+        expect(rightAligned).toBe(true)
+      }
     }
-  }
-  await expect(automation).toBeVisible()
-  const onOff = automation.getByRole('button', { name: 'Auto Accelerate automation' })
-  await expect(onOff).toBeVisible()
-  await assertCentered(automation)
-  await expect(automation.getByLabel(/Auto Scale Up unlocks at/)).toHaveCount(0)
-  await expect(automation.getByRole('button', { name: /^Upgrade Auto Accelerate/ })).toHaveCount(0)
-  if (process.env.CAPTURE_FIRMWARE) {
-    await expect(page.locator('[data-achievement-toast]')).toHaveCount(0, { timeout: 15000 })
-    await automation.screenshot({ path: '/tmp/tens-firmware-automation-320.png' })
-  }
-  await automation.getByRole('button', { name: 'Automation upgrades', exact: true }).click()
-  await expect(upgrades).toBeVisible()
-  await expect(upgrades.getByRole('button', { name: 'Auto Accelerate automation' })).toHaveCount(0)
-  await expect(upgrades.getByLabel(/Auto Scale Up unlocks at/)).toBeVisible()
-  await expect(upgrades.getByLabel('auto accelerate row')).toContainText('1s')
-  await assertCentered(upgrades)
-  if (process.env.CAPTURE_FIRMWARE) await upgrades.screenshot({ path: '/tmp/tens-firmware-upgrades-320.png' })
-})
+    await expect(automation).toBeVisible()
+    const onOff = automation.getByRole('button', { name: 'Auto Accelerate automation' })
+    await expect(onOff).toBeVisible()
+    await assertRightAligned(automation)
+    await expect(automation.getByLabel(/Auto Scale Up unlocks at/)).toHaveCount(0)
+    await expect(automation.getByRole('button', { name: /^Upgrade Auto Accelerate/ })).toHaveCount(0)
+    if (process.env.CAPTURE_FIRMWARE) {
+      await expect(page.locator('[data-achievement-toast]')).toHaveCount(0, { timeout: 15000 })
+      await automation.screenshot({ path: `/tmp/tens-firmware-automation-${width}.png` })
+    }
+    await expect(automation.getByRole('button', { name: 'Automation upgrades', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'open firmware', exact: true }).click()
+    await expect(upgrades).toBeVisible()
+    await expect(upgrades.getByRole('button', { name: 'Auto Accelerate automation' })).toHaveCount(0)
+    await expect(upgrades.getByLabel(/Auto Scale Up unlocks at/)).toBeVisible()
+    await expect(upgrades.getByLabel('auto accelerate row')).toContainText('1s')
+    await assertRightAligned(upgrades)
+    if (process.env.CAPTURE_FIRMWARE) await upgrades.screenshot({ path: `/tmp/tens-firmware-upgrades-${width}.png` })
+  })
+}
 
 test('Firmware all-owned compact automation and detailed speeds', async ({ page }) => {
   await boot(page, { width: 320, height: 568 }, 20)
@@ -146,7 +150,8 @@ test('Firmware all-owned compact automation and detailed speeds', async ({ page 
   await expect(kb).toHaveAttribute('aria-pressed', 'true')
   await kb.click()
   await expect(kb).toHaveAttribute('aria-pressed', 'false')
-  await automation.getByRole('button', { name: 'Automation upgrades' }).click()
+  await expect(automation.getByRole('button', { name: 'Automation upgrades', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'open firmware', exact: true }).click()
   const upgrades = page.getByLabel('upgrades firmware page')
   await expect(upgrades).toBeVisible()
   await expect(upgrades.getByLabel('Kilobytes autobuyer')).toContainText('1s')
