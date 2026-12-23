@@ -235,8 +235,11 @@ jobs:
       (inputs.internal_dev || inputs.ios_release_profile == 'production' ||
       (inputs.platforms != 'android' && inputs.ios_action != 'none'))
     runs-on: ubuntu-latest
+    outputs:
+      attempt: ${{ steps.admit.outputs.attempt }}
     steps:
-      - uses: mohanpednekar/.github/actions/mac-admission@main
+      - id: admit
+        uses: mohanpednekar/.github/actions/mac-admission@main
         with:
           queue-id: ${{ inputs.queue_id }}
           expected-sha: ${{ inputs.expected_sha }}
@@ -250,7 +253,7 @@ jobs:
 
   exact-linux:
     needs: admission
-    if: inputs.ios_action == 'testflight'
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.ios_action == 'testflight'
     runs-on: ubuntu-latest
     timeout-minutes: 70
     permissions:
@@ -266,17 +269,19 @@ jobs:
           sha: ${{ inputs.expected_sha }}
           branch: main
           timeout-minutes: '60'
+          failure-grace-minutes: '10'
           on-superseded: continue-exact
 
   candidate-native:
-    needs: exact-linux
-    if: ${{ !inputs.internal_dev }}
+    needs: [admission, exact-linux]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && !inputs.internal_dev
     uses: ./.github/workflows/ios-native-tests.yml
     with:
       source_sha: ${{ inputs.expected_sha }}
 
   candidate-swift:
-    needs: candidate-native
+    needs: [admission, candidate-native]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt)
     uses: ./.github/workflows/codeql.yml
     with:
       swift-only: true
@@ -287,8 +292,8 @@ jobs:
       security-events: write
 
   testflight-preflight:
-    needs: exact-linux
-    if: inputs.internal_dev
+    needs: [admission, exact-linux]
+    if: needs.admission.outputs.attempt == format('{0}', github.run_attempt) && inputs.internal_dev
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: store-release
@@ -326,7 +331,7 @@ jobs:
   ios:
     needs: [admission, exact-linux, testflight-preflight, candidate-native, candidate-swift]
     if: >-
-      !cancelled() && needs.admission.result == 'success' && (
+      !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.admission.result == 'success' && (
       (inputs.internal_dev && needs.testflight-preflight.outputs.lane == 'internal' && needs.testflight-preflight.outputs.mode == 'upload') ||
       (!inputs.internal_dev && inputs.ios_action == 'submit' && inputs.ios_release_profile != 'production') ||
       (!inputs.internal_dev && inputs.ios_action == 'testflight' && needs.candidate-native.result == 'success' && needs.candidate-swift.result == 'success'))
@@ -560,9 +565,9 @@ jobs:
           if-no-files-found: ignore
 
   testflight-distribute:
-    needs: [testflight-preflight, ios]
+    needs: [admission, testflight-preflight, ios]
     if: >-
-      !cancelled() && needs.testflight-preflight.outputs.lane == 'internal' &&
+      !cancelled() && needs.admission.outputs.attempt == format('{0}', github.run_attempt) && needs.testflight-preflight.outputs.lane == 'internal' &&
       (needs.testflight-preflight.outputs.mode == 'distribute' ||
       (needs.testflight-preflight.outputs.mode == 'upload' && needs.ios.result == 'success'))
     runs-on: ubuntu-latest

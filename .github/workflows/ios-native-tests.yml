@@ -16,14 +16,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Verify exact native validation commit
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
-        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          git checkout --detach "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 
-      - uses: ./.github/actions/setup-node-yarn
+      # Historical source validation writes no shared dependency cache.
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: yarn install --frozen-lockfile
 
       - name: Build web assets and sync iOS project
         run: |

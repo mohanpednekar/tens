@@ -326,7 +326,7 @@ async function preflight(env, gh) {
   const trigger = triggerFor(env);
   const { lane } = trigger;
   output(env, 'lane', lane);
-  if (env.GITHUB_RUN_ATTEMPT !== '1') {
+  if (env.GITHUB_RUN_ATTEMPT !== '1' && !trigger.admitted) {
     console.log('Reruns are not additional TestFlight uploads.');
     return;
   }
@@ -349,7 +349,12 @@ async function preflight(env, gh) {
   }
   const info = await loadState(gh, lane);
   const { state } = info;
-  const action = nextAction(state, period, sha, lane);
+  let action = nextAction(state, period, sha, lane);
+  // A fresh, centrally admitted full retry after a Mac was never assigned can
+  // finish its own unfulfilled claim. Never reuse a reserved/uploaded identity.
+  if (trigger.admitted && Number(env.GITHUB_RUN_ATTEMPT)>1 && action==='already-claimed' &&
+      state.period===period && state.targetSha===sha && !state.pending &&
+      !state.needsDistribution && state.uploaded?.sha!==sha) action='claim';
 
   if (action === 'reconcile') {
     const status = await reconcileReservation(env, gh, run, lane, state.pending);

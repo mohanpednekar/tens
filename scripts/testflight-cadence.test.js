@@ -578,7 +578,8 @@ describe('centrally admitted TestFlight', () => {
     for(const [w,job] of [[release,'exact-linux'],[daily,'pin'],[swift,'swift']]){
       expect(w).toMatch(/actions\/mac-admission@main/);
       expect(w).toMatch(new RegExp(job+':\\n    needs: admission'));
-      expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);
+      expect(w).toMatch(/needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\)/);
+    expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);
     }
     expect(release).toMatch(/!inputs\.internal_dev && inputs\.ios_action == 'testflight' && needs\.candidate-native\.result == 'success' && needs\.candidate-swift\.result == 'success'/);
     expect(release).toMatch(/on-superseded: continue-exact/);
@@ -590,5 +591,12 @@ describe('centrally admitted TestFlight', () => {
     expect(wf('ios-native-tests')).not.toMatch(/workflow_dispatch:|^  push:|^  pull_request:/m);
     expect(wf('codeql')).toMatch(/inputs\.swift-only &&/);
   });
+});
+
+it('an admitted fresh attempt finishes its own unfulfilled claim without a second build identity',async()=>{
+  const env={...mockEnvironment(),GITHUB_EVENT_NAME:'workflow_dispatch',CENTRAL_MAC_QUEUE:'true',MAC_QUEUE_ID:'request-1',GITHUB_RUN_ATTEMPT:'2'};
+  setupNetwork({event:'workflow_dispatch',displayTitle:'macq:request-1',saved:{...state,period:pushPeriod,targetSha:sha}});
+  await run(env,['preflight']);
+  expect(readFileSync(env.GITHUB_OUTPUT,'utf8')).toContain(`mode=upload\nsha=${sha}`);
 });
 
