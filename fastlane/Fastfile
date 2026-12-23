@@ -434,6 +434,19 @@ platform :ios do
       end
 
       if icloud_internal
+        watch_apps = Dir.glob(File.join(archived_app, 'Watch', '*.app')).select { |path| File.directory?(path) }
+        unless watch && watch_apps.one?
+          UI.user_error!('The Internal Only archive must embed exactly one signed Apple Watch app; nothing was uploaded.')
+        end
+        watch_info = read_archive_plist.call(File.join(watch_apps.first, 'Info.plist'))
+        unless watch_info['CFBundleIdentifier'] == WATCH_BUNDLE_ID &&
+               watch_info['WKCompanionAppBundleIdentifier'] == BUNDLE_ID &&
+               watch_info['CFBundleShortVersionString'] == version &&
+               watch_info['CFBundleVersion'].to_s == build.to_s
+          UI.user_error!('The embedded Apple Watch identity or version does not match the signed iPhone archive; nothing was uploaded.')
+        end
+        _, _, watch_signed = Open3.capture3('codesign', '--verify', '--strict', watch_apps.first)
+        UI.user_error!('The embedded Apple Watch app signature failed verification; nothing was uploaded.') unless watch_signed.success?
         unless app_info['CFBundleShortVersionString'] == version && app_info['CFBundleVersion'].to_s == build.to_s
           UI.user_error!('The signed Internal archive version or build number differs from the intended identity; nothing was uploaded.')
         end
@@ -669,3 +682,4 @@ platform :ios do
     )
   end
 end
+

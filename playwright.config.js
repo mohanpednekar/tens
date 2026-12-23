@@ -26,7 +26,12 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     storageState: WHATS_NEW_SEEN_STATE,
-    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
+    // Newer Chromium turns a rightward touch drag at a swipe boundary into history-back (blank page);
+    // the app deliberately leaves OS gestures alone, so tests turn that browser feature off.
+    launchOptions: {
+      args: ['--disable-features=OverscrollHistoryNavigation'],
+      ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),
+    },
   },
   projects: [
     {
