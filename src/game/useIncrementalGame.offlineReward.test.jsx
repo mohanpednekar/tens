@@ -4,6 +4,7 @@ import { createInitialGameState, getOfflineRewardBonusSeconds } from './engine'
 import { TICK_RATE_MS } from './layers'
 import { saveGameState } from './storage'
 import { useIncrementalGame } from './useIncrementalGame'
+import { setWebAdPlaying } from 'services/monetization/webAdPause'
 
 const AWAY_SECONDS = 2 * 3600
 
@@ -138,5 +139,32 @@ describe('useIncrementalGame hidden-tab ticks vs active playtime', () => {
 
     unmount()
     vi.useRealTimers()
+  })
+})
+
+describe('web rewarded video production pause', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+  })
+  afterEach(() => {
+    setWebAdPlaying(false)
+    vi.useRealTimers()
+    localStorage.clear()
+  })
+  it('does not create a second rewardable absence when a browser timer is suspended during an ad', () => {
+    seedSaveAway(AWAY_SECONDS)
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    try {
+      const summary = result.current.offlineProgress
+      const before = result.current.state
+      act(() => { setWebAdPlaying(true); vi.setSystemTime(Date.now() + 30_000); setWebAdPlaying(false); document.dispatchEvent(new Event('visibilitychange')) })
+      expect(result.current.offlineProgress).toBe(summary)
+      expect(result.current.state.resources.base).toBe(before.resources.base)
+      expect(result.current.state.activePlaySeconds).toBe(before.activePlaySeconds)
+      act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
+      expect(result.current.state.activePlaySeconds).toBeGreaterThan(before.activePlaySeconds)
+    } finally { unmount() }
   })
 })

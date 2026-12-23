@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createWebRewardedAdapter, loadH5 } from 'services/monetization/webRewardedAdapter'
-import { setWebAdPlaying, webAdPauseState } from 'services/monetization/webAdPause'
+import { setWebAdPlaying, webAdPauseState, isolateAppWhileAdPending } from 'services/monetization/webAdPause'
 
 const placement = 'offline_full_speed'
 const setup = async () => {
@@ -109,4 +109,21 @@ describe('Google H5 test rewarded placement', () => {
     setWebAdPlaying(false)
     expect(webAdPauseState()).toEqual({ playing: false, revision: before.revision + 2 })
   })
+})
+
+it('isolates app siblings but not the provider overlay, restoring existing inert state', () => {
+  const root = document.createElement('div')
+  root.id = 'root'
+  root.innerHTML = '<nav><button>Game control</button></nav><main><section inert>Already inert</section><div role="dialog"><button>Watch</button></div></main>'
+  const sdk = document.createElement('div')
+  document.body.append(root, sdk)
+  try {
+    const restore = isolateAppWhileAdPending(root.querySelector('[role="dialog"]'))
+    expect(root.querySelector('nav').hasAttribute('inert')).toBe(true)
+    expect(sdk.hasAttribute('inert')).toBe(false)
+    expect(root.querySelector('[role="dialog"]').closest('[inert]')).toBeNull()
+    restore()
+    expect(root.querySelector('nav').hasAttribute('inert')).toBe(false)
+    expect(root.querySelector('section').hasAttribute('inert')).toBe(true)
+  } finally { root.remove(); sdk.remove() }
 })

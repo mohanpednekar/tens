@@ -3,9 +3,10 @@ import StatCard from 'components/StatCard'
 import { useModalFocus } from 'components/ConfirmDialog/useModalFocus'
 import { formatOfflineDuration, getOfflineRewardBonusSeconds } from 'game/engine'
 import { OFFLINE_PROGRESS_SPEED_MULTIPLIER } from 'game/layers'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getMonetizationService } from 'services/monetization'
 import { WEB_ADS_ENABLED } from 'services/config'
+import { isolateAppWhileAdPending } from 'services/monetization/webAdPause'
 import styled, { useTheme } from 'styled-components'
 
 // Offline-progress notice auto-dismiss timing (UI chrome only — not a game/economy constant, so
@@ -201,6 +202,15 @@ const OfflineProgressNotice = ({
   const adPending = pendingAction !== null
   const modalRef = useRef(null)
   const titleRef = useRef(null)
+
+  // Release only the dialog's focus lock for the provider iframe; keep the rest of
+  // the game inert until the optional video returns. SDK body siblings stay interactive.
+  useLayoutEffect(() => {
+    if (WEB_ADS_ENABLED && pendingAction === 'video' && modalRef.current) {
+      return isolateAppWhileAdPending(modalRef.current)
+    }
+    return undefined
+  }, [pendingAction])
 
   useModalFocus({
     active: Boolean(offlineProgress) && !(WEB_ADS_ENABLED && pendingAction === 'video'),
