@@ -627,10 +627,10 @@ the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls 
 `mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
 and on PR pushes, new labels and draft toggles (`pull_request`), and looks at the PR as it is now: on a maintainer PR
 whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
-head); otherwise it disarms. So a new push disarms it until CI passes again. Only the `CI` completion
-(`workflow_run`, main's copy of the caller) ever arms; the `pull_request` runs use the PR's own copy, so
-they may only disarm, and a PR can't loosen its own exclusions. Removing a hold label re-arms after the
-next `CI` pass. (`pull_request_target` is blocked by default in public repos since 2026-12-02; every
+head); otherwise it disarms. So a new push disarms it until CI passes again. Only `workflow_run` runs (main's copy of the caller)
+ever arm; the `pull_request` runs use the PR's own copy, so they may only disarm, and a PR can't loosen
+its own exclusions. The caller also listens to its own completions, so marking a PR ready or removing a
+hold label gets a main's-copy look within a minute. (`pull_request_target` is blocked by default in public repos since 2026-12-02; every
 such run failed at startup.) Never armed: drafts, forks,
 outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
 (`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
