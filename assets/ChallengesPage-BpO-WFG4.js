@@ -1,4 +1,4 @@
-import{n as e,r as t}from"./rolldown-runtime-BLXQ4ufn.js";import{G as n,ca as r,ia as i,pi as a,wi as o}from"./index-DPMVPhwz.js";import{n as s,t as c}from"./FactoryTab-BhzgSTQ2.js";var l=e({RootDiv:()=>f,default:()=>p}),u=t(r(),1),d=a(),f=i.main`
+import{n as e,r as t}from"./rolldown-runtime-BLXQ4ufn.js";import{G as n,ca as r,ia as i,pi as a,wi as o}from"./index-BdkO9i4a.js";import{n as s,t as c}from"./FactoryTab-mze5Bar9.js";var l=e({RootDiv:()=>f,default:()=>p}),u=t(r(),1),d=a(),f=i.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
