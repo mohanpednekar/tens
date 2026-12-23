@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ThemeProvider } from 'styled-components'
 import AppNav from 'components/AppNav'
 import { createInitialGameState } from 'game/engine'
+import { recordReset } from 'game/resetTrends'
 import { buildTheme } from 'theme/tokens'
 import StatsPage from '.'
 
@@ -28,6 +29,31 @@ describe('StatsPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByLabelText('Active play 0s')).toBeNull()
     expect(content).not.toBeVisible()
+  })
+
+  it('shows Reset trends once there is history, and switches between resets', () => {
+    const base = createInitialGameState()
+    const intro = { ...base.intro, mainGameUnlocked: true }
+    let resetTrends
+    ;[10, 30].forEach((clock, scaleUps) => { resetTrends = recordReset(resetTrends, 'scaleUp', { clock, scaleUps, purge: 1 }) })
+    resetTrends = recordReset(resetTrends, 'overclock', { clock: 40, scaleUps: 2, purge: 1 })
+    resetTrends = recordReset(resetTrends, 'scaleUp', { clock: 45, overclocked: true, purge: 1 })
+    const { rerender } = renderWithTheme(<StatsPage game={{ state: { ...base, intro } }} />)
+    expect(screen.queryByLabelText('Reset trends stats')).toBeNull()
+
+    rerender(<ThemeProvider theme={buildTheme('dark')}><StatsPage game={{ state: { ...base, intro, purge: { ...base.purge, count: 1 }, purchased: { ...base.purchased, tier10: 1 }, era: { count: 0, resetTrends } } }} /></ThemeProvider>)
+    expect(screen.getByRole('button', { name: 'show Overclock trends' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'show Scale Up trends' }))
+    expect(screen.getByLabelText('Scale Up comparison')).toHaveTextContent('×2 faster')
+    const rows = within(screen.getByRole('table', { name: 'Scale Up trend by Overclock' })).getAllByRole('row')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]).toHaveTextContent('#2')
+
+    const runs = screen.getByRole('button', { name: /Run by run/ })
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    fireEvent.click(runs)
+    expect(runs).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByRole('table')).toHaveLength(2)
   })
 
   it('is reachable from the bottom bar', () => {

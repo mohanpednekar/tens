@@ -2291,6 +2291,10 @@ Danger-zone actions stay disabled while production is frozen at the Prestige thr
 
 ### Game state shape
 
+`era.resetTrends` (optional; `game/resetTrends.js`) holds the run history of Restages, Scale Ups and Overclocks behind Stats → Reset trends.
+It has no gameplay effect, survives every reset but a full Reset, and is absent until the first one is recorded. Shape: that file's header;
+rules: `docs/MAINPAGE_REFERENCE.md` "Stats page".
+
 ```js
 {
   resources:  { base: 10, tier01: 0, … },        // amount owned per resource id (keyed by costResourceId/MONEY_ID;
