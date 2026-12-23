@@ -588,6 +588,7 @@ describe('centrally admitted TestFlight', () => {
     expect(daily).toMatch(/command: promote-exact[\s\S]*version: \$\{\{ needs\.pin\.outputs\.version \}\}[\s\S]*build: \$\{\{ needs\.pin\.outputs\.build \}\}/);
     expect(wf('mobile-build')).not.toMatch(/runs-on:.*(?:macos|xcode)/);
     expect(wf('ios-native-tests')).toMatch(/workflow_call:/);
+    expect(wf('ios-native-tests')).toMatch(/if: inputs\.admitted_attempt == format\('\{0\}', github\.run_attempt\)/);
     expect(wf('ios-native-tests')).not.toMatch(/workflow_dispatch:|^  push:|^  pull_request:/m);
     expect(wf('codeql')).toMatch(/inputs\.swift-only &&/);
   });

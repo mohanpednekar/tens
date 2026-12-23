@@ -5,6 +5,9 @@ on:
       source_sha:
         required: true
         type: string
+      admitted_attempt:
+        required: true
+        type: string
       capture_watch:
         type: boolean
         default: false
@@ -12,6 +15,7 @@ permissions:
   contents: read
 jobs:
   ios:
+    if: inputs.admitted_attempt == format('{0}', github.run_attempt)
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7

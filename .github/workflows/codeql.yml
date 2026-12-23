@@ -21,10 +21,14 @@ on:
       swift-only:
         type: boolean
         default: false
+      admitted_attempt:
+        type: string
+        default: ''
   workflow_dispatch: # Linux only
 
 jobs:
   analyze:
+    if: ${{ !inputs.swift-only || inputs.admitted_attempt == format('{0}', github.run_attempt) }}
     name: Analyze (${{ matrix.language }})
     # Swift is called only by the centrally admitted weekly review or release candidate. Direct PR,
     # main and manual runs have only Linux matrix legs.
