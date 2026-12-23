@@ -8,13 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Optional browser rewarded-ad testing, off in ordinary builds. A completed test video can restore full offline progress; browser progress and native purchases are independent.
-- Stats now has Reset trends, which times your Restages, Scale Ups and Overclocks and shows how much faster each group is than the one before.
-  - Restages are grouped by Scale Up, Scale Ups by Overclock, and Overclocks by Purge.
-  - History starts with this update.
 
 ### Changed
-- Firmware Automation and Upgrades tuck controls against the right edge of their rows; use the usual Firmware navigation instead of a duplicate Upgrades shortcut.
 
 ### Deprecated
 
@@ -24,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+
+## [0.71.0] - 2026-12-24
+
+### Added
+- Optional browser rewarded-ad testing, off in ordinary builds. A completed test video can restore full offline progress; browser progress and native purchases are independent.
+- Stats now has Reset trends, which times your Restages, Scale Ups and Overclocks and shows how much faster each group is than the one before.
+  - Restages are grouped by Scale Up, Scale Ups by Overclock, and Overclocks by Purge.
+  - History starts with this update.
+
+### Changed
+- Firmware Automation and Upgrades tuck controls against the right edge of their rows; use the usual Firmware navigation instead of a duplicate Upgrades shortcut.
 
 ## [0.70.0] - 2026-12-21
 
