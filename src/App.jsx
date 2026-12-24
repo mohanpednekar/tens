@@ -506,7 +506,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
 
   const handleReset = async () => {
     if (isProductionFrozen(game.state)) return
-    const message = game.onlineAuthoritative && !game.devModeActive
+    const message = game.onlineAuthoritative && !game.devModeActive && !game.sandboxActive
       ? 'Erase the current online game on all devices and start over from the Byte Foundry?\n\nOther game slots and account-level attempts are kept. This cannot be undone.'
       : game.devModeActive && game.onlineAuthoritative ? 'Reset only the detached Dev experiment? Your online game is kept.'
         : buildResetActiveSlotConfirmMessage(game.sandboxActive)
@@ -882,7 +882,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
               <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
                 <ButtonContent>Exit Sandbox</ButtonContent>
               </Button>
-              {sandboxExitFailed && (
+              {(sandboxExitFailed || game.sandboxSaveError) && (
                 <>
                   <span role="status">Could not keep your latest Sandbox progress.</span>
                   <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">

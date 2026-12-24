@@ -68,7 +68,15 @@ under a new identity-scoped record name that cannot collide with existing saves.
   fence old control callbacks; editing, reset, skip-time and ordinary reducers cannot escape
   the current experiment. Canonical heartbeat continues separately in background. A writer or
   account change closes the experiment, and disconnected/settling actions are refused.
-  Sandbox entitlement and detached lifecycle verification remain rollout prerequisites.
+  Sandbox uses only the existing verified StoreKit non-consumable, never an anonymous
+  cached purchase result or new checkout. Its own scoped, backup-excluded native file
+  is written atomically and acknowledged before display. It can fork confirmed main
+  progress or explicitly import the old detached local file (never overwrite it).
+  Both the online main game and detached Sandbox tick while connected, with no
+  copyback, account rewards, or competitive submissions. An acknowledged recent
+  Sandbox may resume only within ten minutes after canonical reconnection and
+  entitlement verification; older sessions reopen the main game. Native device
+  verification of the store and background lifecycle remains required.
   Gated integration must preserve existing save slots, Dev and Sandbox
   isolation and handle the app lifecycle, not merely put a visual overlay over live state.
 

@@ -3,6 +3,7 @@ import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { decodeOnlineGame, useCanonicalGameState } from './useCanonicalGameState'
 import { createOnlineExperiments } from './onlineExperiments'
 import { canStartOnlineSprint, reduceOnlineSprint } from './onlineSprint'
+import { ONLINE_MAX_LIVE_WINDOW_MS } from 'services/onlineSaveProtocol'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -18,7 +19,7 @@ import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY,
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { webAdPauseState } from 'services/monetization/webAdPause'
-import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
+import { canonicalSandboxStore, onlineSandboxSupported, clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
 import { applyDevGameStateJson, parseDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
@@ -43,8 +44,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
     })
     const canonical = useCanonicalGameState({ initialState: initial.state, session: onlineSession, view: onlineView })
     const { state: canonicalState, dispatch: dispatchMain, tick: dispatchTick, setCanonicalBuyUnitMode, resetConfirmed } = canonical
+    const onlineSandboxAvailable = onlineAuthoritative && onlineSandboxSupported()
     const [experiments] = useState(() => onlineAuthoritative ? createOnlineExperiments({
       session: onlineSession, storage: localStorage, devEnabled: DEV_MODE_ENABLED,
+      sandboxStore: onlineSandboxAvailable ? canonicalSandboxStore : null,
       ready: () => navigator.onLine !== false && document.visibilityState === 'visible',
       encode: serializeSaveForExport,
       decode: raw => {
@@ -64,12 +67,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }, [experiments, onlineSession])
     const experimentGeneration = experimentView?.generation
     const inOnlineDev = experimentView?.mode === 'dev'
-    const state = inOnlineDev ? experimentView.state : canonicalState
+    const inOnlineSandbox = experimentView?.mode === 'sandbox'
+    const inOnlineExperiment = inOnlineDev || inOnlineSandbox
+    const state = inOnlineExperiment ? experimentView.state : canonicalState
     const setState = useCallback(reducer => {
       if (!experiments) return dispatchMain(reducer)
-      if (inOnlineDev) return experiments.dispatch(experimentGeneration, reducer).ok
+      if (inOnlineExperiment) return experiments.dispatch(experimentGeneration, reducer).ok
       return experiments.validMain(experimentGeneration) && dispatchMain(reducer)
-    }, [dispatchMain, experiments, inOnlineDev, experimentGeneration])
+    }, [dispatchMain, experiments, inOnlineExperiment, experimentGeneration])
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
@@ -121,7 +126,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const sandboxTransition = useRef(false)
     const backgroundGame = useRef(null)
     const lastSandboxWriteAt = useRef(0)
-    const sandboxActive = sandboxId !== null
+    const sandboxActive = inOnlineSandbox || sandboxId !== null
     // Host clock offset from this session's last successful time sync (null until one succeeds; see the Hackathon tick).
     const hostOffsetRef = useRef(null)
     const [hostSynced, setHostSynced] = useState(false)
@@ -195,33 +200,43 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const buyMaxModeRef = useRef(buyMaxMode)
     const mainBuyMaxRef = useRef(buyMaxMode)
     const setBuyMaxMode = useCallback(enabled => {
-      if (experiments && (inOnlineDev ? !experiments.validExperiment(experimentGeneration) : !experiments.validMain(experimentGeneration))) return
+      if (inOnlineSandbox) { experiments.setSandboxPreference(experimentGeneration, 'buyMaxMode', enabled); return }
+      if (experiments && (inOnlineExperiment ? !experiments.validExperiment(experimentGeneration) : !experiments.validMain(experimentGeneration))) return
       buyMaxModeRef.current = Boolean(enabled)
-      if (!inOnlineDev && !sandboxIdRef.current) {
+      if (!inOnlineExperiment && !sandboxIdRef.current) {
         mainBuyMaxRef.current = Boolean(enabled)
         saveBuyMaxPreference(Boolean(enabled))
       }
       setBuyMaxModeState(Boolean(enabled))
-    }, [experiments, inOnlineDev, experimentGeneration])
+    }, [experiments, inOnlineExperiment, inOnlineSandbox, experimentGeneration])
 
     // Unit mode makes a manual Factory tier Buy exactly one unit and takes precedence over Buy max.
     const [buyUnitMode, setBuyUnitModeState] = useState(() => onlineAuthoritative
       ? Boolean(onlineView?.confirmed?.buyUnitMode) : loadBuyUnitPreference())
     const buyUnitModeRef = useRef(buyUnitMode)
     useEffect(() => {
-      if (!onlineAuthoritative || !onlineView?.confirmed || inOnlineDev) return
+      if (!onlineAuthoritative || !onlineView?.confirmed || inOnlineExperiment) return
       const value = onlineView.confirmed.buyUnitMode
       buyUnitModeRef.current = value
       setBuyUnitModeState(value)
-    }, [onlineAuthoritative, onlineView?.confirmed?.buyUnitMode, inOnlineDev])
+    }, [onlineAuthoritative, onlineView?.confirmed?.buyUnitMode, inOnlineExperiment])
     useEffect(() => {
       if (!experiments) return
-      buyMaxModeRef.current = inOnlineDev ? false : mainBuyMaxRef.current
+      buyMaxModeRef.current = inOnlineSandbox ? experimentView.preferences?.buyMaxMode ?? false : inOnlineExperiment ? false : mainBuyMaxRef.current
       setBuyMaxModeState(buyMaxModeRef.current)
-      if (inOnlineDev) { buyUnitModeRef.current = false; setBuyUnitModeState(false) }
-    }, [experiments, inOnlineDev])
+      if (inOnlineExperiment) {
+        buyUnitModeRef.current = inOnlineSandbox ? experimentView.preferences?.buyUnitMode ?? false : false
+        setBuyUnitModeState(buyUnitModeRef.current)
+      }
+    }, [experiments, inOnlineExperiment, inOnlineSandbox, experimentView?.preferences?.buyMaxMode, experimentView?.preferences?.buyUnitMode])
     const setBuyUnitMode = useCallback(enabled => {
-      if (onlineAuthoritative && !inOnlineDev) {
+      if (inOnlineSandbox) {
+        const chosenMode = enabled ? 2 : 1
+        experiments.setSandboxPreference(experimentGeneration, 'buyUnitMode', enabled, previous => withEasterEggCounter(
+          'buyModesTried', (previous.achievements?.counters?.buyModesTried ?? 0) | chosenMode)(previous))
+        return
+      }
+      if (onlineAuthoritative && !inOnlineExperiment) {
         if (!experiments.validMain(experimentGeneration)) return
         const chosenMode = enabled ? 2 : 1
         setCanonicalBuyUnitMode(enabled, previous => withEasterEggCounter(
@@ -229,9 +244,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
         )(previous))
         return
       }
-      if (inOnlineDev && !experiments.validExperiment(experimentGeneration)) return
+      if (inOnlineExperiment && !experiments.validExperiment(experimentGeneration)) return
       buyUnitModeRef.current = Boolean(enabled)
-      if (!inOnlineDev && !sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
+      if (!inOnlineExperiment && !sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
       setBuyUnitModeState(Boolean(enabled))
       // Only an explicit choice counts, not loading a device preference or swapping game slots.
       const chosenMode = enabled ? 2 : 1
@@ -239,7 +254,26 @@ const GAME_SERVICES_MAX_RETRIES = 10
         'buyModesTried',
         (previous.achievements?.counters?.buyModesTried ?? 0) | chosenMode,
       )(previous))
-    }, [setState, experiments, inOnlineDev, experimentGeneration, setCanonicalBuyUnitMode])
+    }, [setState, experiments, inOnlineExperiment, inOnlineSandbox, experimentGeneration, setCanonicalBuyUnitMode])
+
+    useEffect(() => {
+      if (!onlineSandboxAvailable || !experiments) return
+      let live = true, checkedAt = -Infinity
+      const check = async () => {
+        if (!live || Date.now() - checkedAt < 300000 || onlineSession.view().status !== 'ready') return
+        checkedAt = Date.now()
+        const view = experiments.view()
+        if (view.mode === 'main') {
+          const recent = await experiments.restoreRecentSandbox(view.generation)
+          if (recent.ok || !live || experiments.view().generation !== view.generation) return
+          const result = await experiments.loadEntitledSandbox(view.generation)
+          if (live && ['online_busy', 'save_changed'].includes(result.reason)) checkedAt = -Infinity
+        } else if (view.mode === 'sandbox') await experiments.revalidateSandbox(view.generation)
+      }
+      void check()
+      const timer = window.setInterval(check, 10000)
+      return () => { live = false; window.clearInterval(timer) }
+    }, [onlineSandboxAvailable, experiments, onlineSession, experimentGeneration])
 
     const currentBuyPreferences = useCallback(() => ({
       buyMaxMode: buyMaxModeRef.current,
@@ -309,7 +343,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
           }
           const lab = experiments.view()
           const isolated = lab.mode !== 'main'
-          if (isolated) experiments.dispatch(lab.generation, previous => {
+          if (lab.mode === 'dev') experiments.dispatch(lab.generation, previous => {
             const elapsed = TICK_RATE_MS / 1000
             const mono = performance.now()
             const pause = getManualProductionPause(previous, mono, true)
@@ -317,6 +351,25 @@ const GAME_SERVICES_MAX_RETRIES = 10
             const advanced = addActivePlaySeconds(elapsed)(next)
             return syncDailyViewing(getViewedTrial(), onlineSession.view().liveWindow.observedMs, { fromLastTick: true })(advanced)
           })
+          if (onlineSandboxAvailable) {
+            const observed = onlineSession.view().liveWindow.observedMs
+            experiments.tickSandbox((previous, preferences, elapsedMs) => {
+              const visible = lab.mode === 'sandbox'
+              const elapsed = TICK_RATE_MS / 1000
+              const mono = performance.now()
+              let advanced = previous
+              for (let ms = 0; ms < elapsedMs; ms += TICK_RATE_MS) {
+                const before = advanced
+                const pause = getManualProductionPause(before, mono, visible)
+                const input = before[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(before) : before
+                const next = tickGame(elapsed, autobuyerBatchFor(preferences.buyUnitMode),
+                  { isActivePlay: visible, observeFoundryBuffers: visible, productionPause: pause })(input)
+                advanced = visible ? addActivePlaySeconds(elapsed)(next) : next
+                if (visible && !pause && !getViewedTrial()) advanced = withTierBalanceFeedback(before, advanced, mono)
+              }
+              return syncDailyViewing(visible ? getViewedTrial() : null, observed, { fromLastTick: true })(advanced)
+            }, observed, TICK_RATE_MS, ONLINE_MAX_LIVE_WINDOW_MS)
+          }
           dispatchTick((initial, elapsedMs, buyUnit, trustedThroughMs) => {
             const isolated = experiments.view().mode !== 'main'
             // Replay exactly the previously observed server interval using
@@ -481,7 +534,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         window.removeEventListener('pagehide', pauseViewedTrial)
         window.removeEventListener('pageshow', handlePageShow)
       }
-    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame, onlineAuthoritative, onlineSession, dispatchTick, experiments, setState])
+    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame, onlineAuthoritative, onlineSession, dispatchTick, experiments, setState, onlineSandboxAvailable])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
@@ -834,6 +887,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [getViewedTrial, manualAction, setTrialViewing, setState, recordButtonClick])
 
   const resetGame = useCallback(() => {
+    if (inOnlineSandbox) {
+      const result = experiments.dispatch(experimentGeneration, () => createInitialGameState())
+      return result.completion?.then(done => {
+        if (done.ok && experiments.view().generation === experimentGeneration) { rebaseAchievements(null); setOfflineProgress(null); setOpsSamples([]) }
+        return done
+      }) ?? result
+    }
     if (inOnlineDev) {
       const result = experiments.dispatch(experimentGeneration, () => createInitialGameState())
       if (result.ok) { rebaseAchievements(null); setOfflineProgress(null); setOpsSamples([]) }
@@ -852,7 +912,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setIncompatibleSaveReason(null)
     setOpsSamples([])
     refreshSavesUi()
-  }, [refreshSavesUi, onlineAuthoritative, resetConfirmed, experiments, inOnlineDev, experimentGeneration, rebaseAchievements])
+  }, [refreshSavesUi, onlineAuthoritative, resetConfirmed, experiments, inOnlineDev, inOnlineSandbox, experimentGeneration, rebaseAchievements])
 
   // Narrower than resetGame: only wipes Byte Foundry / Storage / Compute (state.intro), keeping
   // Tiers + Prestige intact. Persists via the ordinary save effect — does not clear the slot.
@@ -1120,7 +1180,18 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
-    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
+    if (onlineAuthoritative) {
+      if (!inOnlineSandbox || !experiments.validExperiment(experimentGeneration) ||
+          !await experiments.revalidateSandbox(experimentGeneration)) return { ok: false, reason: 'purchase_required' }
+      const parsed = parseImportedGame(jsonText, { devBuild: false })
+      if (!parsed.ok) return parsed
+      const result = experiments.dispatch(experimentGeneration, prepareLoadedTrialClock(parsed.state))
+      const done = result.completion ? await result.completion : result
+      if (done.ok && experiments.view().generation === experimentGeneration) {
+        rebaseAchievements(done.state); setOfflineProgress(null); setOpsSamples([])
+      }
+      return done
+    }
     const activeId = sandboxIdRef.current
     const slotId = backgroundGame.current?.slotId
     if (!activeId || slotId == null || sandboxTransition.current || isDevModeActive()) {
@@ -1157,7 +1228,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     } finally {
       sandboxTransition.current = false
     }
-  }, [currentBuyPreferences, rebaseAchievements])
+  }, [currentBuyPreferences, rebaseAchievements, experiments, inOnlineSandbox, experimentGeneration])
 
   const renameActiveSaveSlot = useCallback((slotId, name) => {
     if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
@@ -1182,8 +1253,17 @@ const GAME_SERVICES_MAX_RETRIES = 10
     return result
   }, [])
 
+  const inspectOnlineSandbox = useCallback(() => experiments?.inspectSandbox(experimentGeneration),
+    [experiments, experimentGeneration])
   const changeSandbox = useCallback(async (action, expectedSession = null) => {
-    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
+    if (onlineAuthoritative) {
+      if (!onlineSandboxAvailable) return { ok: false, reason: 'purchase_required' }
+      if (action === 'exit' || action === 'exit_without_saving') return experiments.leaveSandbox(experimentGeneration, action !== 'exit')
+      return experiments.enterSandbox(action, experimentGeneration, () => {
+        const view = onlineSession.view()
+        return view.status === 'ready' ? prepareLoadedTrialClock(decodeOnlineGame(view.progress)) : null
+      }, { buyMaxMode: mainBuyMaxRef.current, buyUnitMode: onlineSession.view().buyUnitMode })
+    }
     if (sandboxTransition.current || isDevModeActive()) return { ok: false, reason: 'unavailable' }
     const leaving = action === 'exit' || action === 'exit_without_saving'
     const activeId = sandboxIdRef.current
@@ -1273,7 +1353,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     } finally {
       sandboxTransition.current = false
     }
-  }, [currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
+  }, [currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId, onlineSandboxAvailable, experiments, experimentGeneration, onlineSession])
 
   useEffect(() => {
     // Canonical startup has no legacy Sandbox fallback. In particular an
@@ -1328,6 +1408,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   return {
     onlineAuthoritative,
+    onlineSandboxAvailable,
+    sandboxSaveError: experimentView?.sandboxError,
+    inspectOnlineSandbox,
     onlineTimeMs: onlineAuthoritative ? onlineView?.confirmed?.serverObservedMs : undefined,
     actions,
     applyCloudSave,

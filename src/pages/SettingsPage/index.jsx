@@ -607,7 +607,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
     <RootDiv>
       <PageHeader title="Settings" />
 
-      {game.onlineAuthoritative && !devModeActive && (
+      {game.onlineAuthoritative && !devModeActive && !sandboxActive && (
         <SettingsGroup label="Saved Progress">
           <SettingsItem icon="💾" label="Game slots">
             <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
@@ -839,13 +839,14 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
       <SettingsGroup label="Game Tools">
         {sandboxActive && (
           <SettingsItem icon="🧪" label="Tens Labs">
-            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
+            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={game.onlineSandboxAvailable || IS_NATIVE_BUILD || supporter} />
           </SettingsItem>
         )}
-        {!game.onlineAuthoritative && !sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+        {!sandboxActive && !devModeActive && (game.onlineAuthoritative ? game.onlineSandboxAvailable : (!IS_NATIVE_BUILD || IAP_ENABLED)) && (
           <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
+              inspectOnlineSandbox={game.onlineAuthoritative ? game.inspectOnlineSandbox : undefined}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
               purchaseRevision={purchaseRevision}

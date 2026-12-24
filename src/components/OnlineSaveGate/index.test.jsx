@@ -217,4 +217,43 @@ describe('visible authoritative online startup', () => {
     expect(h.committedProgress().purge.points).toBe(initial.purge.points)
   }, 20000)
 
+  it('opens and resets the verified detached Sandbox via Settings without changing the main online save', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    vi.stubGlobal('matchMedia', vi.fn(query => ({
+      matches: false, media: query, onchange: null, addEventListener: vi.fn(),
+      removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    })))
+    vi.spyOn(sandboxStorage, 'onlineSandboxSupported').mockReturnValue(true)
+    vi.spyOn(sandboxStorage.canonicalSandboxStore, 'entitled').mockResolvedValue(true)
+    vi.spyOn(sandboxStorage.canonicalSandboxStore, 'legacy').mockResolvedValue(null)
+    let data = null
+    vi.spyOn(sandboxStorage.canonicalSandboxStore, 'read').mockImplementation(async () => data)
+    const write = vi.spyOn(sandboxStorage.canonicalSandboxStore, 'write').mockImplementation(async (_scope, next) => { data = next })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const initial = createInitialGameState()
+    const h = makeHarness(false, 100, { ...initial,
+      intro: { ...initial.intro, mainGameUnlocked: true },
+      resources: { ...initial.resources, base: 1000 } })
+    const user = userEvent.setup()
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect}
+      renderGame={({ session, view }) => <App onlineSession={session} onlineView={view} />}
+      monetization={{ adsAvailable: false }} />)
+    await screen.findByRole('button', { name: /open settings/i }, { timeout: 10000 })
+    await openSettings(user)
+    await user.click(await screen.findByRole('button', { name: 'Create Sandbox' }, { timeout: 10000 }))
+    expect(await screen.findByRole('button', { name: 'Exit Sandbox' })).toBeVisible()
+    expect(parseImportedGame(JSON.parse(data).progress).state.resources.base).toBe(1000)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Reset game' }))
+    await waitFor(() => expect(parseImportedGame(JSON.parse(data).progress).state.resources.base).toBe(1))
+    expect(confirm).not.toHaveBeenCalledWith(expect.stringContaining('on all devices'))
+    expect(h.committedProgress().resources.base).toBe(1000)
+    expect(h.backend.onlineCommit.mock.calls.some(([request]) => JSON.parse(request.payload).operationKind === 'reset')).toBe(false)
+    expect(write).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Exit Sandbox' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Exit Sandbox' })).toBeNull())
+    expect(h.committedProgress().resources.base).toBe(1000)
+  }, 20000)
+
 })
