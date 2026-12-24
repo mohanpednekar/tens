@@ -102,6 +102,13 @@ const seedIntroState = (introOverrides = {}, otherOverrides = {}) => {
   }))
 }
 
+it('shows no time-to-full estimate before the first Byte, when only Ping fills the stream', () => {
+  seedIntroState({ bits: 3 })
+  render(<App />)
+  expect(screen.getByRole('button', { name: 'ping to generate a bit' })).toBeInTheDocument()
+  expect(screen.queryByTitle(/Estimated time until this buffer is full/)).not.toBeInTheDocument()
+})
+
 describe('Data Stream and upgrade speed details popovers', () => {
   const seedStream = intro => {
     seedMainGameState({ intro: { mainGameUnlocked: true, bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, ...intro } })
