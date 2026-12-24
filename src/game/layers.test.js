@@ -26,7 +26,7 @@ import {
   FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
   
   INTRO_CAPACITY_CAP_BITS,
-  INTRO_CAPACITY_STEP, INTRO_CAPACITY_DOUBLING_STEP,
+  INTRO_CAPACITY_STEP, INTRO_BITRATE_BASIS_STEP,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
   INTRO_DISK_UNLOCK_CAPACITY,
   INTRO_STARTING_CAPACITY,
@@ -279,9 +279,9 @@ describe('constants', () => {
     expect(INTRO_CAPACITY_CAP_BITS).toBe((BITS_PER_BYTE * POOL_CAPACITY_SI_STEP ** 2) / 10)
   })
 
-  it('Capacity grows ×10 per upgrade while the Bitrate basis doubles', () => {
+  it('Capacity grows ×10 per upgrade while the Bitrate basis goes ×4 (Speed doubles)', () => {
     expect(INTRO_CAPACITY_STEP).toBe(10)
-    expect(INTRO_CAPACITY_DOUBLING_STEP).toBe(2)
+    expect(INTRO_BITRATE_BASIS_STEP).toBe(4)
   })
 
   it('FILL_MULTIPLIER_TAP_BONUS_PERCENT is 5 and FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND is 1', () => {

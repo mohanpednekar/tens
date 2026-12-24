@@ -80,7 +80,7 @@ describe('progression missions', () => {
   test('recommends Bitrate only when its separate purchase is actionable', () => {
     expect(getProgressionMission(foundry()).now.tip).toBeUndefined()
     const expanded = foundry(80)
-    const ready = { ...expanded, intro: { ...expanded.intro, speedCapacity: 40, bits: 0 } }
+    const ready = { ...expanded, intro: { ...expanded.intro, speedCapacity: 8, bits: 0 } }
     expect(getProgressionMission(ready).now.tip).toBe('Upgrade Bitrate makes bits arrive faster.')
     const upgrading = queueIntroSpeedUpgrade(ready)
     expect(getProgressionMission(upgrading).now.tip).toBeUndefined()

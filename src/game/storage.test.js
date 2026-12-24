@@ -159,6 +159,15 @@ describe('loadGameState', () => {
     expect(loadGameState().intro).toMatchObject({ bits: 17.25, bitsRemainder: 0.9, byteCreditRemainder: 0 })
   })
 
+  it('moves a saved Bitrate up to the doubling-speed ladder, keeping the Reformat target reachable', () => {
+    const fresh = createInitialGameState()
+    saveGameState({ ...fresh, intro: { ...fresh.intro, byteCreated: true, capacity: 80, speedCapacity: 64,
+      foundryResetCaps: { byteCreated: true, capacity: 80, speedCapacity: 64 } } })
+    const { intro } = loadGameState()
+    expect(intro.speedCapacity).toBe(128) // 8 B -> 16 B, never down
+    expect(intro.foundryResetCaps.speedCapacity).toBe(32) // 4 B: the most 10 B of Capacity can buy
+  })
+
   it('returns null when nothing is saved', () => {
     expect(loadGameState()).toBeNull()
   })
