@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAppPortalScope } from 'components/AppPortalHost'
 import styled, { css, keyframes } from 'styled-components'
 import { formatAmount } from 'game/engine'
 import { playGameHaptic } from './haptics'
@@ -103,10 +104,11 @@ const symbols = {
 // (e.g. the wide Settings sheet) when it is open.
 const useFeedbackHost = event => {
   const [host, setHost] = useState(null)
+  const scope = useAppPortalScope()
   useLayoutEffect(() => {
     if (!event) return undefined
     const sync = () => {
-      const node = Array.from(document.querySelectorAll('dialog[open]')).at(-1)
+      const node = Array.from(scope.querySelectorAll('dialog[open]')).at(-1)
       if (!node) { setHost(null); return }
       const rect = node.getBoundingClientRect()
       if (!rect.width || !rect.height) { setHost(null); return }
@@ -118,11 +120,11 @@ const useFeedbackHost = event => {
         && last.top === top && last.bottom === bottom ? last : { node, left, right, top, bottom })
     }
     const observer = new MutationObserver(sync)
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
+    observer.observe(scope === document ? document.body : scope, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] })
     window.addEventListener('resize', sync)
     sync()
     return () => { observer.disconnect(); window.removeEventListener('resize', sync) }
-  }, [event])
+  }, [event, scope])
   return host
 }
 

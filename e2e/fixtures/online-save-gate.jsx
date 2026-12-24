@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { useLayoutEffect, useRef, useState } from 'react'
 import OnlineSaveGate from '../../src/components/OnlineSaveGate'
+import ConfirmDialog from '../../src/components/ConfirmDialog'
+import { SidePanelLayout } from '../../src/components/SidePanel'
 import { createInitialGameState } from '../../src/game/engine'
 import { serializeSaveForExport } from '../../src/game/storage'
 
@@ -15,7 +17,10 @@ const publish = status => {
     ? { offer: { progress, revision: 2, elapsedSeconds: 7200 } } : {}) }
   for (const listener of listeners) listener(view)
 }
-window.addEventListener('test-server-acknowledged', () => publish('ready'))
+// The Playwright harness supplies remote server results, never DOM actions.
+window.__testOnlineAcknowledge = () => publish('ready')
+window.__testOnlineSettling = () => publish('settling')
+window.__testOnlineBlock = () => publish('blocked')
 const session = {
   view: () => view,
   subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener) },
@@ -41,7 +46,24 @@ function Game() {
     </dialog>
   </main>
 }
+function PortalGame() {
+  const [open, setOpen] = useState(false)
+  const [confirmedCount, setConfirmedCount] = useState(0)
+  const [cancelledCount, setCancelledCount] = useState(0)
+  return <main style={{ minHeight: '100dvh' }}>
+    <SidePanelLayout enabled label="Game settings">
+      <button onClick={() => setOpen(true)}>Open confirmation</button>
+      <p>Confirmed: {confirmedCount}; cancelled: {cancelledCount}</p>
+      <ConfirmDialog open={open} title="Owned confirmation" confirmLabel="Apply" cancelLabel="Cancel"
+        onConfirm={() => { setConfirmedCount(n => n + 1); setOpen(false) }}
+        onCancel={() => { setCancelledCount(n => n + 1); setOpen(false) }}>
+        Confirm this change?
+      </ConfirmDialog>
+    </SidePanelLayout>
+  </main>
+}
+const portalCase = new URLSearchParams(location.search).has('portal')
 createRoot(document.getElementById('root')).render(
   <OnlineSaveGate namespace="browser-test" connect={connect}
-    renderGame={() => <Game />} monetization={{ adsAvailable: false }} />
+    renderGame={() => portalCase ? <PortalGame /> : <Game />} monetization={{ adsAvailable: false }} />
 )

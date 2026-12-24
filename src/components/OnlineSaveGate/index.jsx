@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
+import { AppPortalHost } from 'components/AppPortalHost'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import { getMaxOfflineSeconds, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds } from 'game/engine'
 import { parseImportedGame } from 'game/storage'
@@ -107,13 +108,14 @@ const OnlineSaveGate = ({
   const retained = hasReady && Boolean(view.confirmed) && view.status !== 'offline_choice'
   const pausedRetained = retained && view.status !== 'ready'
   const gameRoot = useRef(null)
+  const lastGameFocus = useRef(null)
   const gateDialog = useRef(null)
   const gateHeading = useRef(null)
 
   useLayoutEffect(() => {
     if (!pausedRetained || !gameRoot.current) return undefined
     const root = gameRoot.current
-    const previousFocus = document.activeElement
+    const previousFocus = root.contains(document.activeElement) ? document.activeElement : lastGameFocus.current
     const changed = new Set()
     // A dialog in the native modal top layer escapes ancestor inert. Set it
     // explicitly, without closing/reopening gameplay modals on every save.
@@ -155,7 +157,7 @@ const OnlineSaveGate = ({
       // layout-effect cleanups (including the gate's close) have finished
       // before repairing focus, and never steal an already valid focus.
       queueMicrotask(() => {
-        if (root.isConnected && !root.hasAttribute('inert') &&
+        if (previousFocus && root.isConnected && !root.hasAttribute('inert') &&
             root.contains(previousFocus) && previousFocus.isConnected &&
             document.activeElement === document.body) previousFocus.focus({ preventScroll: true })
       })
@@ -363,8 +365,9 @@ const OnlineSaveGate = ({
     <ThemeProvider mode={resolveThemeMode()}>
       <GlobalStyle />
       {retained && (
-        <div ref={gameRoot} inert={view.status !== 'ready' ? true : undefined}>
-          {renderGame({ session, view, account: connection?.account })}
+        <div ref={gameRoot} inert={view.status !== 'ready' ? true : undefined}
+          onFocusCapture={event => { if (view.status === 'ready') lastGameFocus.current = event.target }}>
+          <AppPortalHost>{renderGame({ session, view, account: connection?.account })}</AppPortalHost>
         </div>
       )}
       {view.status !== 'ready' && gate}
