@@ -71,6 +71,12 @@ describe('progression missions', () => {
     })
   })
 
+  test('points at Upgrade Bitrate while the Capacity button is held', () => {
+    const state = foundry(80)
+    const held = { ...state, intro: { ...state.intro, speedCapacity: 8 } }
+    expect(getProgressionMission(held).now.hint).toBe('Tap Upgrade Bitrate first. Then Capacity fills much sooner.')
+  })
+
   test('recommends Bitrate only when its separate purchase is actionable', () => {
     expect(getProgressionMission(foundry()).now.tip).toBeUndefined()
     const expanded = foundry(80)

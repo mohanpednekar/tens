@@ -2,7 +2,7 @@ import {
   FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getScaleUpRequirement, getScaleUpTargetTier,
   getMissionUses, isMissionUseKey, MISSION_USE_LIMIT,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isCapacityUpgradeHeldForBitrate, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
 import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
@@ -41,7 +41,8 @@ const foundryMission = state => {
   const nextSize = getNextIntroCapacity(capacity)
   const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
     : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
-      : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}. Saved bits go in at once.`
+      : isCapacityUpgradeHeldForBitrate(state) ? 'Tap Upgrade Bitrate first. Then Capacity fills much sooner.'
+        : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}. Saved bits go in at once.`
   return mission('growStream', foundryPage, {
     title: `Grow the Data Stream to ${capacityLabel(nextSize)}`,
     hint: status,

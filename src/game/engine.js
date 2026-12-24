@@ -3111,9 +3111,12 @@ export const getNextIntroCapacity = capacity =>
   BITS_PER_BYTE * INTRO_CAPACITY_STEP ** (getByteDecade(Math.max(capacity, BITS_PER_BYTE)) + 1)
 
 // Saves from the old binary ladder (2, 4, … 1,024 Bytes) move up to the next power of ten, never down, with
-// 1,024 treated as 1,000. A Capacity already on the ladder is returned unchanged.
+// 1,024 treated as 1,000. A Capacity already on the ladder is returned unchanged; nothing lands past the
+// final pool's end bound.
 export const snapCapacityBits = bits => {
   if (!(bits > BITS_PER_BYTE) || !Number.isFinite(bits)) return bits
+  const finalDecade = getByteDecade(getStoragePoolMemoryBounds(getStoragePoolCount()).endBits)
+  if (getByteDecade(bits) >= finalDecade) return BITS_PER_BYTE * INTRO_CAPACITY_STEP ** finalDecade
   const onLadder = BITS_PER_BYTE * INTRO_CAPACITY_STEP ** getByteDecade(bits)
   if (Math.abs(bits - onLadder) <= onLadder * 1e-9) return onLadder
   const clean = getSiCleanEquivalentBits(bits) / BITS_PER_BYTE
@@ -3292,9 +3295,9 @@ export const getUnlockedStoragePoolCount = state => {
   return count
 }
 
-// Pool N's own CAPACITY gate: the Data Stream's raw binary capacity (intro.capacity) must have
-// reached 1024^N Bytes — 1 KiB for pool 1, 1 MiB for pool 2, 1 GiB for pool 3, and so on. Pool 1's
-// own 1 KiB (8,192-bit) threshold here is deliberately equal to isStorageUnlocked's own
+// Pool N's own CAPACITY gate: the Data Stream's capacity (intro.capacity) must have
+// reached 1000^N Bytes — 1 KB for pool 1, 1 MB for pool 2, 1 GB for pool 3, and so on. Pool 1's
+// own 1 KB (8,000-bit) threshold here is deliberately equal to isStorageUnlocked's own
 // INTRO_DISK_UNLOCK_CAPACITY, so pool 1's card and the whole Storage section reveal at the same
 // instant.
 export const getPoolCapacityUnlockThresholdBits = poolIndex =>
@@ -3427,14 +3430,8 @@ const rewardFoundrySpeedPractice = (state, poolIndex, from, to, capacity, speed,
   return state
 }
 
-// Storage pools display Capacity/Bandwidth in SI units (formatDiskSize); intro.capacity itself
-// stays a plain binary doubling sequence (see upgradePoolCapacity) since it's ALSO the Data
-// Stream tile's own binary balance/capacity figure — see docs/DESIGN_HISTORY.md for earlier
-// reverted attempts at this (a shared value that made the SI-clean sequence break the Data
-// Stream's binary display, then a plain-binary-only revert that made pool Capacity/Bandwidth lose
-// their SI cleanliness). Pools instead derive their OWN SI-clean figures — Capacity from
-// intro.capacity's own doubling count, Bandwidth from the raw production rate — via
-// getSiCleanEquivalentBits, entirely independent of what intro.capacity itself displays.
+// The 125 series (1, 2, 4 … 64, 125, 250, 500, 1000 …) is what Bitrate upgrades cost: the SI-clean
+// counterpart of the binary Bitrate basis (getSiCleanEquivalentBits). Capacity itself is a ×10 ladder.
 //
 // getNextSiDoubledValue(bits) — the next term in the sequence 1,2,4,8,...,64,125,250,...: doubles
 // normally except once per decade of ten doublings, where a value's mantissa (after stripping
@@ -3478,21 +3475,6 @@ const getSiCleanEquivalentBits = rawBits => {
   return cleanBytes * BITS_PER_BYTE
 }
 
-// Pool Capacity's own ladder (distinct from Bandwidth's finer SI-clean sequence above): plain
-// powers of 10 — 1 KB, 10 KB, 100 KB (pool 1's own ceiling) — jumping the instant intro.capacity's
-// own binary doublings cross each threshold, rather than climbing through every intermediate
-// SI-clean value (…,64,125,250,500,1000,…) the way it used to. Each step exactly matches the
-// FACE VALUE of the disk-build one step behind it (e.g. reaching "10 KB" capacity funds a single
-// Provision Disk funding PASS toward a 1 KB disk — see provisionDisk/DISK_BUILD_COST_MULTIPLIER —
-// not that disk's own 80,000-bit full build COST), so a pool's buffer is always exactly far enough
-// ahead to fund its own next disk's pass once intro.capacity crosses that threshold — see
-// docs/DESIGN_HISTORY.md.
-//
-// Finds the decade exponent via `steps` (the SAME round(log2(...)) doubling count above, reused
-// rather than taking log10 of the raw, potentially astronomically large byte value directly) times
-// the constant log10(2) — multiplying a modest integer by a precise constant stays far more
-// numerically stable at large magnitudes than computing log10 of an already-huge float would.
-// The power of ten a raw Data Stream Capacity has reached, which is what each pool's own Capacity follows.
 // The nearest power-of-two Bytes: the series data rates follow (…, 64, 128, 256, 512 B/s, 1 KiB/s …).
 const getBinaryCleanEquivalentBits = rawBits => {
   if (!Number.isFinite(rawBits)) return 0
@@ -3500,6 +3482,7 @@ const getBinaryCleanEquivalentBits = rawBits => {
   return BITS_PER_BYTE * 2 ** Math.round(Math.log2(rawBits / BITS_PER_BYTE))
 }
 
+// The power of ten a Data Stream Capacity has reached (1 KB, 10 KB, 100 KB …), which each pool's own Capacity follows.
 const getDecadePowerEquivalentBits = rawBits => {
   if (!Number.isFinite(rawBits)) return 0
   if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
@@ -4264,7 +4247,7 @@ export const isPoolCapacityUpgradeAvailable = state => {
 // reached yet, so comparing against the FINAL pool unconditionally is safe: the check simply reads
 // false (not yet at cap) for every pool short of the last, then compares the final pool's own
 // derived SI-clean Capacity against its own end bound once Capacity has grown enough to reach it.
-// Raw intro.capacity keeps doubling past any one pool's own ceiling (see upgradePoolCapacity) all
+// intro.capacity keeps growing past any one pool's own ceiling (see upgradePoolCapacity) all
 // the way to the very last pool's — nothing about disk-build progress anywhere factors in.
 export const isMemoryCapacityAtCap = state => {
   const finalPoolIndex = getStoragePoolCount()
@@ -4281,18 +4264,11 @@ export const isMemoryCapacityAtCap = state => {
 export const isMemoryCapacityUpgradeAvailable = state => isPoolCapacityUpgradeAvailable(state)
 
 // "Upgrade Data Stream" — the single consolidated Data Stream upgrade (Speed + Capacity merged):
-// costs the current capacity (drains the full Data Stream balance) and doubles intro.capacity
-// with a plain binary
-// ×2 (INTRO_CAPACITY_DOUBLING_STEP) — unclamped to any pool boundary, since this same
-// `intro.capacity` value is also the Data Stream tile's own balance/capacity figure, which stays
-// binary-denominated (see "Economy model" in CLAUDE.md). Speed follows automatically, derived from
-// the new capacity (see getIntroProductionRate). Each storage pool derives its OWN
-// SI-clean Capacity from this raw doubling count instead (getStoragePoolCapacity/
-// getSiCleanEquivalentBits), clamped to that pool's own window there — so the true ceiling (the
-// FINAL pool's own end bound — see isMemoryCapacityAtCap) is enforced by gating availability (via
-// the pool's derived value), not by clamping this raw value directly. See docs/DESIGN_HISTORY.md for
-// two earlier, reverted attempts at this mechanic.
-// (Test-only since the Foundry-reset replay moved to the progress-bar upgrades.)
+// costs the current capacity (drains the full Data Stream balance) and multiplies intro.capacity by
+// ten — unclamped to any pool boundary. Speed follows from the separate Bitrate basis (see
+// getIntroProductionRate). Each storage pool derives its own Capacity from this value
+// (getStoragePoolCapacity), clamped to that pool's window, and the final pool's end bound is the
+// ceiling (isMemoryCapacityAtCap). See docs/DESIGN_HISTORY.md.
 export const upgradePoolCapacity = state => {
   if (!isMemoryCapacityUpgradeAvailable(state) || state.intro.speedUpgradeQueued) return state
   return doubleIntroCapacity({ ...state, intro: { ...state.intro, bits: 0 } })
@@ -4573,11 +4549,8 @@ const getSiByteUnit = bits => {
   return { symbol: SI_BYTE_UNIT_SYMBOLS[unitIndex], divisor }
 }
 
-// Memory Capacity's own binary (IEC-style) unit ladder — B/KiB/MiB/… scaling by
-// MEMORY_UNIT_STEP (1024) each step, extending TIER_DEFINITIONS' own tier symbols the same
-// "i" way IEC extends SI (KB -> KiB, MB -> MiB, …). 1 KiB = 1024 Bytes = 1.024 KB — distinct from,
-// and deliberately NOT interchangeable with, SI_BYTE_UNIT_SYMBOLS/getSiByteUnit above, which Disk
-// sizes/Data Lake/caches keep using unchanged. See docs/DESIGN_HISTORY.md.
+// Memory Capacity's unit ladder: SI B/KB/MB/…, ×1000 (MEMORY_UNIT_STEP). Only data rates are binary
+// (getSpeedUnit/formatBitrate).
 const MEMORY_UNIT_SYMBOLS = ['B', ...TIER_DEFINITIONS.map(tier => tier.symbol)]
 
 // The single unit a bits/capacity pair should both render in, sized off `capacityBits` (always the
@@ -4603,7 +4576,8 @@ export const getMemoryUnit = (capacityBits, byteCreated) => {
 // Floors rather than rounds, same "never overstate" rationale as formatCurrency in engine/format.js — an
 // Intl-rounded 999.9/1000 bits would otherwise read as "1 KB / 1 KB" one tick before it's actually
 // full.
-const floorToDecimals = (value, decimals) => Math.floor(value * 10 ** decimals) / 10 ** decimals
+// The relative nudge absorbs float error on large powers of ten (100 ZB must not floor to "99.9 ZB").
+const floorToDecimals = (value, decimals) => Math.floor(value * 10 ** decimals * (1 + 1e-12)) / 10 ** decimals
 
 // Bits are this game's atomic, indivisible unit — a raw bit count should never itself show a
 // fraction. `bits` isn't always already a whole number by the time it reaches here: mid-tick

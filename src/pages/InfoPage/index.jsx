@@ -701,8 +701,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
               create a permanent Byte generator that produces on its own from then on. Capacity starts at{' '}
-              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and doubles with each
-              Capacity upgrade, up to the last storage pool’s limit.
+              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and each Capacity
+              upgrade makes it ten times bigger for the price of what it holds now, up to the last storage pool’s limit.
             </li>
             <li>
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each

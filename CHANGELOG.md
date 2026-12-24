@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Your first Factory run is much quicker: Kilobytes make ×10 until your first Scale Up.
 - Every Capacity upgrade is now ×10 and costs the Capacity you have, all game. Sizes read in KB and MB. Saves move up to the next power of ten, never down.
-- Bitrate upgrades cost 1, 2, 4 … 64, 125, 250, 500 B, 1 KB … and set speeds on the 1, 2, 4 … 128, 256, 512 B, 1 KiB … series, shown in KiB/s and MiB/s.
+- Bitrate upgrades cost 1, 2, 4 … 64, 125, 250, 500 B, 1 KB … and follow the 1, 2, 4 … 128, 256, 512 B, 1 KiB … series; each one makes the speed about ×1.41, and speeds read in KiB/s and MiB/s.
 - In the opening and your first Factory run, Upgrade Capacity waits until Bitrate has caught up.
 - While the Data Stream is under 1 KB, before your first disk, its upgrades take your stored bits at once, so saving up pays off.
 - Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, "⚙ Faster" on tier speed, and "Tap to speed up" on pools.

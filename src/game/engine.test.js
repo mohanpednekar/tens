@@ -13976,5 +13976,12 @@ describe('first Factory run boost', () => {
     const opening = speedCapacity => ({ ...initial, intro: { ...initial.intro, byteCreated: true, capacity: 800, speedCapacity } })
     expect(isCapacityUpgradeHeldForBitrate(opening(8))).toBe(true)
     expect(isCapacityUpgradeHeldForBitrate(opening(512))).toBe(false)
+    // Every rung reads as a power of ten, and a maxed save from the old ladder lands on the last one.
+    let rung = BITS_PER_BYTE
+    for (let decade = 1; decade <= 32; decade += 1) {
+      rung = getNextIntroCapacity(rung)
+      expect(formatBitsInNearestUnit(rung)).toMatch(/^(1|10|100) [A-Z]?B$/)
+    }
+    expect(snapCapacityBits(BITS_PER_BYTE * 2 ** 107)).toBe(rung)
   })
 })

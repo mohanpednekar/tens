@@ -1575,7 +1575,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                     disabled={!capacityUpgradeArmable}
                     onClick={actions.pickIntroCapacityMilestone}
                     title={capacityUpgradeArmable
-                      ? `Pull the Data Stream's base Bitrate into the upgrade; its bar filling doubles Capacity${bitrateSynced ? ' and raises Bitrate with it' : ''}`
+                      ? `Pull the Data Stream's base Bitrate into the upgrade; its bar filling makes Capacity ten times bigger${bitrateSynced ? ' and raises Bitrate with it' : ''}`
                       : capacityHeld ? 'Upgrade Bitrate first: it is much quicker' : 'Capacity is already at its maximum'}
                     aria-description={capacityUpgradeArmable ? `Costs ${formatBitsInNearestUnit(capacityUpgradeCost)}; capacity ${nextCapacityText}${bitrateSynced ? ` and bitrate ${nextRateText}` : ''} after upgrading` : undefined}
                     type="button"

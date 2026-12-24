@@ -62,7 +62,7 @@ const MORE_PASSAGES = [
   passage('byte foundry', 'Byte Foundry', 'Capacity versus Bitrate', ['capacity versus bitrate', 'capacity and bitrate', 'capacity vs bitrate', 'difference between capacity and bitrate', 'stream capacity', 'fill faster'],
     'Capacity is how much the Data Stream can hold. Bitrate controls how fast it fills. More Capacity opens later parts of the Foundry; more Bitrate helps the next Capacity upgrade fill faster.'),
   passage('byte foundry', 'Byte Foundry', 'Bits, Bytes and binary units', ['bits and bytes', 'bits to bytes', 'kib', 'kilobyte', 'binary units', 'decimal units'],
-    'Eight Bits make one Byte. Every size uses decimal units: 1 KB is 1,000 Bytes. Each Capacity upgrade is ten times the last.'),
+    'Eight Bits make one Byte. Every size uses decimal units: 1 KB is 1,000 Bytes. Each Capacity upgrade is ten times the last. Data rates are the exception: 1 KiB/s is 1,024 Bytes per second.'),
   passage('storage', 'Storage', 'Unlocking the next pool', ['next pool', 'pool unlock', 'more pools', 'unlock storage', 'storage pool unlock'],
     'Pools appear as Data Stream Capacity grows. The first pool opens at 1 KB, the next at 1 MB. Unlocking a pool does not require building disks, but building in it can require completing earlier arrays.'),
   passage('storage', 'Storage', 'A disk build is waiting', ['disk stuck', 'disk build', 'disk stopped', 'empty staging', 'disk paused', 'provision disk'],

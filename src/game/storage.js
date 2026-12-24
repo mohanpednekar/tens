@@ -600,7 +600,10 @@ const snapSavedCapacity = intro => {
     if (intro.speedCapacity === undefined) snapped.speedCapacity = capacity
   }
   if (Number.isFinite(foundryResetCaps?.capacity)) {
-    snapped.foundryResetCaps = { ...foundryResetCaps, capacity: snapCapacityBits(foundryResetCaps.capacity) }
+    const target = snapCapacityBits(foundryResetCaps.capacity)
+    snapped.foundryResetCaps = { ...foundryResetCaps, capacity: target }
+    // A record from before Bitrate was split keeps its old Capacity as the Bitrate it replays to.
+    if (target !== foundryResetCaps.capacity && foundryResetCaps.speedCapacity === undefined) snapped.foundryResetCaps.speedCapacity = foundryResetCaps.capacity
   }
   return snapped
 }

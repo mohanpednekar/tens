@@ -244,7 +244,7 @@ test('Storage and its guide open at 1 KiB before Factory', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tens_whats_new_seen', '999.0.0'))
   await page.clock.install()
   await seed(page, { [saveKey]: {
-    intro: { byteCreated: true, mainGameUnlocked: false, capacity: 4096, bits: 4096 },
+    intro: { byteCreated: true, mainGameUnlocked: false, capacity: 800, speedCapacity: 800, bits: 800 },
     guides: { catalog: 2, seen: { byteFoundry: '0.47.0', dataLakes: '0.36.0' } },
     achievements: { earned: { itCompiles: true, bitrateGain1: true, bitrateGain2: true, bitrateGain3: true } },
   } })

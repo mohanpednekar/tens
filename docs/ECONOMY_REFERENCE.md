@@ -228,7 +228,7 @@ after the permanent 1 KB unlock.
    pool Pings remain available after Compile and advance Ping achievements.
 2. Once `bits` reaches `INTRO_BYTE_COMBINE_COST` (8) and `byteCreated` is still false, **Combine into a
    Byte** (`combineIntroByte`) is a one-time action: consumes those 8 bits, sets `byteCreated: true`,
-   and keeps Buffer (`intro.capacity`) on the shared Capacity doubling ladder up to the FINAL pool's
+   and keeps Buffer (`intro.capacity`) on the shared Capacity ×10 ladder up to the FINAL pool's
    own end bound (`isMemoryCapacityAtCap` — `getStoragePoolMemoryBounds(getStoragePoolCount()).endBits`,
    unconditionally the last pool, never any one pool's own — see "Pool liveness is Capacity-only" in
    CLAUDE.md and point 4 below for why this must stay final-pool-only rather than any earlier pool's
@@ -347,8 +347,8 @@ after the permanent 1 KB unlock.
 5. **Upgrade Data Stream** (`queueIntroSpeedUpgrade` for Bitrate, `queueIntroCapacityUpgrade` for Capacity; the single consolidated upgrade button —
    replacing the former paired "Speed ×2"/Invest ladder and "Capacity ×2" actions, now removed).
    **Capacity is the only purchased progression variable**: the upgrade costs exactly the current
-   capacity (a full Buffer, drained on purchase) and doubles `intro.capacity`
-   (`INTRO_CAPACITY_DOUBLING_STEP`). Speed is purely *derived* from the Speed basis (`intro.speedCapacity`, falling back to Capacity) — never
+   capacity (a full Buffer, drained on purchase) and multiplies `intro.capacity` by 10
+   (`INTRO_CAPACITY_STEP`). Speed is purely *derived* from the Speed basis (`intro.speedCapacity`, falling back to Capacity) — never
    priced directly — via `getDataStreamSpeedBytesPerSecond(basisBits)` = `(basisBytes) ** e` B/s, with `e = getDataStreamSpeedExponent(intro)` =
    `1 - 0.5 * 0.9 ** (poolBoundaries + earnedArraySteps) * (1 - plainGain) ** (unearnedArraySteps)` (`plainGain` = 1% base, 2% / 3% at Reclamation I / II, see `getReclamationArrayStepGain`) (base 0.5, pool-boundary gap factor 0.9, within-pool gap factor 0.99, earned step gap factor 0.9; all counts limited to the disk-size steps already unlocked), so each Speed upgrade multiplies Speed by 2^e (×1.41 at the base). At e = 0.5: 1 B → 1 B/s, 1 KB → 32 B/s, 1 MiB → 1 KB/s. `intro.unlockedDiskSteps` (default 1) gates the Disk ladder: `getMaxActiveDiskLadderStep` = min(pool-reachable step, unlocked steps), so a full unlocked array reads as exhausted and blocks Provision Disk. `isDiskSizeUnlockAvailable` surfaces the **Reformat: unlock <size> Disks** button; `unlockNextDiskSizeByFoundryReset` runs `resetByteFoundry` (the convenience replay rebuilds prior highs from the Data Stream) and adds one step. Steps persist across Prestige and Reformat Byte Foundry, reset to 1 on Reboot, and `normalizePoolMemoryCapacity` grandfathers old saves up to the highest built size. At all 30 sizes, e ≈ 0.8416 with no Compact Pool upgrades and ≈ 0.97645 after all 20 (a pool's first two flushes; strictly below 1); those upgrades immediately boost existing rates and are retained after Reformat/Purge/Reboot while disk-size unlocks still reset on Reboot. Legacy saves with live lake.resetCount earn corresponding rewards on load; resets erased by previous Reformat/Reboot are no longer recoverable.
    `getIntroProductionRate(intro)` returns that derived speed × `getBitrateGainBits(intro)` (2^`intro.bitrateGainLevel`, 1–8; a brand-new save starts at 1 so 1 Byte gives 1 bit/s, saves without the field run at 8 = `BITS_PER_BYTE`) bits/sec — the
@@ -997,7 +997,7 @@ after the permanent 1 KB unlock.
    id `'boosters'`) reveals once Buffer reaches `INTRO_COMPUTE_CORE_UNLOCK_CAPACITY` (400,000
    bits, "50 KB" SI — half of pool 1's Memory Capacity end bound
    `INTRO_CAPACITY_CAP_BITS`; historically one Sacrifice doubling short of that hard cap —
-   `isComputeCoreConversionUnlocked`). Capacity grows through full-Buffer Capacity ×2 doublings,
+   `isComputeCoreConversionUnlocked`). Capacity grows through full-Buffer ×10 Capacity upgrades,
    so Boosters unlock when the corresponding capacity threshold is reached. Every
    successful tier-1 Booster also increments
    `intro.computeCoresEverEarned`, a lifetime
@@ -1652,7 +1652,7 @@ Maintainer note: the first deliberate opening of an earned Dark Web leak’s det
 compute ladder entities), ordinary Factory cycle (same fields as `purgeGame`),
 `purge.points`/`count`/`prestigeDoublePpLevel` → 0, `computeFlops.owned` → 0,
 `computeFlops.cumulativeBoost` fresh. Keeps `intro.byteCreated` if already combined, but resets
-`intro.capacity` to `INTRO_STARTING_CAPACITY` with the rest of the Foundry wipe; the Capacity ×2
+`intro.capacity` to `INTRO_STARTING_CAPACITY` with the rest of the Foundry wipe; the Capacity ×10
 ladder remains available up to the FINAL pool's own end bound (`isMemoryCapacityAtCap`), same as any
 other cycle — not any one pool's own. Like Reformat, Reboot keeps unlocked disk sizes and merges
 pre-reset highs into `intro.foundryResetCaps` so Capacity, Bitrate, disks and Lake upgrades rebuild
@@ -2233,13 +2233,13 @@ A further Danger-zone control, **"↺ Reformat Byte Foundry…"**, calls `resetB
 Compile, Bitrate, Disks and lake contents restart. Power tiers with their outbound Auto-charge
 unlocked reset their held units, in-flight charges and purchase count. The others keep their held
 units and next Cell price, independent of lake auto-buy. Charger unlocks and progress, Power reveal,
-lifetime counters and paid-for Boosts survive. Capacity doublings to restore the recorded high
+lifetime counters and paid-for Boosts survive. Capacity upgrades to restore the recorded high
 do not wipe Power, even if the last doubling rounds an old off-ladder high up. Later expansions
 still apply the normal wipe. Reformat records replay targets in
 `intro.foundryResetCaps` (Compile, Bitrate, disk highs, Capacity and lake highs).
 `tickFoundryResetConvenience` (from `tickGame`, after Disk auto-fill) then auto-presses Combine,
    bit-funded Speed / Invest, and Provision Disk whenever their normal turn gates allow, capped at those
-highs — Combine leaves Capacity on its doubling ladder; Capacity ×2 remains available up to the
+highs — Combine leaves Capacity on its ×10 ladder; Capacity ×10 remains available up to the
 FINAL pool's own end bound (`isMemoryCapacityAtCap`), not any one pool's own. Its Provision Disk step just ARMS the ordinary buffer-funded build (`provisionDisk`) and marks it replay-owned
 (`intro.diskBuildQueuedByReplay = true`), so `tickQueuedDiskBuild` stops at the pre-reset boundary
 (`getDiskReplayPassAllowance` — a fully pre-earned run of completed disks, now partially paid toward the next one) instead of
@@ -3004,7 +3004,7 @@ purchases were manual or automatic.
 - `DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER = 2` — Byte Foundry Disks: every DISK filling FROM a cache runs at this multiple of the owning pool's own Bandwidth (`getStoragePoolBandwidth` — the Byte Foundry production rate, hard-capped per pool at `(getStoragePoolCapacity(state, poolIndex) / BITS_PER_BYTE) ** getDataStreamSpeedExponent(state.intro) * BITS_PER_BYTE` — the current exponent operates on Capacity converted to Bytes, with the result converted back to bits/sec, so a pool with a small Capacity window can lag behind the raw rate once production outgrows it; Storage pools display this figure in SI units). A fresh disk's own funding passes (`provisionDisk`) bank at 1x that same capped rate — no separate multiplier of its own, since 1x is the rate itself
 - `CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER = 5` — a read cache (an array's disk buffer) filling FROM its pool buffer (`tickDiskAutoFill` Pass 1) runs at this multiple of the pool's Bandwidth (was an unused 10; refills used to be instant, PR #879).
 - `CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER = 5` — Byte Foundry Disks: an expedited write cache's transfer of each smaller full disk (`getDiskWriteCacheSegmentSeconds`) and its flush run at this multiple of the pool's Bandwidth — faster than `DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER` (2), the default flush rate (see `tickDiskWriteCache`)
-- `INTRO_COMPUTE_CORE_UNLOCK_CAPACITY = INTRO_CAPACITY_CAP_BITS / INTRO_CAPACITY_DOUBLING_STEP = 400_000` — Byte Foundry Compute Cores: Buffer / pool Memory Capacity threshold (50 KB SI, half of pool 1's end bound — historically one Capacity doubling short of the cap) at which Boosters/`ComputePage` becomes visible — scales automatically with `INTRO_CAPACITY_CAP_BITS` (10x smaller since the pool-Capacity-ceiling shrink); unrelated to Disks (see `isComputeCoreConversionUnlocked`). Capacity reaches this threshold through the full-Buffer doubling ladder rather than a Combine snap (subject to other gates)
+- `INTRO_COMPUTE_CORE_UNLOCK_CAPACITY = INTRO_CAPACITY_CAP_BITS = 800_000` — Byte Foundry Compute Cores: Buffer / pool Memory Capacity threshold (100 KB, pool 1's end bound) at which Boosters/`ComputePage` becomes visible — scales automatically with `INTRO_CAPACITY_CAP_BITS` (10x smaller since the pool-Capacity-ceiling shrink); unrelated to Disks (see `isComputeCoreConversionUnlocked`). Capacity reaches this threshold through the full-Buffer doubling ladder rather than a Combine snap (subject to other gates)
 - `COMPUTE_CORES_PER_NODE = 8` — Byte Foundry Compute Cores: how many Compute Cores 1 Compute Node costs via the separate, unrelated `latchComputeMergePageIfNeeded`/`computeCoresEverEarned` lifetime-counter bookkeeping (NOT the Core → Node merge boundary below, which reuses the same ratio via `COMPUTE_MERGE_RATIO` instead)
 - `COMPUTE_ENTITY_CAP = 10` — Byte Foundry Compute Cores: maximum permanent balance of any compute-ladder entity (`computeCores`/`computeNodes`/`computeClusters`/`computeNetworks`/`computeGrids`/`computeFabrics`/`computeClouds`/`computeDatacenters`/`computeSupercomputers`/`computeMegacomputers`) whose own outbound merge boundary doesn't yet have auto-merge unlocked (or, for `computeMegacomputers`, always — no outbound boundary of its own) — see every `mergeCompute*Into*` function/the reserve-timer system below. Merges INTO an entity respect that entity's own effective cap (`getComputeFieldEffectiveCap`), so a lower-tier merge can fill its reserve
 - `COMPUTE_ENTITY_AUTO_MERGE_CAP = COMPUTE_ENTITY_CAP + COMPUTE_MERGE_RESERVE_CAP` (18) — the effective per-entity cap for tiers 1-9 once THEIR OWN outbound merge boundary has auto-merge unlocked (`isComputeEntityAutoMergeUnlocked`/`getComputeEntityEffectiveCap`) — the primary 10 slots plus the boundary's own gradually-filling 8-slot reserve. Also the auto-trigger threshold for starting a reserve merge (`tickAutoMerge*`, via `tickComputeMergeBoundary`), stricter than the manual `COMPUTE_MERGE_RATIO` (8) a player's instant manual merge uses (`startCompute*Merge`)
