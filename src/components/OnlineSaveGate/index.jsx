@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import Button from 'components/Button'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
@@ -24,6 +24,12 @@ const Screen = styled.section`
     inset: 0;
     z-index: 1200;
     min-height: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
     overflow-y: auto;
     align-content: safe center;
     background: ${p.theme.color.page};
@@ -96,12 +102,59 @@ const OnlineSaveGate = ({
   const active = useRef(false)
   const initializedAccount = useRef(null)
   const session = connection?.session
-  const retained = hasReady && Boolean(view.confirmed)
+  // A new offline offer has its own required-choice focus boundary. Never
+  // keep a previous game's top-layer modal alive beneath that notice.
+  const retained = hasReady && Boolean(view.confirmed) && view.status !== 'offline_choice'
+  const pausedRetained = retained && view.status !== 'ready'
+  const gameRoot = useRef(null)
+  const gateDialog = useRef(null)
   const gateHeading = useRef(null)
 
-  useEffect(() => {
-    if (retained && view.status !== 'ready') gateHeading.current?.focus({ preventScroll: true })
-  }, [retained, view.status, connectionError, migrationError, offerError])
+  useLayoutEffect(() => {
+    if (!pausedRetained || !gameRoot.current) return undefined
+    const root = gameRoot.current
+    const previousFocus = document.activeElement
+    const changed = new Set()
+    // A dialog in the native modal top layer escapes ancestor inert. Set it
+    // explicitly, without closing/reopening gameplay modals on every save.
+    const isolate = () => {
+      for (const layer of root.querySelectorAll('dialog, [popover]')) {
+        if (!layer.hasAttribute('inert')) {
+          layer.setAttribute('inert', '')
+          changed.add(layer)
+        }
+      }
+    }
+    isolate()
+    const cancel = event => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    root.addEventListener('cancel', cancel, true)
+    const observer = new MutationObserver(records => {
+      isolate()
+      // A game effect can open a new top-layer dialog while paused. Promote
+      // the gate only in that exceptional case, never for ordinary writes.
+      const opened = records.some(record => record.type === 'attributes'
+        ? record.target.matches('dialog[open]')
+        : Array.from(record.addedNodes).some(node => node.nodeType === 1 &&
+          (node.matches('dialog[open]') || node.querySelector('dialog[open]'))))
+      const gate = gateDialog.current
+      if (opened && gate?.open && typeof gate.showModal === 'function' && typeof gate.close === 'function') {
+        gate.close()
+        gate.showModal()
+        gateHeading.current?.focus({ preventScroll: true })
+      }
+    })
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })
+    return () => {
+      observer.disconnect()
+      root.removeEventListener('cancel', cancel, true)
+      for (const layer of changed) layer.removeAttribute('inert')
+      if (root.contains(previousFocus) && previousFocus.isConnected &&
+          document.activeElement === document.body) previousFocus.focus({ preventScroll: true })
+    }
+  }, [pausedRetained])
 
   const startConnection = useCallback(() => {
     setConnectionError(null)
@@ -224,13 +277,20 @@ const OnlineSaveGate = ({
     } catch (error) { setMigrationError(error?.code ?? 'migration_unavailable') }
   }
 
-  const renderPanel = (title, description, buttons) => (
-    <Screen $retained={retained} aria-label={retained ? title : undefined}>
-      <h1 ref={retained ? gateHeading : undefined} tabIndex={retained ? -1 : undefined}>{title}</h1>
-      {description && <p role="status">{description}</p>}
-      <Panel>{buttons}</Panel>
-    </Screen>
-  )
+  let modalGate = false
+  const renderPanel = (title, description, buttons) => {
+    modalGate = retained
+    return (
+      <Screen as={retained ? 'dialog' : undefined}
+        ref={retained ? gateDialog : undefined} $retained={retained}
+        aria-label={retained ? title : undefined}
+        onCancel={retained ? event => event.preventDefault() : undefined}>
+        <h1 ref={retained ? gateHeading : undefined} tabIndex={retained ? -1 : undefined}>{title}</h1>
+        {description && <p role="status">{description}</p>}
+        <Panel>{buttons}</Panel>
+      </Screen>
+    )
+  }
   const retry = <Button onClick={() => void reopen()}>Reconnect</Button>
   let gate
   if (connectionError) {
@@ -277,6 +337,18 @@ const OnlineSaveGate = ({
     ? <RetainedStatus role="status">Checking online progress…</RetainedStatus>
     : renderPanel('Checking online progress', 'Connecting to your online save…')
 
+  useLayoutEffect(() => {
+    if (!modalGate || !gateDialog.current) return undefined
+    const dialog = gateDialog.current
+    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal()
+    else dialog.setAttribute('open', '')
+    gateHeading.current?.focus({ preventScroll: true })
+    return () => {
+      if (dialog.open && typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+  }, [modalGate])
+
   // Only the online game renderer may be mounted, and its mutation API must
   // use session.checkpoint with exact revision. Keep the last acknowledged
   // display inert through pending writes/connection loss, never an offline
@@ -285,7 +357,7 @@ const OnlineSaveGate = ({
     <ThemeProvider mode={resolveThemeMode()}>
       <GlobalStyle />
       {retained && (
-        <div inert={view.status !== 'ready' ? true : undefined}>
+        <div ref={gameRoot} inert={view.status !== 'ready' ? true : undefined}>
           {renderGame({ session, view, account: connection?.account })}
         </div>
       )}

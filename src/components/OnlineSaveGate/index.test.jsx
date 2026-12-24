@@ -114,7 +114,7 @@ describe('visible authoritative online startup', () => {
     const gameplay = await screen.findByRole('button', { name: 'Actual gameplay' })
     online.mockReturnValue(false)
     act(() => window.dispatchEvent(new Event('offline')))
-    const blocker = await screen.findByRole('region', { name: 'Online progress paused' })
+    const blocker = await screen.findByRole('dialog', { name: 'Online progress paused' })
     const heading = within(blocker).getByRole('heading', { name: 'Online progress paused' })
     const reconnect = within(blocker).getByRole('button', { name: 'Reconnect' })
     expect(reconnect).toBeVisible()
@@ -125,7 +125,7 @@ describe('visible authoritative online startup', () => {
     online.mockReturnValue(true)
     await userEvent.click(reconnect)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actual gameplay' }).closest('[inert]')).toBeNull())
-    expect(screen.queryByRole('region', { name: 'Online progress paused' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Online progress paused' })).toBeNull()
   })
 
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {
