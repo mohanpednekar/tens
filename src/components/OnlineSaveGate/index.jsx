@@ -151,8 +151,14 @@ const OnlineSaveGate = ({
       observer.disconnect()
       root.removeEventListener('cancel', cancel, true)
       for (const layer of changed) layer.removeAttribute('inert')
-      if (root.contains(previousFocus) && previousFocus.isConnected &&
-          document.activeElement === document.body) previousFocus.focus({ preventScroll: true })
+      // Native close() restores focus when possible. Wait until all related
+      // layout-effect cleanups (including the gate's close) have finished
+      // before repairing focus, and never steal an already valid focus.
+      queueMicrotask(() => {
+        if (root.isConnected && !root.hasAttribute('inert') &&
+            root.contains(previousFocus) && previousFocus.isConnected &&
+            document.activeElement === document.body) previousFocus.focus({ preventScroll: true })
+      })
     }
   }, [pausedRetained])
 

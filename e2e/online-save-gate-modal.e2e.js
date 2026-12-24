@@ -22,6 +22,7 @@ test('native modal stays mounted but cannot receive input during a checkpoint; r
   await expect(page.locator('dialog[aria-label="Online progress paused"]')).toHaveCount(0)
   await page.evaluate(() => window.dispatchEvent(new Event('test-server-acknowledged')))
   await expect(guide.getByRole('button', { name: 'Save guide progress' })).toBeVisible()
+  await expect(guide.getByRole('button', { name: 'Save guide progress' })).toBeFocused()
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
