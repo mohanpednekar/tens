@@ -19,6 +19,31 @@ const Screen = styled.section`
   color: ${p => p.theme.color.text};
   h1 { margin: 0; font-size: 1.25rem; }
   p { max-width: 30rem; margin: 0; color: ${p => p.theme.color.textMuted}; }
+  ${p => p.$retained && `
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: safe center;
+    background: ${p.theme.color.page};
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  `}
+`
+const RetainedStatus = styled.div`
+  position: fixed;
+  top: max(0.5rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  max-width: calc(100% - 2rem);
+  padding: 0.35rem 0.75rem;
+  border-radius: 1rem;
+  text-align: center;
+  background: ${p => p.theme.color.page};
+  color: ${p => p.theme.color.text};
+  pointer-events: none;
 `
 const Panel = styled.div`
   width: min(100%, 24rem);
@@ -71,6 +96,12 @@ const OnlineSaveGate = ({
   const active = useRef(false)
   const initializedAccount = useRef(null)
   const session = connection?.session
+  const retained = hasReady && Boolean(view.confirmed)
+  const gateHeading = useRef(null)
+
+  useEffect(() => {
+    if (retained && view.status !== 'ready') gateHeading.current?.focus({ preventScroll: true })
+  }, [retained, view.status, connectionError, migrationError, offerError])
 
   const startConnection = useCallback(() => {
     setConnectionError(null)
@@ -194,8 +225,8 @@ const OnlineSaveGate = ({
   }
 
   const renderPanel = (title, description, buttons) => (
-    <Screen>
-      <h1>{title}</h1>
+    <Screen $retained={retained} aria-label={retained ? title : undefined}>
+      <h1 ref={retained ? gateHeading : undefined} tabIndex={retained ? -1 : undefined}>{title}</h1>
       {description && <p role="status">{description}</p>}
       <Panel>{buttons}</Panel>
     </Screen>
@@ -242,7 +273,9 @@ const OnlineSaveGate = ({
   } else if (view.status === 'suspended') {
     gate = renderPanel('Online progress paused', 'Reconnect to resume from your last confirmed online save.', retry)
   }
-  if (!gate && view.status !== 'ready') gate = renderPanel('Checking online progress', 'Connecting to your online save…')
+  if (!gate && view.status !== 'ready') gate = retained
+    ? <RetainedStatus role="status">Checking online progress…</RetainedStatus>
+    : renderPanel('Checking online progress', 'Connecting to your online save…')
 
   // Only the online game renderer may be mounted, and its mutation API must
   // use session.checkpoint with exact revision. Keep the last acknowledged
@@ -251,7 +284,7 @@ const OnlineSaveGate = ({
   return (
     <ThemeProvider mode={resolveThemeMode()}>
       <GlobalStyle />
-      {hasReady && view.confirmed && (
+      {retained && (
         <div inert={view.status !== 'ready' ? true : undefined}>
           {renderGame({ session, view, account: connection?.account })}
         </div>

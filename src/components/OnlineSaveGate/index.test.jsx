@@ -105,6 +105,29 @@ describe('visible authoritative online startup', () => {
     expect(screen.getByRole('button', { name: 'Actual gameplay' })).toBeVisible()
   })
 
+  it('keeps reconnect in the fixed viewport over a full-height retained game', async () => {
+    const h = makeHarness(false, 100)
+    const online = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true)
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect}
+      renderGame={() => <main style={{ minHeight: '100dvh' }}><button>Actual gameplay</button></main>}
+      monetization={{ adsAvailable: false }} />)
+    const gameplay = await screen.findByRole('button', { name: 'Actual gameplay' })
+    online.mockReturnValue(false)
+    act(() => window.dispatchEvent(new Event('offline')))
+    const blocker = await screen.findByRole('region', { name: 'Online progress paused' })
+    const heading = within(blocker).getByRole('heading', { name: 'Online progress paused' })
+    const reconnect = within(blocker).getByRole('button', { name: 'Reconnect' })
+    expect(reconnect).toBeVisible()
+    expect(getComputedStyle(blocker).position).toBe('fixed')
+    expect(getComputedStyle(blocker).overflowY).toBe('auto')
+    expect(gameplay.closest('[inert]')).not.toBeNull()
+    expect(heading).toHaveFocus()
+    online.mockReturnValue(true)
+    await userEvent.click(reconnect)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actual gameplay' }).closest('[inert]')).toBeNull())
+    expect(screen.queryByRole('region', { name: 'Online progress paused' })).toBeNull()
+  })
+
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {
     const h = makeHarness(true)
     const ads = { adsAvailable: true, showRewarded: vi.fn() }
