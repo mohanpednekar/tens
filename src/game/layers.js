@@ -323,8 +323,8 @@ export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
 // Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
-// first combined Byte — and each Bitrate-gain achievement (Capacity crossing 10 / 100 / 1000 B — the doublings at 16 B, 128 B and 1 KiB) doubles it, reaching the
-// full 8 bits (1 Byte) per root-Byte by 1 KiB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
+// first combined Byte — and each Bitrate-gain achievement (Capacity reaching 10 / 100 / 1000 B) doubles it, reaching the
+// full 8 bits (1 Byte) per root-Byte by 1 KB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
 // the Storage consumer bonus one Ping adds and its fade per second.
@@ -630,7 +630,7 @@ export const INTRO_BYTE_COMBINE_COST = INTRO_STARTING_CAPACITY
 export const INTRO_BITS_PER_KILOBYTE_CONVERSION = 8000
 // Buffer / pool Memory Capacity threshold at which the manual "convert bits to a Kilobyte" action
 // becomes available (see isIntroConversionUnlocked in engine.js). Capacity reaches this threshold
-// through the full-Buffer Capacity ×2 ladder rather than snapping on Combine / normalize /
+// through the full-Buffer Capacity ×10 ladder rather than snapping on Combine / normalize /
 // Era-with-byteCreated. Historically also equal to the first
 // conversion's starting balance cost at INTRO_BITS_PER_KILOBYTE_CONVERSION.
 export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSION
@@ -675,10 +675,10 @@ export const FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT = 100
 // and the Data Stream balance is kept too, letting banked-up Storage give a fresh cycle a head start.
 // The whole Storage section stays hidden on ByteFoundryPage (see isStorageUnlocked in engine.js)
 // until Buffer / pool Memory Capacity reaches this many bits — deliberately set to EQUAL pool 1's
-// own display-capacity-threshold gate (getPoolCapacityUnlockThresholdBits(1) in engine.js — 1024
-// Bytes, "1 KiB" in binary display scale, getMemoryUnit) — NOT the same scale Disk sizes render in
+// own display-capacity-threshold gate (getPoolCapacityUnlockThresholdBits(1) in engine.js — 1000
+// Bytes, 1 KB, getMemoryUnit) — NOT the same scale Disk sizes render in
 // (getDiskSize/formatDiskSize stay SI; see the "Byte-denominated display units" section further
-// down). Well under pool 1's INTRO_CAPACITY_CAP_BITS end bound. Storage reveals once the Capacity ×2
+// down). Well under pool 1's INTRO_CAPACITY_CAP_BITS end bound. Storage reveals once the Capacity ×10
 // ladder reaches this threshold; it is not forced to the pool end on Combine. At exactly this
 // threshold, pool 1's own decade-power Capacity (getDecadePowerEquivalentBits) is already a clean
 // "1 KB" (1,000 Bytes) — so Storage reveals with its first pool already showing a round number, not

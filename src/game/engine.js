@@ -453,7 +453,7 @@ export const createInitialGameState = () => ({
     bits: 0,                   // Data Stream balance — can be fractional (see
                                 // tickIntroProduction/getDataStreamEffectMultiplier). Kept through Prestige (Reboot zeroes it).
     // PERMANENT — Data Stream Buffer / pool Memory Capacity, the Data Stream's ONLY purchased
-    // progression variable: starts at INTRO_STARTING_CAPACITY and doubles per "Upgrade Data
+    // progression variable: starts at INTRO_STARTING_CAPACITY and grows ×10 per "Upgrade Data
     // Stream" purchase (see upgradePoolCapacity — cost = current capacity). Speed is derived
     // from this, never stored (see getIntroProductionRate).
     capacity: INTRO_STARTING_CAPACITY,
@@ -479,7 +479,7 @@ export const createInitialGameState = () => ({
     // every future cycle. Not a "frozen" flag at all otherwise — the Foundry's own conversion/
     // production keeps working indefinitely afterward too, with no cap.
     mainGameUnlocked: false,
-    // Queue flag for a pending Capacity doubling. Cleared on load/normalize; retained for save
+    // Queue flag for a pending Capacity upgrade. Cleared on load/normalize; retained for save
     // compatibility with the historical Sacrifice flow.
     capacityUpgradeQueued: false,
     capacityUpgradeProgress: 0,
@@ -1329,7 +1329,7 @@ export const isAchievementConditionMet = (state, condition) => {
 
 // Current requirement progress for an achievement condition, or null when it is a one-shot event with no
 // meaningful partial state (including any threshold of 1). `current` may exceed `target` once met; callers clamp
-// for display. Capacity only ever doubles, so its progress counts doublings from the starting Capacity.
+// for display. Capacity progress counts ×10 steps from the starting Capacity.
 export const getAchievementProgress = (state, condition) => {
   // A threshold of 1 is a one-shot event, whatever the condition kind: no partial state to show.
   if (condition.min <= 1) return null
@@ -3595,7 +3595,7 @@ export const getPoolBufferCapacity = (state, poolIndex) => getStoragePoolCapacit
 //
 // For a VISIBLE pool this is just its live getPoolBufferCapacity, same as always. For a HIDDEN one,
 // clamping against the LIVE state.intro.capacity (via getStoragePoolCapacityAtRawCapacity) would be
-// wrong in the other direction: intro.capacity only ever grows in ×2 doublings from a
+// wrong in the other direction: intro.capacity only ever grows in ×10 steps from a
 // power-of-two-bytes starting value (see upgradePoolCapacity), so it always lands exactly on every
 // pool's own getPoolCapacityUnlockThresholdBits on the way up — a hidden pool's eventual Capacity
 // the MOMENT it first becomes visible is therefore a FIXED value, deterministic from poolIndex
@@ -4274,9 +4274,9 @@ export const upgradePoolCapacity = state => {
   return doubleIntroCapacity({ ...state, intro: { ...state.intro, bits: 0 } })
 }
 
-// Shared capacity doubling (plus its compute wipe and Storage badge) for both the instant
+// Shared Capacity upgrade (plus its compute wipe and Storage badge) for both the instant
 // full-Buffer upgrade above and the progress-bar upgrade fired from tickCapacityUpgradeDrain.
-const doubleIntroCapacity = state => {
+const doubleIntroCapacity = state => { // ×10 step; the name predates the ladder
   const capacity = state.intro.capacity
   // A doubling that restores pre-Reformat Capacity is not a new expansion. In particular,
   // the automatic rebuild must not erase the Power progress the Reformat preserved.
@@ -4665,7 +4665,7 @@ export const formatSpeedText = formatted =>
 
 // Any Memory-denominated amount (capacity, balance, Upgrade Data Stream cost, transfer-block cost, the
 // Sacrifice confirm line — NOT Disk build cost, which renders via formatDiskSize/SI instead, since
-// it's a fixed multiple of the Disk's own SI-scaled size) reads in whatever binary B/KiB/MiB/…
+// it's a fixed multiple of the Disk's own SI-scaled size) reads in whatever SI B/KB/MB/…
 // unit best fits that specific amount. `getMemoryUnit(bits, true)` picks the unit that fits `bits`
 // itself when called this way; the `true` is always safe here since every caller of this helper
 // only renders once `byteCreated`.

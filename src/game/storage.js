@@ -364,7 +364,7 @@ export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
     `Reformat Byte Foundry on "${name}"?\n\n` +
     `Use this to rebuild the Foundry.\n\n` +
     `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, Disks/Storage, and Data Lake contents.\n\n` +
-    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
+    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity still grows ×10 per upgrade, up to the last pool’s limit.\n\n` +
     `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and unlocked Chargers. Power tiers without Auto-charge keep their units and next Cell price. Tiers with Auto-charge reset and rebuild.\n\n` +
     (sandbox ? '' : `Other game slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
