@@ -63,7 +63,12 @@ under a new identity-scoped record name that cannot collide with existing saves.
   old saves. It cannot prove ownership of independently edited legacy local saves created
   before the migration system: explicit source selection and no modified-client guarantees.
   The actual native slot catalog is constrained to the included free game (see below);
-  Sandbox/Dev isolation remains a rollout prerequisite.
+  Dev experiments use a separate local account/player/installation-scoped record, never the
+  legacy Dev flag, a numbered save, or a cloud account/receipt. The active mode and epoch
+  fence old control callbacks; editing, reset, skip-time and ordinary reducers cannot escape
+  the current experiment. Canonical heartbeat continues separately in background. A writer or
+  account change closes the experiment, and disconnected/settling actions are refused.
+  Sandbox entitlement and detached lifecycle verification remain rollout prerequisites.
   Gated integration must preserve existing save slots, Dev and Sandbox
   isolation and handle the app lifecycle, not merely put a visual overlay over live state.
 

@@ -607,7 +607,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
     <RootDiv>
       <PageHeader title="Settings" />
 
-      {game.onlineAuthoritative && (
+      {game.onlineAuthoritative && !devModeActive && (
         <SettingsGroup label="Saved Progress">
           <SettingsItem icon="💾" label="Game slots">
             <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
@@ -1036,7 +1036,8 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : game.onlineAuthoritative ? 'Erase the current online game on all devices. Your other game slots and account attempts stay.'
+                : devModeActive ? 'Erase only this detached Dev experiment and start over.'
+                  : game.onlineAuthoritative ? 'Erase the current online game on all devices. Your other game slots and account attempts stay.'
                   : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>

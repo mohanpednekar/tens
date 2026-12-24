@@ -985,8 +985,7 @@ const mergeStateForDevWrite = (base, parsed) =>
  * same way an old/partial player save would be. Only ever touches the dev slot: refuses to run
  * unless Dev Mode is currently active, so a stray call can never overwrite a real player's save.
  */
-export const applyDevGameStateJson = (jsonText, currentState) => {
-  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+export const parseDevGameStateJson = (jsonText, currentState) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -1002,9 +1001,16 @@ export const applyDevGameStateJson = (jsonText, currentState) => {
   // adaptSaveForCurrentSchema treats an unstamped-but-current-shaped payload as pass-through
   // rather than legacy, but stamping here keeps every dev-slot write consistent with every other
   // save write rather than relying on that fallback).
-  const toWrite = { saveSchemaVersion: SAVE_SCHEMA_VERSION, ...merged }
+  const toWrite = { ...merged, saveSchemaVersion: SAVE_SCHEMA_VERSION }
+  return { ok: true, state: toWrite }
+}
+
+export const applyDevGameStateJson = (jsonText, currentState) => {
+  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+  const parsed = parseDevGameStateJson(jsonText, currentState)
+  if (!parsed.ok) return parsed
   try {
-    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(toWrite))
+    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(parsed.state))
   } catch {
     return { ok: false, reason: 'storage_error' }
   }

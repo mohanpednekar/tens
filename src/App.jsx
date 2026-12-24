@@ -349,7 +349,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
     (!mainGameUnlocked || page === 'foundry')
 
   const showingProgress = isProgressPage(page)
-  const showDev = !game.onlineAuthoritative && DEV_MODE_ENABLED && !game.sandboxActive
+  const showDev = DEV_MODE_ENABLED && !game.sandboxActive
   // Progress → Dark web lists the secret achievements once one is earned.
   const showDarkWeb = DARK_WEB_ENABLED && ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
@@ -506,9 +506,10 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
 
   const handleReset = async () => {
     if (isProductionFrozen(game.state)) return
-    const message = game.onlineAuthoritative
+    const message = game.onlineAuthoritative && !game.devModeActive
       ? 'Erase the current online game on all devices and start over from the Byte Foundry?\n\nOther game slots and account-level attempts are kept. This cannot be undone.'
-      : buildResetActiveSlotConfirmMessage(game.sandboxActive)
+      : game.devModeActive && game.onlineAuthoritative ? 'Reset only the detached Dev experiment? Your online game is kept.'
+        : buildResetActiveSlotConfirmMessage(game.sandboxActive)
     if (!window.confirm(message)) return
     const result = game.onlineAuthoritative ? await game.resetGame() : game.resetGame()
     if (result?.ok === false) {
@@ -522,7 +523,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   }
 
   const { requestReset: requestSettingsReset, dialog: settingsResetDialog } = useResetConfirmation(
-    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.state.era?.count,
+    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.devModeActive, game.state.era?.count,
       game.state.purge.count, game.state.scaleUpCount, game.state.overclockLastClaimCompletedLevels,
       getActiveChallenge(game.state)?.id, isProductionFrozen(game.state)].join(':'),
   )

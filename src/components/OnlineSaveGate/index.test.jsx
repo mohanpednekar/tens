@@ -67,7 +67,7 @@ const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000, initial
 const renderGame = () => <button>Actual gameplay</button>
 const WATCH = 'Watch a video for 100% speed on your time away'
 
-afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('visible authoritative online startup', () => {
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {
@@ -177,5 +177,44 @@ describe('visible authoritative online startup', () => {
     expect(h.committedProgress().resources.base).toBe(1)
     expect(localStorage.getItem('tens_game_state')).toBe(legacy)
   })
+
+  it('edits the detached Dev game through the visible internal controls without touching canonical or legacy progress', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    vi.stubGlobal('matchMedia', vi.fn(query => ({
+      matches: false, media: query, onchange: null, addEventListener: vi.fn(),
+      removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    })))
+    const legacy = JSON.stringify({ intro: { bits: 7 } })
+    const legacyDev = JSON.stringify({ purge: { points: 17 } })
+    localStorage.setItem('tens_game_state', legacy)
+    localStorage.setItem('tens_dev_state', legacyDev)
+    const initial = createInitialGameState()
+    const h = makeHarness(false, 100, { ...initial,
+      intro: { ...initial.intro, mainGameUnlocked: true },
+      resources: { ...initial.resources, base: 1000 } })
+    const user = userEvent.setup()
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect}
+      renderGame={({ session, view }) => <App onlineSession={session} onlineView={view} />}
+      monetization={{ adsAvailable: false }} />)
+    await user.click(await screen.findByRole('button', { name: /open dev mode/i }, { timeout: 10000 }))
+    await screen.findByRole('heading', { level: 1, name: /^dev mode$/i })
+    await waitFor(() => expect(h.session.view().status).toBe('ready'))
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    expect(screen.getByRole('button', { name: /^dev mode$/i })).toHaveAttribute('aria-pressed', 'true')
+    await user.type(screen.getByRole('searchbox', { name: /search variables/i }), 'purge.points')
+    const input = screen.getByLabelText('purge.points')
+    await user.clear(input)
+    await user.type(input, '123{Enter}')
+    const key = Object.keys(localStorage).find(k => k.startsWith('tens_online_experiment_v1:'))
+    expect(JSON.parse(localStorage.getItem(key)).purge.points).toBe(123)
+    expect(h.committedProgress().purge.points).toBe(initial.purge.points)
+    expect(h.committedProgress().resources.base).toBe(1000)
+    expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+    expect(localStorage.getItem('tens_dev_state')).toBe(legacyDev)
+    await user.click(screen.getByRole('button', { name: /^dev mode$/i }))
+    expect(screen.getByRole('button', { name: /^dev mode$/i })).toHaveAttribute('aria-pressed', 'false')
+    expect(h.committedProgress().purge.points).toBe(initial.purge.points)
+  }, 20000)
 
 })
