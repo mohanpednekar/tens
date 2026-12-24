@@ -56,5 +56,5 @@ export const createOnlineSaveClient = ({ backend, slotId, schemaVersion }) => {
       catch { fail('commit_unconfirmed') }
     }
   }
-  return { read, commit }
+  return { read, commit, slotId }
 }

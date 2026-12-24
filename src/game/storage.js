@@ -843,10 +843,21 @@ export const readStoredICloudProgress = slotId => {
   }
 }
 
-// Canonical migration must distinguish unavailable storage from a genuinely
-// empty numbered slot. It is read-only and never reads Dev/Sandbox progress.
+// Canonical migration must distinguish unavailable/malformed storage from a
+// genuinely empty regular slot. Never route through the Dev flag or a Sandbox
+// session: those experiments stay intact and cannot become player progress.
+export const readOnlineLegacyMeta = () => {
+  const raw = localStorage.getItem(SAVES_META_KEY)
+  if (raw === null) return buildDefaultMeta()
+  const parsed = safeJsonParse(raw)
+  if (!isPlainObject(parsed)) throw new Error('invalid_legacy_meta')
+  const meta = coerceMeta(parsed)
+  if (parsed.activeSlotId != null && String(parsed.activeSlotId) !== meta.activeSlotId) throw new Error('invalid_legacy_slot')
+  return meta
+}
+
 export const readOnlineLegacyProgress = slotId => {
-  if (isDevModeActive() || getActiveSlotId() !== slotId) throw new Error('save_changed')
+  if (!/^[0-2]$/.test(slotId) || readOnlineLegacyMeta().activeSlotId !== slotId) throw new Error('save_changed')
   return localStorage.getItem(slotStateKey(slotId))
 }
 
@@ -1017,7 +1028,7 @@ const looksLikeSave = payload => {
 }
 
 // Shared validation only. Callers choose which storage destination, if any, to write.
-export const parseImportedGame = jsonText => {
+export const parseImportedGame = (jsonText, { devBuild = isBackwardCompatExempt() } = {}) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -1025,9 +1036,9 @@ export const parseImportedGame = jsonText => {
     return { ok: false, reason: 'invalid_json' }
   }
   if (!isPlainObject(parsed) || Object.hasOwn(parsed, 'sandboxId')) return { ok: false, reason: 'invalid_json' }
-  const adapted = adaptSaveForLoad(parsed)
+  const adapted = adaptSaveForLoad(parsed, devBuild)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
-  if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
+  if (!devBuild && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
   return { ok: true, state: mergeState(adapted.payload) }
 }
 

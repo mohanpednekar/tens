@@ -7,7 +7,7 @@ import { ONLINE_MAX_LIVE_WINDOW_MS, OnlineSaveError } from 'services/onlineSaveP
 const CHECKPOINT_INTERVAL_MS = 800
 
 export const decodeOnlineGame = payload => {
-  const result = parseImportedGame(payload)
+  const result = parseImportedGame(payload, { devBuild: false })
   if (!result.ok) throw new OnlineSaveError(result.reason ?? 'invalid_online_save')
   return result.state
 }

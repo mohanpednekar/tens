@@ -2,9 +2,8 @@ import { Capacitor } from '@capacitor/core'
 import { createInitialGameState } from 'game/engine'
 import { simulateOnlineOfflineClaim } from 'game/onlineOfflineClaim'
 import { readDeviceBackupPreference } from 'game/iCloudDeviceBackupState'
-import { getActiveSlotId, isDevModeActive, loadBuyUnitPreference, parseImportedGame,
-  readOnlineLegacyProgress, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
-import { readSandboxSession } from 'game/sandboxStorage'
+import { loadBuyUnitPreference, parseImportedGame,
+  readOnlineLegacyMeta, readOnlineLegacyProgress, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { authenticateOnlinePlayer } from 'services/gameServices'
 import { loadICloudBackup } from 'services/iCloudBackup'
 import { OnlineSaveError } from './onlineSaveProtocol.js'
@@ -13,13 +12,29 @@ import { createOnlineOperationJournal, createOnlineSaveSession } from './onlineS
 
 const fail = code => { throw new OnlineSaveError(code) }
 const ensurePlayerSlot = slotId => {
-  if (isDevModeActive() || readSandboxSession() || getActiveSlotId() !== slotId) fail('save_changed')
+  try { if (readOnlineLegacyMeta().activeSlotId !== slotId) fail('save_changed') }
+  catch (error) { fail(error?.code ?? 'migration_unavailable') }
 }
 
 const normalizedMigration = (payload, buyUnitMode = false) => {
-  const result = parseImportedGame(payload)
+  const result = parseImportedGame(payload, { devBuild: false })
   if (!result.ok) fail(result.reason ?? 'invalid_online_save')
   return { progress: serializeSaveForExport(result.state), buyUnitMode }
+}
+
+const bindingKey = slotId => `tens_legacy_online_binding_v1:${slotId}`
+const bindingFor = scope => JSON.stringify([scope.accountToken, scope.playerToken])
+const requireLegacyBinding = (scope, slotId, { bind = false } = {}) => {
+  const key = bindingKey(slotId)
+  try {
+    const existing = localStorage.getItem(key)
+    const identity = bindingFor(scope)
+    if (existing !== null && existing !== identity) fail('account_changed')
+    if (bind && existing === null) {
+      localStorage.setItem(key, identity)
+      if (localStorage.getItem(key) !== identity) fail('storage_error')
+    }
+  } catch (error) { fail(error?.code ?? 'storage_error') }
 }
 
 // Existing backup records are read-only, listed only after a verified missing
@@ -27,6 +42,7 @@ const normalizedMigration = (payload, buyUnitMode = false) => {
 // native account is already authenticated and canonical writes are mandatory.
 export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
   ensurePlayerSlot(slotId)
+  requireLegacyBinding(scope, slotId)
   if (!backend.deviceList || !backend.deviceRead) fail('migration_unavailable')
   const list = await backend.deviceList({ slotId })
   ensurePlayerSlot(slotId)
@@ -42,7 +58,9 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
       load: async () => {
         ensurePlayerSlot(slotId)
         if (readOnlineLegacyProgress(slotId) !== local) fail('save_changed')
-        return normalizedMigration(local, loadBuyUnitPreference())
+        const selected = normalizedMigration(local, loadBuyUnitPreference())
+        requireLegacyBinding(scope, slotId, { bind: true })
+        return selected
       },
     })
   }
@@ -56,7 +74,9 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
         const reply = await backend.deviceRead({ slotId, accountToken: scope.accountToken, sourceId: source.id, version: source.version })
         ensurePlayerSlot(slotId)
         if (typeof reply?.payload !== 'string') fail('invalid_backup')
-        return normalizedMigration(reply.payload)
+        const selected = normalizedMigration(reply.payload)
+        requireLegacyBinding(scope, slotId, { bind: true })
+        return selected
       },
     })
   }
@@ -74,7 +94,8 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
 // nor mutating device backup after authoritative mode is selected.
 export const connectNativeOnlineSave = async ({ namespace }) => {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') fail('not_configured')
-  const slotId = getActiveSlotId()
+  let slotId
+  try { slotId = readOnlineLegacyMeta().activeSlotId } catch { fail('migration_unavailable') }
   ensurePlayerSlot(slotId)
   if (!await authenticateOnlinePlayer()) fail('no_account')
   ensurePlayerSlot(slotId)

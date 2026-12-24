@@ -11,7 +11,7 @@ import { OnlineSaveError } from 'services/onlineSaveProtocol'
 export const simulateOnlineOfflineClaim = (payload, { fromMs, toMs, elapsedSeconds, percent, buyUnitMode }) => {
   if (!Number.isSafeInteger(fromMs) || !Number.isSafeInteger(toMs) || toMs < fromMs ||
       elapsedSeconds !== (toMs - fromMs) / 1000 || ![50, 100].includes(percent)) throw new OnlineSaveError('invalid_server_time')
-  const loaded = parseImportedGame(payload)
+  const loaded = parseImportedGame(payload, { devBuild: false })
   if (!loaded.ok) throw new OnlineSaveError(loaded.reason ?? 'invalid_online_save')
   const before = loaded.state
   const cap = getMaxOfflineSeconds(before)

@@ -69,13 +69,15 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
-    const [savesMeta, setSavesMeta] = useState(() => loadSavesMeta())
+    const [savesMeta, setSavesMeta] = useState(() => onlineAuthoritative
+      ? { activeSlotId: onlineView?.confirmed?.slotId, slots: [], supporterUnlocked: false }
+      : loadSavesMeta())
     const [saveSlots, setSaveSlots] = useState(() => onlineAuthoritative ? [] : listSaveSlots())
     // Dev Mode (see pages/DevModePage) — whether the app is currently reading/writing the separate
     // dev save instead of the real active player slot. Its own entry point is gated behind
     // DEV_MODE_ENABLED, so this stays inert (and unreachable) in public builds.
     const [devModeActive, setDevModeActiveState] = useState(() => !onlineAuthoritative && isDevModeActive())
-    const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(isDevSupporterUnlocked)
+    const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(() => !onlineAuthoritative && isDevSupporterUnlocked())
     const [sandboxId, setSandboxId] = useState(null)
     const [returnSession] = useState(() => {
       if (onlineAuthoritative) return null
@@ -103,7 +105,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
       saveGeneration.current += 1
       setState(clearTierBalanceFeedback(clearManualFeedback(next)))
     }
-    const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
+    const getSaveIdentity = () => onlineAuthoritative
+      ? `online:${onlineSession.view().confirmed?.slotId}:${onlineSession.view().confirmed?.writerEpoch}`
+      : `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = onlineAuthoritative ? false : import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
@@ -124,6 +128,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     useEffect(() => { stateRef.current = state }, [state])
 
     const refreshSavesUi = useCallback(() => {
+      if (onlineAuthoritative) return
       setSavesMeta(loadSavesMeta())
       setSaveSlots(onlineAuthoritative ? [] : listSaveSlots())
     }, [])
@@ -896,7 +901,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   // Wipes the dev save back to a fresh state. No-ops outside Dev Mode — never touches a real slot.
   const resetDevState = useCallback(() => {
-    if (!isDevModeActive()) return
+    if (onlineAuthoritative || !isDevModeActive()) return
     clearDevGameState()
     rebaseAchievements(null)
     replaceState(createInitialGameState())
@@ -908,6 +913,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // Seeds the dev save from a JSON string via storage.js's applyDevGameStateJson, which itself
   // refuses to run outside Dev Mode — this wrapper just reflects the result into React state.
   const applyDevStateJson = useCallback(jsonText => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     const result = applyDevGameStateJson(jsonText, stateRef.current)
     if (result.ok) {
       rebaseAchievements(result.state)
@@ -928,7 +934,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // (e.g. via the Variables tree) could set it past DATA_LAKE_CAPACITY_BY_LEVEL's own bounds and
   // silently break every downstream check against it for the rest of the Dev Mode session.
   const setDevState = useCallback(updater => {
-    if (!isDevModeActive()) return
+    if (onlineAuthoritative || !isDevModeActive()) return
     setState(prev => normalizePoolMemoryCapacity(updater(prev)))
   }, [])
 
@@ -936,7 +942,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // (computeOfflineCatchUp: 50% speed past the threshold, the save's Sleep mode cap, Trials clock),
   // and raises the real "Resumed from sleep" notice for a long enough gap. No-op outside Dev Mode.
   const skipDevTime = useCallback(seconds => {
-    if (!isDevModeActive() || sandboxIdRef.current || !(seconds > 0)) return { ok: false }
+    if (onlineAuthoritative || !isDevModeActive() || sandboxIdRef.current || !(seconds > 0)) return { ok: false }
     const before = stateRef.current
     const caughtUp = computeOfflineCatchUp(seconds, before, autobuyerBatchFor(buyUnitModeRef.current))
     if (!caughtUp) return { ok: false }
@@ -1192,6 +1198,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   const restoreStarted = useRef(false)
   useEffect(() => {
+    if (onlineAuthoritative) return
     if (!returnSession) {
       const stale = readSandboxSession()
       if (stale && Date.now() - stale.lastSeenAt > SANDBOX_RETURN_WINDOW_MS) clearSandboxSession(stale.sandboxId)

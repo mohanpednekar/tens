@@ -39,7 +39,7 @@ const explanation = {
 }
 
 const offerSummary = offer => {
-  const parsed = parseImportedGame(offer.progress)
+  const parsed = parseImportedGame(offer.progress, { devBuild: false })
   if (!parsed.ok) throw Error(parsed.reason ?? 'invalid_online_save')
   const capSeconds = getMaxOfflineSeconds(parsed.state)
   return {
