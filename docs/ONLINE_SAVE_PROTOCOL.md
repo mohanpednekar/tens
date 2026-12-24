@@ -62,7 +62,8 @@ under a new identity-scoped record name that cannot collide with existing saves.
   importing the same old lineage or identical payload as another player, without changing
   old saves. It cannot prove ownership of independently edited legacy local saves created
   before the migration system: explicit source selection and no modified-client guarantees.
-  Additional slot entitlements, catalog and Sandbox/Dev isolation remain rollout prerequisites.
+  The actual native slot catalog is constrained to the included free game (see below);
+  Sandbox/Dev isolation remains a rollout prerequisite.
   Gated integration must preserve existing save slots, Dev and Sandbox
   isolation and handle the app lifecycle, not merely put a visual overlay over live state.
 
@@ -149,3 +150,22 @@ The app navigates only after acknowledgement; a lost response is recovered
 as the same reset, never repeated automatically. The native account-record
 validator rejects this operation completely. The existing local erase/restore
 path is never called by this route.
+
+### Actual native slot entitlement
+
+The regular native build has one free numbered game; the old Supporter code
+is web-only and the dummy Dev unlock is isolated. There is no configured
+native product offering additional numbered slots. The current native
+canonical transport therefore permits Game 1 (slot `0`) and the separate
+`account` record only; neither local `supporterUnlocked`, old slot pointers,
+mock purchases nor Full Stack tips can authorize a numbered account record.
+Both JavaScript and Swift reject unentitled reads, commits and migration
+claims. The three catalog rows remain visible, with the extra rows locked;
+only the active game can be renamed. No store product or entitlement is
+invented. If historical local metadata points at a second or third game, the
+one-time initialization explicitly offers Game 1's existing progress or
+fresh Game 1; those other numbered saves and the old pointer are unchanged.
+Once Game 1 exists online, subsequent startup already uses that canonical
+record. Native additional-slot switching remains dependent on a separately
+approved, genuinely verified entitlement. Web and its current Supporter
+slot rules are unchanged.

@@ -1,7 +1,14 @@
 import { MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT } from 'services/minuteMatch/attempts'
-import { OnlineSaveError } from './onlineSaveProtocol'
+import { OnlineSaveError, ONLINE_NATIVE_FREE_SLOT } from './onlineSaveProtocol'
 
 const SLOT_IDS = ['0', '1', '2']
+// Native store builds have no verified Supporter slot entitlement. The code
+// unlock is web-only, and Dev receipts and Full Stack tips are not slot proof.
+export { ONLINE_NATIVE_FREE_SLOT }
+export const onlineNativeSlotRows = names => SLOT_IDS.map(id => ({
+  id, name: names?.[id] ?? `Game ${Number(id) + 1}`,
+  unlocked: id === ONLINE_NATIVE_FREE_SLOT,
+}))
 const MATCH = /^match-v[1-9]\d*-[0-9a-f]{32}$/
 const REQUEST = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const fail = code => { throw new OnlineSaveError(code) }
@@ -67,7 +74,8 @@ export const onlineAccountStatus = (state, observedMs) => ({
 
 export const renameOnlineAccountSlot = (state, slotId, name) => {
   parseOnlineAccount(state)
-  if (!SLOT_IDS.includes(slotId) || !validOnlineSlotName(name)) fail('invalid_slot_name')
+  if (slotId !== ONLINE_NATIVE_FREE_SLOT) fail('online_slot_locked')
+  if (!validOnlineSlotName(name)) fail('invalid_slot_name')
   return { ...state, names: { ...state.names, [slotId]: name } }
 }
 

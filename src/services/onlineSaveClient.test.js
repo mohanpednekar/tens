@@ -65,4 +65,13 @@ describe('canonical native transport', () => {
     await expect(client.commit(parent, acquisition)).rejects.toMatchObject({ code: 'account_changed' })
     expect(backend.onlineCommit).toHaveBeenCalledTimes(1)
   })
+  it('refuses unentitled numbered records before calling the native transport', () => {
+    const backend = { onlineRead: vi.fn(), onlineCommit: vi.fn() }
+    for (const slotId of ['1', '2', 'dev', 'sandbox']) {
+      expect(() => createOnlineSaveClient({ backend, slotId, schemaVersion: 1 })).toThrow('online_slot_locked')
+    }
+    expect(backend.onlineRead).not.toHaveBeenCalled()
+    expect(backend.onlineCommit).not.toHaveBeenCalled()
+  })
+
 })

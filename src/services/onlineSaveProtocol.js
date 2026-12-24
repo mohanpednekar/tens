@@ -4,6 +4,9 @@
 // A cloud transport must atomically compare its record version before writing.
 
 export const ONLINE_SAVE_FORMAT = 1
+// Current native store catalog has one included game; no additional-slot
+// product exists. The separate account record never grants slot access.
+export const ONLINE_NATIVE_FREE_SLOT = '0'
 // One active checkpoint may settle only previously observed server time.
 // Longer gaps must re-enter canonical offline reconciliation.
 export const ONLINE_LIVE_STEP_MS = 100

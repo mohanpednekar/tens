@@ -2,7 +2,7 @@ import { createOnlineSaveClient } from './onlineSaveClient'
 import { createOnlineOperationJournal, createOnlineSaveSession } from './onlineSaveSession'
 import { OnlineSaveError } from './onlineSaveProtocol'
 import { initialOnlineAccount, parseOnlineAccount, settleOnlineAccount, onlineAccountStatus,
-  renameOnlineAccountSlot, spendOnlineMinuteAttempt, spendOnlineFreePractice } from './onlineAccountModel'
+  renameOnlineAccountSlot, spendOnlineMinuteAttempt, spendOnlineFreePractice, ONLINE_NATIVE_FREE_SLOT } from './onlineAccountModel'
 
 const ACCOUNT_SLOT = 'account'
 const fail = code => { throw new OnlineSaveError(code) }
@@ -92,7 +92,9 @@ export const createOnlineAccountAuthority = ({ backend, storage, namespace, sche
       void result.finally(() => { if (refreshing === result) refreshing = null })
       return result
     },
-    renameSlot: (slotId, name, options) => transact(state => ({
+    renameSlot: (slotId, name, options) => slotId !== ONLINE_NATIVE_FREE_SLOT
+      ? Promise.resolve({ ok: false, reason: 'online_slot_locked' })
+      : transact(state => ({
       state: renameOnlineAccountSlot(state, slotId, typeof name === 'string' ? name.trim() : name), accepted: true,
     }), options),
     spendMinuteAttempt: (matchId, requestId, options) => transact((state, observedMs) =>

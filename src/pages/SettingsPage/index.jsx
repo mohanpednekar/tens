@@ -609,7 +609,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
 
       {game.onlineAuthoritative && (
         <SettingsGroup label="Saved Progress">
-          <SettingsItem icon="💾" label="Game name">
+          <SettingsItem icon="💾" label="Game slots">
             <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
           </SettingsItem>
         </SettingsGroup>

@@ -62,6 +62,16 @@ describe('shared online account metadata and minute bank', () => {
     expect(second.status.minute.balance).toBe(1)
   })
 
+  it('keeps extra native slots locked without acquiring or altering the account ledger', async () => {
+    const h = harness(), a = h.authority()
+    await a.refresh()
+    const before = h.writes.length
+    expect(await a.renameSlot('1', 'Not entitled')).toMatchObject({ ok: false, reason: 'online_slot_locked' })
+    expect(await a.renameSlot('2', 'Not entitled')).toMatchObject({ ok: false, reason: 'online_slot_locked' })
+    expect(h.writes).toHaveLength(before)
+    expect(h.state().names).toEqual({ '0': 'My run', '1': 'Game 2', '2': 'Game 3' })
+  })
+
   it('debits one shared attempt per match admission and denies replays with another request ID', async () => {
     const h = harness(), first = h.authority()
     await first.refresh()

@@ -856,8 +856,12 @@ export const readOnlineLegacyMeta = () => {
   return meta
 }
 
-export const readOnlineLegacyProgress = slotId => {
-  if (!/^[0-2]$/.test(slotId) || readOnlineLegacyMeta().activeSlotId !== slotId) throw new Error('save_changed')
+export const readOnlineLegacyProgress = (slotId, { allowInactiveFreeSlot = false } = {}) => {
+  const meta = readOnlineLegacyMeta()
+  if (!/^[0-2]$/.test(slotId) || (meta.activeSlotId !== slotId &&
+      !(allowInactiveFreeSlot && slotId === '0'))) throw new Error('save_changed')
+  // An explicit canonical free-slot migration may inspect numbered Game 1
+  // even while legacy metadata points elsewhere. Never change that pointer.
   return localStorage.getItem(slotStateKey(slotId))
 }
 

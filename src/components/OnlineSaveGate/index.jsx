@@ -34,6 +34,7 @@ const explanation = {
   commit_unconfirmed: 'Waiting to verify your last change. It will not be applied twice.',
   migration_unavailable: 'The previous progress could not be checked. No new save was created.',
   migration_claimed: 'This previous progress has already been linked to another Game Center player.',
+  online_slot_locked: 'Only Game 1 is available on this native account. Other saved games are preserved.',
   storage_error: 'Local recovery storage is unavailable. Your online progress has not been replaced.',
   save_changed: 'The active game slot changed. Reconnect to continue.',
   invalid_online_save: 'The online progress could not be read safely.',

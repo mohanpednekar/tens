@@ -1,4 +1,4 @@
-import { OnlineSaveError, reconcileOnlineOperation, validateOnlineEnvelope } from './onlineSaveProtocol.js'
+import { OnlineSaveError, reconcileOnlineOperation, validateOnlineEnvelope, ONLINE_NATIVE_FREE_SLOT } from './onlineSaveProtocol.js'
 
 const fail = code => { throw new OnlineSaveError(code) }
 const isString = value => typeof value === 'string' && value.length > 0
@@ -18,6 +18,7 @@ const parseResponse = reply => {
 }
 
 export const createOnlineSaveClient = ({ backend, slotId, schemaVersion }) => {
+  if (![ONLINE_NATIVE_FREE_SLOT, 'account'].includes(slotId)) fail('online_slot_locked')
   if (!backend?.onlineRead || !backend?.onlineCommit) fail('not_configured')
   const read = async expected => {
     const current = parseResponse(await backend.onlineRead({ slotId }))
@@ -44,7 +45,7 @@ export const createOnlineSaveClient = ({ backend, slotId, schemaVersion }) => {
       // not advanced. Never auto-recompute, overwrite or grant twice.
       if (error?.code === 'account_changed' || error?.code === 'another_device_active' ||
           error?.code === 'invalid_backup' || error?.code === 'incompatible_backup' ||
-          error?.code === 'too_large' || error?.code === 'no_account' || error?.code === 'migration_claimed') throw error
+          error?.code === 'too_large' || error?.code === 'no_account' || error?.code === 'migration_claimed' || error?.code === 'online_slot_locked') throw error
       let current
       try { current = await read(parent) }
       catch (readError) { throw new OnlineSaveError(readError?.code === 'account_changed' ? 'account_changed' : 'commit_unconfirmed') }

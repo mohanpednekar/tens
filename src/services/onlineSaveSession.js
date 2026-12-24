@@ -1,5 +1,5 @@
 import {
-  acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, OnlineSaveError,
+  acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, OnlineSaveError, ONLINE_NATIVE_FREE_SLOT,
   prepareOnlineCheckpoint, prepareOnlineOfflineClaim, prepareOnlineReset, reconcileOnlineOperation,
   releaseOnlineWriter, validateOnlineEnvelope,
 } from './onlineSaveProtocol.js'
@@ -296,7 +296,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
     // The journal persists the reset command before the native CAS; a lost
     // acknowledgement resumes the newly committed state, not the old save.
     reset: ({ expectedRevision, progress }) => guarded(async requireCurrent => {
-      if (!['0', '1', '2'].includes(client.slotId) || status !== 'ready' || !current) fail('online_not_ready')
+      if (client.slotId !== ONLINE_NATIVE_FREE_SLOT || status !== 'ready' || !current) fail('online_not_ready')
       if (current.envelope.revision !== expectedRevision) fail('stale_revision')
       const parent = current
       publish('settling')

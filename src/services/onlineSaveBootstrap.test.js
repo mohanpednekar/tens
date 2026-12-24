@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { inspectOnlineMigration } from './onlineSaveBootstrap'
+import { Capacitor } from '@capacitor/core'
+import { authenticateOnlinePlayer } from 'services/gameServices'
+import { loadICloudBackup } from 'services/iCloudBackup'
+import { initializeOnlineEnvelope } from './onlineSaveProtocol'
+import { connectNativeOnlineSave, inspectOnlineMigration } from './onlineSaveBootstrap'
 import { createInitialGameState } from 'game/engine'
 import { parseImportedGame, readOnlineLegacyMeta, readOnlineLegacyProgress, serializeSaveForExport } from 'game/storage'
+
+vi.mock('services/gameServices', () => ({ authenticateOnlinePlayer: vi.fn() }))
+vi.mock('services/iCloudBackup', () => ({ loadICloudBackup: vi.fn() }))
 
 const scope = { accountToken: 'apple-account', playerToken: 'game-center-player', writer: '00000000-0000-4000-8000-000000000000' }
 const proof = { sourceId: '00000000-0000-4000-8000-000000000000', fingerprint: 'a'.repeat(64) }
@@ -95,6 +102,68 @@ describe('canonical migration isolates the real numbered game', () => {
     expect(result.fresh.progress).toBeTruthy()
     expect(result.fresh.migrationProof).toBeUndefined()
     expect(backend.claimOnlineMigration).not.toHaveBeenCalled()
+  })
+
+  it('cannot use old Supporter metadata as native slot authority, and preserves the other active game', async () => {
+    const meta = JSON.stringify({ activeSlotId: '1', supporterUnlocked: true, supporterSource: 'code',
+      slots: [{ id: '0', name: 'First' }, { id: '1', name: 'Second' }] })
+    localStorage.setItem('tens_saves_meta', meta)
+    localStorage.setItem('tens_game_state', regular)
+    const other = JSON.stringify({ intro: { bits: 99 } })
+    localStorage.setItem('tens_slot_1_state', other)
+    const backend = cloud([])
+    await expect(inspectOnlineMigration({ backend, scope, slotId: '1' })).rejects.toMatchObject({ code: 'online_slot_locked' })
+    expect(backend.deviceList).not.toHaveBeenCalled()
+    expect(() => readOnlineLegacyProgress('0')).toThrow('save_changed')
+    const result = await inspectOnlineMigration({ backend, scope, slotId: '0' })
+    expect(result.candidates[0].label).toContain('Game 1')
+    const selected = await result.candidates[0].load()
+    expect(parseImportedGame(selected.progress).state.intro.bits).toBe(3)
+    expect(backend.claimOnlineMigration.mock.calls[0][0].slotId).toBe('0')
+    expect(localStorage.getItem('tens_slot_1_state')).toBe(other)
+    expect(localStorage.getItem('tens_saves_meta')).toBe(meta)
+  })
+
+  it('requires an explicit new Game 1 selection if an old extra game was active, and rechecks its absence', async () => {
+    const meta = JSON.stringify({ activeSlotId: '2', supporterUnlocked: true, supporterSource: 'code' })
+    localStorage.setItem('tens_saves_meta', meta)
+    localStorage.setItem('tens_slot_2_state', regular)
+    const backend = cloud([])
+    const result = await inspectOnlineMigration({ backend, scope, slotId: '0' })
+    expect(result.fresh).toBeNull()
+    expect(result.candidates[0].label).toBe('Start Game 1')
+    expect(await result.candidates[0].load()).toMatchObject({ buyUnitMode: false })
+    expect(localStorage.getItem('tens_slot_2_state')).toBe(regular)
+    expect(localStorage.getItem('tens_saves_meta')).toBe(meta)
+    localStorage.setItem('tens_game_state', regular)
+    await expect(result.candidates[0].load()).rejects.toMatchObject({ code: 'save_changed' })
+    expect(backend.claimOnlineMigration).not.toHaveBeenCalled()
+  })
+
+  it('reads an existing canonical Game 1 even when legacy metadata is malformed', async () => {
+    localStorage.setItem('tens_saves_meta', '{bad json')
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
+    authenticateOnlinePlayer.mockResolvedValue(true)
+    let record = { ...scope, version: '1', savedAtMs: 1000,
+      payload: JSON.stringify(initializeOnlineEnvelope({ progress: regular, operationId: 'existing' })) }
+    const backend = {
+      onlineRead: vi.fn(async () => record),
+      onlineCommit: vi.fn(async request => {
+        record = { ...record, version: String(Number(record.version) + 1), savedAtMs: record.savedAtMs + 100,
+          payload: request.payload }
+        return record
+      }),
+      deviceList: vi.fn(),
+    }
+    loadICloudBackup.mockResolvedValue(backend)
+    const connection = await connectNativeOnlineSave({ namespace: 'native-test' })
+    const opened = await connection.session.open()
+    expect(opened.status).toBe('offline_choice')
+    expect(opened.offer.progress).toBe(regular)
+    expect(backend.onlineRead).toHaveBeenCalledWith({ slotId: '0' })
+    expect(backend.deviceList).not.toHaveBeenCalled()
+    expect(localStorage.getItem('tens_saves_meta')).toBe('{bad json')
   })
 
 })

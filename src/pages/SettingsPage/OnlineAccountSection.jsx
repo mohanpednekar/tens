@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Button, { ButtonContent } from 'components/Button'
-import { validOnlineSlotName } from 'services/onlineAccountModel'
-import { CodeForm, CodeInput, Section, StatusText } from './styles'
+import { validOnlineSlotName, onlineNativeSlotRows } from 'services/onlineAccountModel'
+import { CodeForm, CodeInput, Row, Section, StatusText } from './styles'
 
 const message = {
   another_device_active: 'Another device is editing this account.',
@@ -9,6 +9,7 @@ const message = {
   pending_operation_superseded: 'Another device changed this account. Your previous request needs reconciliation.',
   pending_operation: 'Waiting for the previous online change.',
   invalid_slot_name: 'Enter a valid game name.',
+  online_slot_locked: 'This game is not unlocked on native.',
 }
 
 // The account catalogue has no backup/restore controls. Labels are shared;
@@ -47,8 +48,14 @@ export default function OnlineAccountSection({ account, slotId }) {
     setReason(null)
   }
   return (
-    <Section aria-label="online game name">
-      <h2>Game name</h2>
+    <Section aria-label="online game slots">
+      <h2>Game slots</h2>
+      {status && onlineNativeSlotRows(status.names).map(slot => (
+        <Row key={slot.id} role="group" aria-label={slot.name}>
+          <strong>{slot.name}</strong>
+          <StatusText>{slot.unlocked && slot.id === slotId ? 'Active' : 'Locked'}</StatusText>
+        </Row>
+      ))}
       {name ? <CodeForm onSubmit={save}>
         <CodeInput aria-label="Game name" value={draft} disabled={busy || Boolean(reason)}
           onChange={event => setDraft(event.target.value)} maxLength={128} autoComplete="off" />

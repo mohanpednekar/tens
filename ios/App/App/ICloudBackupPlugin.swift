@@ -63,6 +63,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         case server = "server_error"
         case anotherDevice = "another_device_active"
         case migrationClaimed = "migration_claimed"
+        case onlineSlotLocked = "online_slot_locked"
     }
 
     private var configured: Bool {
@@ -943,6 +944,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             do {
                 let slot = try inputs(for: call)
+                guard slot == "0" else { throw BackupError.onlineSlotLocked }
                 guard let account = call.getString("accountToken"), let player = call.getString("playerToken"),
                       let selectedSource = call.getString("sourceId"), let raw = call.getString("rawPayload"),
                       !raw.isEmpty, raw.utf8.count <= maxBackupBytes else { throw BackupError.invalid }
@@ -1061,7 +1063,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // legacy backup APIs, which continue to accept numeric slots only.
     private func onlineInputs(for call: CAPPluginCall) throws -> String {
         if call.getString("slotId") == "account" { return "account" }
-        return try inputs(for: call)
+        let slot = try inputs(for: call)
+        // Native Supporter slot products do not exist. Neither legacy web
+        // codes nor an isolated Dev save can authorize a numbered cloud slot.
+        guard slot == "0" else { throw BackupError.onlineSlotLocked }
+        return slot
     }
 
     private struct OnlineMinuteSpend: Codable, Equatable {
@@ -1151,7 +1157,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         if selected == settled { return }
         if selected.bank == settled.bank {
             // Exactly one metadata label change; never unlock a new game slot.
-            guard selected.names.keys.filter({ selected.names[$0] != settled.names[$0] }).count == 1 else {
+            guard selected.names.keys.filter({ selected.names[$0] != settled.names[$0] }) == ["0"] else {
                 throw BackupError.invalid
             }
             return
