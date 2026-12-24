@@ -31,6 +31,7 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
     DEV_MODE_ENABLED: permits('devMode') && (localDev || (capacitor && env.TENS_IOS_INTERNAL_DEV_MODE === '1')),
     IS_NATIVE_BUILD: capacitor,
     ADS_ENABLED: permits('ads') && capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
+    WEB_ADS_ENABLED: !capacitor && (!profile || profile === 'alpha') && env.VITE_TENS_WEB_ADS_TEST_ENABLED === 'true' && /^ca-pub-\d{16}$/.test(env.VITE_TENS_WEB_ADS_PUBLISHER_ID ?? ''),
     IAP_ENABLED: iapEnabled,
     HIDE_PAID_THEMES: profile === 'production' && capacitor && !iapEnabled,
     GAME_SERVICES_ENABLED: permits('gameServices') && capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
@@ -116,6 +117,22 @@ export const devServerCspPlugin = () => ({
   transformIndexHtml: html => addConnectSrcToCsp(html, 'ws: wss:'),
 })
 
+// Relax the game page policy only in explicitly opted-in H5 test builds. No live
+// serving or arbitrary host/wildcard permissions; production CSP is unchanged.
+export const addH5TestCsp = html => html.replace(/(http-equiv="Content-Security-Policy" content=")([^"]+)(")/, (_, prefix, policy, suffix) => {
+  const append = (directive, sources) => {
+    const regex = new RegExp(`(^|;\\s*)${directive}(?=\\s|;)`)
+    if (!regex.test(policy)) { policy += `; ${directive} ${sources}`; return }
+    policy = policy.replace(new RegExp(`((?:^|;\\s*)${directive}[^;]*)`), `$1 ${sources}`)
+  }
+  append('script-src', 'https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.gstatic.com')
+  append('connect-src', 'https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://googleads.g.doubleclick.net https://www.gstatic.com')
+  append('frame-src', 'https://tpc.googlesyndication.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com')
+  append('img-src', 'https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.gstatic.com https://googleads.g.doubleclick.net')
+  append('media-src', 'https://tpc.googlesyndication.com https://www.gstatic.com https://pagead2.googlesyndication.com')
+  return prefix + policy + suffix
+})
+
 /**
  * Source of the `virtual:tens-features` module: the flags as literals plus one loader per optional
  * feature, emitted as a dynamic import only when that feature is on. A disabled feature's loader is
@@ -133,6 +150,7 @@ export const buildFeaturesModule = (flags, srcPath) => {
   return [
     ...Object.entries(flags).map(([name, value]) => `export const ${name} = ${value === true}`),
     `export const loadAdsModule = ${lazy(flags.ADS_ENABLED, 'services/monetization/admobAdapter.js')}`,
+    `export const loadWebAdsModule = ${lazy(flags.WEB_ADS_ENABLED, 'services/monetization/webRewardedAdapter.js')}`,
     `export const loadIapModule = ${lazy(flags.IAP_ENABLED, 'services/monetization/revenueCatAdapter.js')}`,
     `export const loadGameServicesModule = ${lazy(flags.GAME_SERVICES_ENABLED, 'services/gameServices/nativeAdapter.js')}`,
     `export const loadCloudSaveModule = ${lazy(flags.CLOUD_SAVE_ENABLED, 'services/cloudSave/firebaseBackend.js')}`,
@@ -220,6 +238,7 @@ export function createViteConfig({
       tensChangelogPlugin(path.resolve(srcPath, '..',
         capacitor && env.TENS_RELEASE_PROFILE === 'production' ? 'docs/store-drafts/premiere/player-release-notes.txt' : 'CHANGELOG.md')),
       devServerCspPlugin(),
+      ...(features.WEB_ADS_ENABLED ? [{ name: 'tens-h5-test-csp', transformIndexHtml: addH5TestCsp }] : []),
       ...(webSite ? [{
         name: 'tens-web-canonical',
         transformIndexHtml: () => [{

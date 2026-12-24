@@ -1,4 +1,4 @@
-import { loadAdsModule, loadIapModule } from 'virtual:tens-features'
+import { loadAdsModule, loadWebAdsModule, loadIapModule } from 'virtual:tens-features'
 import { DEMO_ADS_ONLY } from 'services/config'
 import { NO_ENTITLEMENTS, createNoopMonetizationService } from './noop'
 
@@ -10,7 +10,7 @@ const supportKeys = ['supportTip', 'sponsorTip']
  * Being ad-free (remove-ads, All themes, or any active subscription) turns every rewarded placement
  * into an instant reward (no ad shown) — ads are opt-in and never block content.
  */
-export const createMonetizationService = ({ loadAds = null, loadIap = null, demoAds = false } = {}) => {
+export const createMonetizationService = ({ loadAds = null, loadIap = null, demoAds = false, webMode = false } = {}) => {
   if (!loadAds && !loadIap) return createNoopMonetizationService()
 
   let initPromise = null
@@ -63,11 +63,15 @@ export const createMonetizationService = ({ loadAds = null, loadIap = null, demo
     iapAvailable: Boolean(loadIap),
     removeAdsAvailable: Boolean(loadAds) && !demoAds,
     init,
-    showRewarded: async placement => {
-      await init()
-      if (entitlements.adFree || entitlements.removeAds) return { shown: false, rewarded: true, reason: 'ad_free' }
-      if (!ads) return { shown: false, rewarded: false, reason: 'ads_unavailable' }
-      return ads.showRewarded(placement)
+    showRewarded: placement => {
+      const run = () => {
+        if (entitlements.adFree || entitlements.removeAds) return Promise.resolve({ shown: false, rewarded: true, reason: 'ad_free' })
+        if (!ads) return Promise.resolve({ shown: false, rewarded: false, reason: 'ads_unavailable' })
+        return ads.showRewarded(placement)
+      }
+      // An H5 placement must run within the actual click, not after awaiting initialization.
+      if (webMode) return ads ? run() : Promise.resolve({ shown: false, rewarded: false, reason: 'load_failed' })
+      return init().then(run)
     },
     adPrivacyOptionsRequired: async () => {
       await init()
@@ -135,8 +139,11 @@ let service = null
 /** App-wide singleton. Each module loader is null (and its code unbundled) when its flag is off. */
 export const getMonetizationService = () => {
   service ??= createMonetizationService({
-    demoAds: DEMO_ADS_ONLY,
-    loadAds: loadAdsModule && (() => loadAdsModule().then(m => m.createAdMobAdapter())),
+    demoAds: DEMO_ADS_ONLY || Boolean(loadWebAdsModule),
+    webMode: Boolean(loadWebAdsModule),
+    loadAds: loadAdsModule
+      ? (() => loadAdsModule().then(m => m.createAdMobAdapter()))
+      : loadWebAdsModule && (() => loadWebAdsModule().then(m => m.createWebRewardedAdapter())),
     loadIap: loadIapModule && (() => loadIapModule().then(m => m.createRevenueCatAdapter())),
   })
   return service
