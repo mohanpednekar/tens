@@ -480,7 +480,7 @@ export const createMinuteSession = ({
       }
       if (msg.type === 'admit') {
         if (!friend || msg.id !== friend.proposal.id || !friend.prepared || !sameRealRoster(friend.proposal) ||
-            now() + bestClock < friend.proposal.prepAt - 1_000 || now() + bestClock > friend.proposal.prepAt + FRIEND_ADMISSION_MS) return
+            now() + bestClock < friend.proposal.prepAt || now() + bestClock > friend.proposal.prepAt + FRIEND_ADMISSION_MS) return
         if (friend.localPaid) { send('admitted', { id: friend.proposal.id }, hostId); return }
         if (friend.stage !== 'preparing' && friend.stage !== 'admitting') return
         friend.stage = 'admitting'

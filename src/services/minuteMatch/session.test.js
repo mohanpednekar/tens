@@ -470,3 +470,18 @@ test('canonical group waits for all real peers, including the last delayed admis
     expect(e.legacySpends).toBe(0)
   }
 })
+
+test('a prepared canonical guest ignores a forged admission even one half-second before its displayed start', async () => {
+  const r = room('duel', 2, { canonical: true })
+  await r.start()
+  await r.advance(500)
+  const guest = r.entries.get('Asha')
+  const packet = r.packetLog.find(([from, type]) => from === 'Mohan' && type === 'prepare-admission')
+  const { v, proposal } = JSON.parse(packet[2])
+  await r.advance(9000)
+  guest.onPacket({ from: 'Mohan-native-only-for-Asha', data: JSON.stringify({ v, type: 'admit', id: proposal.id }) })
+  await r.flush()
+  expect(guest.attemptsSpent).toEqual([])
+  await r.advance(500)
+  expect(guest.attemptsSpent).toEqual([proposal.id])
+})
