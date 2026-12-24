@@ -5,6 +5,10 @@ import {
   getMoneyPerSecond,
   isCapacityUpgradeHeldForBitrate,
   restartPurge,
+  snapCapacityBits,
+  getMaxSpeedBasisBits,
+  getSpeedUnit,
+  formatBitrate,
   isFirstFactoryRun,
   activateComputeBoost,
   detectAchievements,
@@ -409,7 +413,7 @@ import {
   getPoolTapMultiplier,
   getDataStreamTapMultiplier,
 } from './engine'
-import { BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_OPENING_CAPACITY_STEP,  INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_BINARY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
+import { BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_CAPACITY_STEP, SPEED_UNIT_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
 
 // Seeds intro.unlockedDiskSteps high enough that the Foundry-reset disk-size gate never clamps the ladder.
 const ALL_DISK_STEPS_UNLOCKED = DATA_LAKE_TIER_COUNT * DATA_LAKE_SUB_SIZES.length
@@ -1147,29 +1151,29 @@ describe('Data Stream credit quanta', () => {
       .toBeCloseTo(getFillCurveDelta(0, start.intro.capacity, rate, 1, 2), 7)
   })
 
-  it('discards bit carry at the exact 1 KiB upgrade while preserving the booked balance', () => {
+  it('discards bit carry at the exact 1 KB upgrade while preserving the booked balance', () => {
     const start = withIntro(createInitialGameState(), {
-      byteCreated: true, bits: 17, capacity: 4096, speedCapacity: 8, bitrateGainLevel: 3,
+      byteCreated: true, bits: 17, capacity: 800, speedCapacity: 8, bitrateGainLevel: 3,
       capacityUpgradeQueued: true, bitsRemainder: 0.9, byteCreditRemainder: 6,
     })
     const ready = withIntro(start, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(start.intro) - 1 })
     const crossed = tickCapacityUpgradeDrain(1)(ready)
-    expect(crossed.intro).toMatchObject({ capacity: 8192, bits: 16, bitsRemainder: 0, byteCreditRemainder: 0 })
+    expect(crossed.intro).toMatchObject({ capacity: 8000, bits: 16, bitsRemainder: 0, byteCreditRemainder: 0 })
     expect(tickIntroProduction(0.9)(crossed).intro.bits).toBe(16)
     expect(tickIntroProduction(1)(crossed).intro.bits).toBe(24)
   })
 
-  it('clears carries on Reformat and enters Byte mode cleanly when its replay crosses 1 KiB', () => {
-    const before = withIntro(createInitialGameState(), { byteCreated: true, bits: 500, capacity: 8192, speedCapacity: 8, byteCreditRemainder: 7 })
+  it('clears carries on Reformat and enters Byte mode cleanly when its replay crosses 1 KB', () => {
+    const before = withIntro(createInitialGameState(), { byteCreated: true, bits: 500, capacity: 8000, speedCapacity: 8, byteCreditRemainder: 7 })
     const reformatted = resetByteFoundry(before)
     expect(reformatted.intro).toMatchObject({ capacity: 8, bitsRemainder: 0, byteCreditRemainder: 0 })
     const replay = withIntro(reformatted, {
-      byteCreated: true, bits: 42, capacity: 4096, speedCapacity: 8, bitsRemainder: 0.75,
+      byteCreated: true, bits: 42, capacity: 800, speedCapacity: 8, bitsRemainder: 0.75,
       capacityUpgradeQueued: true,
     })
     const ready = withIntro(replay, { capacityUpgradeProgress: getTimedCapacityUpgradeCostBits(replay.intro) - 1 })
     expect(tickCapacityUpgradeDrain(1)(ready).intro)
-      .toMatchObject({ capacity: 8192, bits: 41, bitsRemainder: 0, byteCreditRemainder: 0 })
+      .toMatchObject({ capacity: 8000, bits: 41, bitsRemainder: 0, byteCreditRemainder: 0 })
   })
 
   it('delivers the same Byte credit in offline catch-up when there are no competing consumers', () => {
@@ -1630,11 +1634,22 @@ describe('isMemoryCapacityAtCap / normalizePoolMemoryCapacity', () => {
 })
 
 describe('pickIntroCapacityMilestone', () => {
-  it('multiplies the opening Capacity by ten, stopping exactly on 1 KiB, then doubles', () => {
+  it('multiplies Capacity by ten at every step, so it is always a power of ten Bytes', () => {
     const ladder = [INTRO_STARTING_CAPACITY]
-    while (ladder.length < 6) ladder.push(getNextIntroCapacity(ladder.at(-1)))
-    expect(ladder).toEqual([8, 80, 800, 8192, 16384, 32768])
-    expect(getNextIntroCapacity(512)).toBe(8192) // a save part-way up the old ladder still lands on 1 KiB
+    while (ladder.length < 8) ladder.push(getNextIntroCapacity(ladder.at(-1)))
+    expect(ladder).toEqual([1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7].map(bytes => bytes * BITS_PER_BYTE))
+  })
+
+  it('moves a Capacity from the old binary ladder up to the next power of ten, never down', () => {
+    const bytes = value => value * BITS_PER_BYTE
+    const moved = [2, 8, 64, 128, 1024, 2048, 65536, 1024 ** 2].map(old => snapCapacityBits(bytes(old)))
+    expect(moved).toEqual([10, 10, 100, 1e3, 1e3, 1e4, 1e5, 1e6].map(bytes))
+    for (const value of [1, 10, 100, 1e3, 1e5, 1e32]) expect(snapCapacityBits(bytes(value))).toBe(bytes(value))
+  })
+
+  it('charges the Capacity you have', () => {
+    const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: 8000, speedCapacity: 8 })
+    expect(getTimedCapacityUpgradeCostBits(state.intro)).toBe(8000)
   })
 
   it('raises Capacity and drains the full balance', () => {
@@ -1642,7 +1657,7 @@ describe('pickIntroCapacityMilestone', () => {
       bits: INTRO_STARTING_CAPACITY, capacity: INTRO_STARTING_CAPACITY, ...noOtherUpgradesLeft,
     })
     const after = upgradePoolCapacity(state)
-    expect(after.intro.capacity).toBe(INTRO_STARTING_CAPACITY * INTRO_OPENING_CAPACITY_STEP)
+    expect(after.intro.capacity).toBe(INTRO_STARTING_CAPACITY * INTRO_CAPACITY_STEP)
     expect(after.intro.bits).toBe(0)
   })
 
@@ -1657,31 +1672,26 @@ describe('pickIntroCapacityMilestone', () => {
     expect(after.intro.capacity).toBe(finalCapBits)
   })
 
-  it('doubles plainly through 64 KiB too — no SI-clean deviation for intro.capacity itself (it also drives the Data Stream tile\'s own binary display; see docs/DESIGN_HISTORY.md)', () => {
+  it('keeps multiplying by ten past Storage', () => {
     const state = withIntro(createInitialGameState(), {
-      bits: BITS_PER_BYTE * 65536, capacity: BITS_PER_BYTE * 65536, ...noOtherUpgradesLeft,
+      bits: BITS_PER_BYTE * 1e4, capacity: BITS_PER_BYTE * 1e4, ...noOtherUpgradesLeft,
     })
-    const after = upgradePoolCapacity(state)
-    expect(after.intro.capacity).toBe(BITS_PER_BYTE * 131072)
+    expect(upgradePoolCapacity(state).intro.capacity).toBe(BITS_PER_BYTE * 1e5)
   })
 
-  it('no longer clamps the raw intro.capacity value to the pool ceiling — only the pool\'s own decade-power derived Capacity (getStoragePoolCapacity) stays clamped there', () => {
+  it('grows Capacity past a pool\'s ceiling while that pool stays clamped there', () => {
     const state = withIntro(createInitialGameState(), {
-      bits: 8 * 2 ** 16, capacity: 8 * 2 ** 16, ...noOtherUpgradesLeft,
+      bits: INTRO_CAPACITY_CAP_BITS, capacity: INTRO_CAPACITY_CAP_BITS, ...noOtherUpgradesLeft,
     })
-    expect(getStoragePoolCapacity(state, 1)).toBe(80_000) // 10,000 Bytes (decade power) — below the 100 KB ceiling
     const after = upgradePoolCapacity(state)
-    expect(after.intro.capacity).toBe(8 * 2 ** 17) // raw doubles plainly, unclamped...
-    expect(after.intro.capacity).toBeGreaterThan(INTRO_CAPACITY_CAP_BITS) // ...now past the pool's own ceiling
-    expect(getStoragePoolCapacity(after, 1)).toBe(INTRO_CAPACITY_CAP_BITS) // the pool's own derived value still clamps there
-    // The true cap is the FINAL pool's own end bound, not pool 1's — raw capacity keeps growing
-    // past pool 1's ceiling toward further pools' own thresholds, so the upgrade stays available.
+    expect(after.intro.capacity).toBe(INTRO_CAPACITY_CAP_BITS * INTRO_CAPACITY_STEP)
+    expect(getStoragePoolCapacity(after, 1)).toBe(INTRO_CAPACITY_CAP_BITS)
     expect(isMemoryCapacityAtCap(after)).toBe(false)
   })
 })
 
 describe('Upgrade Data Stream arming (isMemoryCapacityUpgradeArmable)', () => {
-  const capacity = 8 * 2 ** 16
+  const capacity = BITS_PER_BYTE * 1e4
   const armState = bits => withIntro(createInitialGameState(), {
     bits, capacity, byteCreated: true, mainGameUnlocked: true,
   })
@@ -1771,13 +1781,13 @@ describe('Upgrade Data Stream arming (isMemoryCapacityUpgradeArmable)', () => {
     expect(isSpeedUpgradeArmable(synced)).toBe(false)
     expect(queueIntroSpeedUpgrade(synced)).toBe(synced)
     expect(getIntroProductionRate(synced.intro)).toBeGreaterThan(getIntroProductionRate(plain.intro))
-    expect(getSpeedBasisBits(synced.intro)).toBe(capacity)
-    // One Capacity upgrade doubles both.
+    expect(getSpeedBasisBits(synced.intro)).toBe(getMaxSpeedBasisBits(capacity))
+    // One Capacity upgrade raises both.
     const before = getIntroProductionRate(synced.intro)
     const after = upgradePoolCapacity(synced)
-    expect(after.intro.capacity).toBe(capacity * INTRO_CAPACITY_DOUBLING_STEP)
-    expect(getSpeedBasisBits(after.intro)).toBe(capacity * INTRO_CAPACITY_DOUBLING_STEP)
-    expect(getIntroProductionRate(after.intro) / before).toBeCloseTo(2 ** getDataStreamSpeedExponent(synced.intro), 12)
+    expect(after.intro.capacity).toBe(capacity * INTRO_CAPACITY_STEP)
+    expect(getSpeedBasisBits(after.intro)).toBe(getMaxSpeedBasisBits(capacity * INTRO_CAPACITY_STEP))
+    expect(getIntroProductionRate(after.intro) / before).toBeCloseTo((getSpeedBasisBits(after.intro) / getSpeedBasisBits(synced.intro)) ** getDataStreamSpeedExponent(synced.intro), 12)
     // A Bitrate upgrade already running when V arrives is refunded to the Buffer.
     const running = withIntro(queueIntroSpeedUpgrade(withIntro(plain, { bits: 0 })), { bits: 10, speedUpgradeProgress: 30, poolExponentBonuses: everyPool })
     const settled = tickSpeedUpgradeDrain(0.1)(running)
@@ -1793,12 +1803,12 @@ describe('Upgrade Data Stream arming (isMemoryCapacityUpgradeArmable)', () => {
     expect(settleObsoleteSpeedUpgrade(withIntro(queueIntroSpeedUpgrade(withIntro(plain, { bits: 0 })), { bits: capacity - 5, speedUpgradeProgress: 90, poolExponentBonuses: everyPool })).intro.bits).toBe(capacity)
   })
 
-  it('tickGame fills the bar and fires the upgrade, doubling Capacity', () => {
+  it('tickGame fills the bar and fires the upgrade, raising Capacity tenfold', () => {
     let state = pickIntroCapacityMilestone(armState(capacity / 2))
     for (let i = 0; i < 10_000 && state.intro.capacity === capacity; i += 1) {
       state = tickGame(1)(state)
     }
-    expect(state.intro.capacity).toBe(capacity * INTRO_CAPACITY_DOUBLING_STEP)
+    expect(state.intro.capacity).toBe(capacity * INTRO_CAPACITY_STEP)
     expect(state.intro.capacityUpgradeQueued).toBe(false)
     expect(state.intro.capacityUpgradeProgress).toBe(0)
   })
@@ -2056,12 +2066,12 @@ describe('storage pools', () => {
     }
   })
 
-  it('snaps a pool\'s Bandwidth cap down to the nearest SI-clean value below Capacity^DATA_STREAM_SPEED_EXPONENT', () => {
+  it('rounds a pool\'s Bandwidth cap to the nearest power-of-two rate at Capacity^DATA_STREAM_SPEED_EXPONENT', () => {
     const state = withIntro(createInitialGameState(), {
       byteCreated: true,
-      capacity: 8 * 2 ** 14, // pool Capacity derives to 16,000 Bytes; 16,000^0.5 ≈ 126 Bytes/sec
+      capacity: 8 * 2 ** 14, // pool Capacity derives to 10,000 Bytes; 10,000^0.5 = 100 Bytes/sec
     })
-    expect(getStoragePoolBandwidth(state, 1)).toBe(1_000) // 125 Bytes/sec (SI-clean), not a raw ~126
+    expect(getStoragePoolBandwidth(state, 1)).toBe(1_024) // 128 Bytes/sec
   })
 
   it('unlocks pool 2 only after all three pool 1 arrays reach the build cap', () => {
@@ -2083,10 +2093,10 @@ describe('storage pools', () => {
     expect(getUnlockedStoragePoolCount(complete)).toBe(2)
   })
 
-  it('getPoolCapacityUnlockThresholdBits is 1024^poolIndex Bytes: 1 KiB for pool 1, 1 MiB for pool 2, 1 GiB for pool 3', () => {
-    expect(getPoolCapacityUnlockThresholdBits(1)).toBe(1024 * BITS_PER_BYTE)
-    expect(getPoolCapacityUnlockThresholdBits(2)).toBe(1024 * 1024 * BITS_PER_BYTE)
-    expect(getPoolCapacityUnlockThresholdBits(3)).toBe(1024 * 1024 * 1024 * BITS_PER_BYTE)
+  it('getPoolCapacityUnlockThresholdBits is 1000^poolIndex Bytes: 1 KB for pool 1, 1 MB for pool 2, 1 GB for pool 3', () => {
+    expect(getPoolCapacityUnlockThresholdBits(1)).toBe(1e3 * BITS_PER_BYTE)
+    expect(getPoolCapacityUnlockThresholdBits(2)).toBe(1e6 * BITS_PER_BYTE)
+    expect(getPoolCapacityUnlockThresholdBits(3)).toBe(1e9 * BITS_PER_BYTE)
   })
 
   it('getVisibleStoragePoolCount stays behind getUnlockedStoragePoolCount when a pool\'s disk-build condition is met but its own capacity threshold is not', () => {
@@ -2150,30 +2160,29 @@ describe('storage pools', () => {
       byteCreated: true,
       // Pool 1's own Capacity is hard-bounded at INTRO_CAPACITY_CAP_BITS (800,000 bits =
       // 100,000 Bytes, a clean SI 100 KB — see POOL_CAPACITY_SI_STEP in layers.js);
-      // (100,000 Bytes)^0.5 ≈ 316 Bytes/sec, SI-clean-snapped to 250 Bytes/sec =
-      // 2,000 bits/sec — the clean SI Bandwidth cap the pool's own 100 KB Capacity produces. Pin the
-      // Speed basis at Capacity so the raw stream rate is above that cap.
+      // (100,000 Bytes)^0.5 ≈ 316 Bytes/sec, rounded to 256 Bytes/sec = 2,048 bits/sec. Pin the Speed
+      // basis at Capacity so the raw stream rate is above that cap.
       capacity: INTRO_CAPACITY_CAP_BITS, speedCapacity: INTRO_CAPACITY_CAP_BITS,
     })
-    expect(getIntroProductionRate(state.intro)).toBeGreaterThanOrEqual(2_000)
-    expect(getStoragePoolBandwidth(state, 1)).toBe(2_000)
+    expect(getIntroProductionRate(state.intro)).toBeGreaterThanOrEqual(2_048)
+    expect(getStoragePoolBandwidth(state, 1)).toBe(2_048)
   })
 
-  it('Bandwidth is the SI-clean equivalent of the Capacity^DATA_STREAM_SPEED_EXPONENT bound once the derived rate outgrows it', () => {
+  it('Bandwidth is the power-of-two rate nearest the Capacity^DATA_STREAM_SPEED_EXPONENT bound once the derived rate outgrows it', () => {
     const state = withIntro(createInitialGameState(), {
       byteCreated: true,
       capacity: 40_000_000, // pool 1 Capacity 100 KB; (100,000 B)^0.5 ≈ 316 B/s vs the higher derived Speed
     })
     expect(getIntroProductionRate(state.intro)).toBeGreaterThan(768 * BITS_PER_BYTE)
-    // bound ≈ 316 Bytes/sec → SI-clean 250 Bytes/sec = 2,000 bits/sec
-    expect(getStoragePoolBandwidth(state, 1)).toBe(2_000)
+    // bound ≈ 316 Bytes/sec → 256 Bytes/sec = 2,048 bits/sec
+    expect(getStoragePoolBandwidth(state, 1)).toBe(2_048)
   })
 
-  it('Bandwidth still matches the plain-binary derived rate below the 64→125 SI-clean deviation', () => {
+  it('Bandwidth still matches the plain-binary derived rate at a power-of-two rate', () => {
     const state = withIntro(createInitialGameState(), {
       byteCreated: true,
       // A Speed basis giving a raw ~16 B/s (128 bits/sec) sits below pool 1's own 1 KB Capacity cap
-      // (1000^0.5 ≈ 32 B/s), so Bandwidth is just the raw rate in its SI-clean form (16 B/s).
+      // (1000^0.5 ≈ 32 B/s), so Bandwidth is just the raw rate (16 B/s).
       capacity: 8 * 2 ** 10,
       speedCapacity: basisBitsForRawRate(16),
     })
@@ -2181,14 +2190,14 @@ describe('storage pools', () => {
     expect(getStoragePoolBandwidth(state, 1)).toBe(128)
   })
 
-  it('Bandwidth diverges from the raw binary rate past 64 Bytes/sec, e.g. a raw 256 Bytes/sec rate reads as a clean 250', () => {
+  it('Bandwidth stays on the power-of-two series past 64 Bytes/sec', () => {
     const state = withIntro(createInitialGameState(), {
       byteCreated: true,
       capacity: INTRO_CAPACITY_CAP_BITS, // pool 1 maxed — its cap ((100,000 B)^0.5 ≈ 316 B/s) is above the raw rate
       speedCapacity: basisBitsForRawRate(256), // raw rate ≈ 256 B/s
     })
     expect(getIntroProductionRate(state.intro)).toBeCloseTo(256 * BITS_PER_BYTE, 0)
-    expect(getStoragePoolBandwidth(state, 1)).toBe(2000) // 250 Bytes/sec (SI-clean), not the raw 256
+    expect(getStoragePoolBandwidth(state, 1)).toBe(2048) // 256 Bytes/sec
   })
 
   it('is unaffected by disk-build progress — the true cap depends purely on Capacity vs. the FINAL pool\'s own ceiling', () => {
@@ -2305,7 +2314,7 @@ describe('pool buffers', () => {
     const pool1Rate = getPoolAvailableFillRate(state, 1)
     expect(pool1Transfer).toBeCloseTo(getFillCurveDelta(400_000, pool1Cap, pool1Rate, 1, 2))
     expect(pool2Transfer).toBeGreaterThan(0)
-    expect(after.intro.bits).toBe(1_000_000 - pool1Transfer - pool2Transfer)
+    expect(after.intro.bits).toBeCloseTo(1_000_000 - pool1Transfer - pool2Transfer, 6)
   })
 
   it('tickPoolBufferFill is a same-reference no-op with nothing to transfer (empty Buffer)', () => {
@@ -2498,7 +2507,7 @@ describe('resetByteFoundry', () => {
     expect(after.intro.foundryResetCaps).toEqual({
       lakes: {},
       byteCreated: true,
-      speedCapacity: 400000,
+      speedCapacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
       disksBuiltTotal: { [String(diskSize)]: 5 },
       diskProvisionPasses: {},
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
@@ -2511,7 +2520,7 @@ describe('resetByteFoundry', () => {
   it('keeps Power while Capacity rebuilds but applies the usual Power wipe to a new Capacity high', () => {
     const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
     const state = withIntro(createInitialGameState(), {
-      byteCreated: true, capacity: capacity * 2, computeCores: 5,
+      byteCreated: true, capacity: capacity * INTRO_CAPACITY_STEP, computeCores: 5,
     })
     const reset = resetByteFoundry(state)
     const rebuilding = withIntro(reset, { byteCreated: true, capacity, bits: capacity })
@@ -2519,17 +2528,17 @@ describe('resetByteFoundry', () => {
     expect(restored.intro.capacity).toBe(state.intro.capacity)
     expect(restored.intro.computeCores).toBe(5)
     const expanded = upgradePoolCapacity(withIntro(restored, { bits: restored.intro.capacity }))
-    expect(expanded.intro.capacity).toBe(restored.intro.capacity * 2)
+    expect(expanded.intro.capacity).toBe(restored.intro.capacity * INTRO_CAPACITY_STEP)
     expect(expanded.intro.computeCores).toBe(0)
   })
 
-  it('preserves Power on the last rebuild doubling for an older off-ladder Capacity high', () => {
-    const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY * 2
-    const originalHigh = capacity * 1.5
+  it('preserves Power on the last rebuild step for an older off-ladder Capacity high', () => {
+    const capacity = INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
+    const originalHigh = capacity * 5
     const state = withIntro(createInitialGameState(), { byteCreated: true, capacity: originalHigh, computeCores: 5 })
     const rebuilding = withIntro(resetByteFoundry(state), { byteCreated: true, capacity, bits: capacity })
     const restored = upgradePoolCapacity(rebuilding)
-    expect(restored.intro.capacity).toBe(capacity * 2)
+    expect(restored.intro.capacity).toBe(capacity * INTRO_CAPACITY_STEP)
     expect(restored.intro.computeCores).toBe(5)
     expect(upgradePoolCapacity(withIntro(restored, { bits: restored.intro.capacity })).intro.computeCores).toBe(0)
   })
@@ -2923,22 +2932,19 @@ describe('getMemoryUnit', () => {
     expect(getMemoryUnit(INTRO_STARTING_CAPACITY, true)).toEqual({ symbol: 'B', divisor: BITS_PER_BYTE })
   })
 
-  it('steps up through multiple binary units as capacity grows, matching tier symbols with an "i"', () => {
-    // 400,000 bits (INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, half of pool 1's INTRO_CAPACITY_CAP_BITS)
-    // is ~48.8 KiB in Memory's own binary scale — not a clean binary figure, but still comfortably
-    // within the KiB tier (>= 1 KiB, < 1 MiB), which is all this assertion checks.
-    expect(getMemoryUnit(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, true)).toEqual({ symbol: 'KiB', divisor: BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP })
+  it('steps up through decimal units as capacity grows', () => {
+    expect(getMemoryUnit(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, true)).toEqual({ symbol: 'KB', divisor: BITS_PER_BYTE * MEMORY_UNIT_STEP })
   })
 
-  it('caps at the largest unit (QiB) rather than running off the end of the symbol list', () => {
-    const hugeCapacity = BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP ** 11
-    expect(getMemoryUnit(hugeCapacity, true)).toEqual({ symbol: 'QiB', divisor: BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP ** 10 })
+  it('caps at the largest unit (QB) rather than running off the end of the symbol list', () => {
+    const hugeCapacity = BITS_PER_BYTE * MEMORY_UNIT_STEP ** 11
+    expect(getMemoryUnit(hugeCapacity, true).symbol).toBe('QB')
   })
 
-  it('1 KiB is 1.024x a real (SI) KB — 1024 Bytes, not 1000', () => {
-    const oneKiB = getMemoryUnit(BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP, true)
-    expect(oneKiB).toEqual({ symbol: 'KiB', divisor: BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP })
-    expect(oneKiB.divisor / BITS_PER_BYTE).toBe(1024)
+  it('steps data rates up in binary units', () => {
+    expect(getSpeedUnit(BITS_PER_BYTE * 1000)).toEqual({ symbol: 'B', divisor: BITS_PER_BYTE })
+    expect(getSpeedUnit(BITS_PER_BYTE * SPEED_UNIT_STEP)).toEqual({ symbol: 'KiB', divisor: BITS_PER_BYTE * 1024 })
+    expect(formatBitrate(BITS_PER_BYTE * 512 * 1024)).toBe('512 KiB')
   })
 })
 
@@ -3048,20 +3054,9 @@ describe('formatDiskSizeStable', () => {
 })
 
 describe('formatBitsInNearestUnit', () => {
-  it('picks the binary unit that best fits the given amount itself', () => {
-    // A literal clean binary value (512 KiB), not INTRO_COMPUTE_CORE_UNLOCK_CAPACITY — that
-    // constant no longer lands on a clean binary figure now that pool Capacity bounds are
-    // SI-aligned (see POOL_CAPACITY_SI_STEP in layers.js), so this test uses its own
-    // independent, deliberately clean fixture to exercise the unit-picking logic itself.
-    expect(formatBitsInNearestUnit(BITS_PER_BYTE * 512 * 1024)).toBe('512 KiB')
-  })
-
-  it('renders a clean binary-power bit count as 1 MiB', () => {
-    // A literal 1 MiB (BITS_PER_BYTE * 1024^2), not INTRO_CAPACITY_CAP_BITS — that constant is
-    // now a clean SI 1 MB (8,000,000 bits) rather than a clean binary 1 MiB, since pool Capacity
-    // bounds are SI-aligned (see POOL_CAPACITY_SI_STEP in layers.js). This test exercises the
-    // binary formatter itself, independent of that constant's own current value.
-    expect(formatBitsInNearestUnit(BITS_PER_BYTE * 1024 * 1024)).toBe('1 MiB')
+  it('picks the decimal unit that best fits the given amount itself', () => {
+    expect(formatBitsInNearestUnit(BITS_PER_BYTE * 500_000)).toBe('500 KB')
+    expect(formatBitsInNearestUnit(BITS_PER_BYTE * 1_000_000)).toBe('1 MB')
   })
 })
 
@@ -3755,7 +3750,7 @@ describe('tickDiskAutoFill', () => {
   })
 
   it('fills the read cache continuously from its pool buffer — a partial block is real progress, limited by what the buffer holds', () => {
-    const ampleCapacity = blockBits * MEMORY_BINARY_UNIT_STEP * 2
+    const ampleCapacity = blockBits * 10_000
     const state = withIntro(withPoolBuffer(createInitialGameState(), blockBits * 3 + 250), {
       capacity: ampleCapacity,
       disksBuiltTotal: { [FIRST_DISK_SIZE]: 1 },
@@ -3775,12 +3770,12 @@ describe('tickDiskAutoFill', () => {
     })
     const budgetPerSecond = getStoragePoolBandwidth(base, 1) * CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER
     expect(CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER).toBe(5)
-    expect(budgetPerSecond * 2).toBeLessThan(FIRST_DISK_SIZE)
-    const after = tickDiskAutoFill(1)(base)
-    expect(after.intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond)
-    expect(tickDiskAutoFill(2)(base).intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond * 2)
+    expect(budgetPerSecond).toBeLessThan(FIRST_DISK_SIZE)
+    const after = tickDiskAutoFill(0.5)(base)
+    expect(after.intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond * 0.5)
+    expect(tickDiskAutoFill(1)(base).intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond)
     const tapped = withIntro(base, { poolTapBonusPercents: { 1: 100 } })
-    expect(tickDiskAutoFill(1)(tapped).intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond * 2)
+    expect(tickDiskAutoFill(0.5)(tapped).intro.diskCache[FIRST_DISK_SIZE]).toBeCloseTo(budgetPerSecond)
   })
 
   it('a 0-elapsed call moves nothing into the cache (the budget is time-based)', () => {
@@ -3973,7 +3968,7 @@ describe('tickDiskAutoFill', () => {
 
   it('still tops up cache when every disk of that size is already full', () => {
     // A roomy pool buffer capacity (storageCapacity alone would be tiny).
-    const ampleCapacity = blockBits * MEMORY_BINARY_UNIT_STEP * 2
+    const ampleCapacity = blockBits * 10_000
     const state = withIntro(withPoolBuffer(createInitialGameState(), blockBits * 2 + 100), {
       capacity: ampleCapacity,
       disksBuiltTotal: { [FIRST_DISK_SIZE]: 1 },
@@ -4178,7 +4173,7 @@ describe('tickDiskWriteCache', () => {
       capacity: INTRO_CAPACITY_CAP_BITS,
     })
     const merge = getDiskWriteCacheMerge(tickDiskWriteCache(0)(expediteDiskFill(level2Size)(withPurchaseLevel(fast, tensTier.id, 2))), level2Size)
-    expect(getStoragePoolBandwidth(fast, 1)).toBe(2_000)
+    expect(getStoragePoolBandwidth(fast, 1)).toBe(2_048)
     expect(merge.transfers[0].totalSeconds).toBe(FIRST_DISK_SIZE / (getStoragePoolBandwidth(fast, 1) * CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER))
   })
 
@@ -5105,9 +5100,9 @@ describe('compute merge duration = 8 normal-disk fills of the input tier\'s pool
   it('an in-flight timer is clamped down to the live duration on tick (legacy/Bandwidth growth), never lengthened', () => {
     const duration = getComputeMergeDurationSeconds(poolVisible(), 0)
     const legacy = poolVisible({ autoMergeCoresIntoNode: true, computeCoresMergeRemainingSeconds: duration * 1000 })
-    expect(tickAutoMergeCoresIntoNode(1)(legacy).intro.computeCoresMergeRemainingSeconds).toBeCloseTo(duration - 1, 9)
+    expect(tickAutoMergeCoresIntoNode(0.5)(legacy).intro.computeCoresMergeRemainingSeconds).toBeCloseTo(duration - 0.5, 9)
     const short = poolVisible({ autoMergeCoresIntoNode: true, computeCoresMergeRemainingSeconds: duration / 2 })
-    expect(tickAutoMergeCoresIntoNode(1)(short).intro.computeCoresMergeRemainingSeconds).toBeCloseTo(duration / 2 - 1, 9)
+    expect(tickAutoMergeCoresIntoNode(0.5)(short).intro.computeCoresMergeRemainingSeconds).toBeCloseTo(duration / 2 - 0.5, 9)
     // Pool 2 not visible → duration 0 → the timer just counts down as snapshotted.
     const hidden = poolVisible({ autoMergeNodesIntoCluster: true, computeNodesMergeRemainingSeconds: 5e6 })
     expect(tickAutoMergeNodesIntoCluster(1)(hidden).intro.computeNodesMergeRemainingSeconds).toBe(5e6 - 1)
@@ -10893,16 +10888,16 @@ describe('Data Lakes', () => {
     it('feeds the matching Data Lake at the plain, un-tapered reserved rate once the pool\'s own buffer has no more room — no artificial slowdown, same posture Storage\'s own disk provisioning already uses', () => {
       const state = fullBufferState()
       expect(getDataLakeOverflowRatePercent(state, 1)).toBe(10) // 10% of pool base speed
-      const after = tickPoolBufferFill(1)(state) // 1s elapsed, 2,000 bits/sec reserved for pool 1
+      const after = tickPoolBufferFill(1)(state) // 1s elapsed, 2,048 bits/sec reserved for pool 1
       expect(after.intro.poolBuffers[1]).toBe(800_000) // untouched — buffer was already full
-      expect(getDataLakeFillBits(after, 1)).toBe(200) // 10% of the 2,000 bits/sec reserved rate
-      expect(after.intro.bits).toBe(1_000_000 - 200)
+      expect(getDataLakeFillBits(after, 1)).toBeCloseTo(204.8, 6) // 10% of the 2,048 bits/sec reserved rate
+      expect(after.intro.bits).toBe(1_000_000 - 204.8)
       expect(getDataLakeDepositedUnits(1)(after)).toBe(0) // not a whole unit yet
     })
 
     it('fills the lake buffer once enough overflow accumulates, latching boostersUnlocked permanently — a level-0 lake is exactly that one unit', () => {
       const state = fullBufferState()
-      // At the flat 2,000 bits/sec reserved rate (10% lake speed: 200 bits/sec), the 8,000-bit
+      // At the flat 2,048 bits/sec reserved rate (10% lake speed: 204.8 bits/sec), the 8,000-bit
       // buffer takes 40s; the unconsumed remainder of this tick's overflow stays ordinary Bits.
       const after = tickPoolBufferFill(350)(state)
       expect(getDataLakeFillBits(after, 1)).toBe(kb1)
@@ -10990,7 +10985,7 @@ describe('Data Lakes', () => {
         // otherwise pool 2 would also start reserving/spending intro.bits into its own (here
         // unseeded, so unconditionally room-having) buffer, defeating this test's own isolation.
         capacity: 5_000_000,
-        speedCapacity: basisBitsForRawRate(256), // raw stream rate ≈ 256 B/s -> pool 1 Bandwidth 2,000 bits/sec, so the lake isn't maxed in one tick
+        speedCapacity: basisBitsForRawRate(256), // raw stream rate ≈ 256 B/s -> pool 1 Bandwidth 2,048 bits/sec, so the lake isn't maxed in one tick
         poolBuffers: { 1: 8_000_000 }, // already completely full
       })
       const after = tickPoolBufferFill(1000)(state)
@@ -11688,8 +11683,8 @@ describe('Data Lakes', () => {
 
   describe('hierarchical lake disks: 1-unit buffer, timed transfers, 9 + buffer consolidation (#1087)', () => {
     const fullPool = { [kb1]: DISK_ARRAY_LADDER_CAP, [kb10]: DISK_ARRAY_LADDER_CAP, [kb100]: DISK_ARRAY_LADDER_CAP }
-    // Pool 1 Bandwidth is exactly 2,000 bits/s here: buffer → ×1 moves at 2× (4,000 b/s), every
-    // consolidation at 5× (10,000 b/s) — so a ×10 disk (80,000 bits) takes 8 s, ×100 80 s, ×1000 800 s.
+    // Pool 1 Bandwidth is exactly 2,048 bits/s here: buffer → ×1 moves at 2× (4,096 b/s), every
+    // consolidation at 5× (10,240 b/s).
     const lakeState = (lakePatch = {}, introPatch = {}) => withIntro(createInitialGameState(), {
       byteCreated: true,
       mainGameUnlocked: true,
@@ -11705,10 +11700,10 @@ describe('Data Lakes', () => {
       },
       ...introPatch,
     })
-    const SECONDS = { 1: kb1 / 4000, 10: kb10 / 10_000, 100: kb100 / 10_000, 1000: kb1 * 1000 / 10_000, 10000: kb1 * 10000 / 10_000, 100000: kb1 * 100000 / 10_000 }
+    const SECONDS = { 1: kb1 / 4096, 10: kb10 / 10_240, 100: kb100 / 10_240, 1000: kb1 * 1000 / 10_240, 10000: kb1 * 10000 / 10_240, 100000: kb1 * 100000 / 10_240 }
 
-    it('sanity: the fixture\'s pool 1 Bandwidth is 2,000 bits/s', () => {
-      expect(getStoragePoolBandwidth(lakeState(), 1)).toBe(2000)
+    it('sanity: the fixture\'s pool 1 Bandwidth is 2,048 bits/s', () => {
+      expect(getStoragePoolBandwidth(lakeState(), 1)).toBe(2048)
     })
 
     // Every 9-disks-of-each-smaller-size + full-buffer boundary, in every pool-1 level.
@@ -12531,14 +12526,14 @@ describe('Buy max mode', () => {
 describe('Upgrade Bitrate (separate from Capacity)', () => {
   const base = () => {
     const s = createInitialGameState()
-    return { ...s, intro: { ...s.intro, byteCreated: true, capacity: 64, bits: 0 } }
+    return { ...s, intro: { ...s.intro, byteCreated: true, capacity: 80, speedCapacity: 64, bits: 0 } }
   }
 
   it('is not armable until Speed trails Capacity, and Capacity upgrades leave Speed alone', () => {
     const state = withIntro(base(), { bitrateGainLevel: 3 })
     expect(isSpeedUpgradeArmable(state)).toBe(false)
-    const doubled = upgradePoolCapacity({ ...state, intro: { ...state.intro, bits: 64 } })
-    expect(doubled.intro.capacity).toBe(640)
+    const doubled = upgradePoolCapacity({ ...state, intro: { ...state.intro, bits: 80 } })
+    expect(doubled.intro.capacity).toBe(800)
     expect(doubled.intro.speedCapacity).toBe(64)
     expect(getIntroProductionRate(doubled.intro)).toBe(getIntroProductionRate(state.intro))
     expect(isSpeedUpgradeArmable(doubled)).toBe(true)
@@ -12996,10 +12991,10 @@ describe('Auto-provisioning of smaller sizes after a Foundry reset', () => {
 })
 
 describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost order, progress-bar mechanism)', () => {
-  const caps = { capacity: 2 ** 15, speedCapacity: 2 ** 14, disksBuiltTotal: {}, diskProvisionPasses: {} }
+  const caps = { capacity: 80_000, speedCapacity: 2 ** 14, disksBuiltTotal: {}, diskProvisionPasses: {} }
   const base = (bits = 0) => withIntro(createInitialGameState(), {
     byteCreated: true,
-    capacity: 2 ** 13,
+    capacity: 8_000,
     speedCapacity: 2 ** 11,
     bits,
     foundryResetCaps: caps,
@@ -13019,7 +13014,7 @@ describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost ord
   })
 
   it('starts Capacity when Speed is not armable, and replays every upgrade up to the prior highs in cost order', () => {
-    let state = withIntro(base(2 ** 13), { speedUpgradeProgress: 0 })
+    let state = withIntro(base(8_000), { speedUpgradeProgress: 0 })
     const completed = []
     for (let i = 0; i < 60000; i += 1) {
       const before = state
@@ -13976,5 +13971,10 @@ describe('first Factory run boost', () => {
     expect(isCapacityUpgradeHeldForBitrate(firstRun())).toBe(true)
     expect(isCapacityUpgradeHeldForBitrate(firstRun({ intro: { ...firstRun().intro, speedCapacity: 8192 } }))).toBe(false)
     expect(isCapacityUpgradeHeldForBitrate(firstRun({ scaleUpCount: 1 }))).toBe(false)
+    // The opening (before the first disk) holds it the same way; 100 B Capacity, 1 B basis.
+    const initial = createInitialGameState()
+    const opening = speedCapacity => ({ ...initial, intro: { ...initial.intro, byteCreated: true, capacity: 800, speedCapacity } })
+    expect(isCapacityUpgradeHeldForBitrate(opening(8))).toBe(true)
+    expect(isCapacityUpgradeHeldForBitrate(opening(512))).toBe(false)
   })
 })

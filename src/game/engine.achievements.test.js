@@ -71,19 +71,19 @@ describe('achievements registry', () => {
   })
 })
 
-describe('Kibi, not Kilo', () => {
+describe('A round thousand', () => {
   const badge = ACHIEVEMENT_DEFINITIONS.find(def => def.id === 'kibiNotKilo')
   const start = () => {
     const base = createInitialGameState()
-    return { ...base, intro: { ...base.intro, byteCreated: true, capacity: 4096, bits: 4096 } }
+    return { ...base, intro: { ...base.intro, byteCreated: true, capacity: 800, bits: 800 } }
   }
 
-  it('awards Storage Pools on the same Capacity upgrade that reaches 1 KiB', () => {
+  it('awards Storage Pools on the same Capacity upgrade that reaches 1 KB', () => {
     const before = start()
     expect(isStorageUnlocked(before)).toBe(false)
     expect(isAchievementEarned(detectAchievements(before), badge.id)).toBe(false)
     const next = upgradePoolCapacity(before)
-    expect(next.intro.capacity).toBe(8192)
+    expect(next.intro.capacity).toBe(8000)
     expect(next.intro.mainGameUnlocked).toBe(false)
     expect(isAchievementEarned(next, badge.id)).toBe(true)
     expect(isStorageUnlocked(next)).toBe(true)
@@ -711,8 +711,8 @@ describe('getAchievementProgress / getAchievementReward', () => {
     expect(getAchievementProgress(state, { kind: 'tierLevel', tierId: 'tier01', min: 10 })).toEqual({ current: 5, target: 9 })
     expect(getAchievementProgress(state, { kind: 'poolsCompacted', min: 3 })).toEqual({ current: 0, target: 3 })
     expect(getAchievementProgress({ ...state, intro: { ...state.intro, poolExponentBonuses: { 1: 2, 4: 1, 5: 0 } } }, { kind: 'poolsCompacted', min: 3 })).toEqual({ current: 2, target: 3 })
-    expect(getAchievementProgress({ ...state, intro: { ...state.intro, capacity: 8 } }, { kind: 'storageUnlocked' })).toEqual({ current: 0, target: 10 })
-    expect(getAchievementProgress({ ...state, intro: { ...state.intro, capacity: 512 } }, { kind: 'storageUnlocked' })).toEqual({ current: 6, target: 10 })
+    expect(getAchievementProgress({ ...state, intro: { ...state.intro, capacity: 8 } }, { kind: 'storageUnlocked' })).toEqual({ current: 0, target: 3 })
+    expect(getAchievementProgress({ ...state, intro: { ...state.intro, capacity: 800 } }, { kind: 'storageUnlocked' })).toEqual({ current: 2, target: 3 })
     expect(getAchievementProgress(state, { kind: 'counter', key: 'overflowDeepOverclock', min: 1 })).toBeNull()
     expect(getAchievementProgress(state, { kind: 'counter', key: 'maxFirstOverclock', min: 6 })).toBeNull()
     expect(getAchievementProgress(state, { kind: 'clockSpeedLevel', min: 1 })).toBeNull()

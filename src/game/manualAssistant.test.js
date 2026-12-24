@@ -15,7 +15,7 @@ const ask = (question, overrides = {}) => answerManualQuestion({
 describe('Ask AI player-facing boundary', () => {
   it.each([
     ['Why won’t my next Capacity upgrade start?', 'Byte Foundry', 'Only one Data Stream upgrade'],
-    ['How do I unlock the Factory?', 'Byte Foundry', '1 KiB'],
+    ['How do I unlock the Factory?', 'Byte Foundry', '1 KB'],
     ['How do I make my first Byte?', 'Byte Foundry', 'eight'],
     ['What happens to offline progress when I’m away?', 'Sleep mode', 'offline progress notice'],
   ])('can answer %s with one short approved tip', async (question, title, answer) => {

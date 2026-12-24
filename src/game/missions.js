@@ -5,10 +5,10 @@ import {
   getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
-import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 
 const capacityLabel = bits => bits >= INTRO_DISK_UNLOCK_CAPACITY
-  ? '1 KiB'
+  ? '1 KB'
   : `${formatAmount(bits / BITS_PER_BYTE)} B`
 const factoryPage = 'game'
 const foundryPage = 'foundry'
@@ -23,7 +23,7 @@ const remainingCapacitySteps = capacity => {
   return steps
 }
 const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
-const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
+const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KB')
 const openFactoryMission = () => mission('openFactory', factoryPage, {
   title: 'First disk ready',
   action: 'Open the Factory',
@@ -49,7 +49,7 @@ const foundryMission = state => {
     progress: capacityProgress(capacity),
   }, nextSize === INTRO_DISK_UNLOCK_CAPACITY
     ? { title: 'Add your first disk' }
-    : { title: 'Reach 1 KiB to unlock Storage Pools', value: `${capacityLabel(capacity)} / 1 KiB` })
+    : { title: 'Reach 1 KB to unlock Storage Pools', value: `${capacityLabel(capacity)} / 1 KB` })
 }
 
 const REBOOT_MISSION = 'reboot'
@@ -143,7 +143,7 @@ const deriveMission = state => {
     ? { title: 'Reach a googol', value: `10^${power} / 10^100 Bytes` }
     : undefined
   const nearPower = !isGuideSeen(state, 'power') && !isAchievementConditionMet(state, { kind: 'powerPageUnlocked' })
-    && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_DOUBLING_STEP
+    && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_STEP
     && intro.capacity < INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
   const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
 

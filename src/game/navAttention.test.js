@@ -142,7 +142,8 @@ describe('navAttention', () => {
       byteCreated: true,
       mainGameUnlocked: false,
     })
-    expect(getNavAttentionDetails(state).foundry).toEqual({ level: ATTENTION_HIGH, weight: 1 })
+    // 1 KB: the Capacity upgrade and the free starter disk. The transfer itself adds nothing.
+    expect(getNavAttentionDetails(state).foundry).toEqual({ level: ATTENTION_HIGH, weight: 2 })
   })
 
   it('stays quiet on Foundry with empty Memory and nothing else pending', () => {
@@ -586,7 +587,7 @@ describe('Speed upgrade attention', () => {
 
 describe('weighted manual attention', () => {
   it('suppresses replayed Foundry progress, then counts distinct manual upgrades at the end of replay', () => {
-    const stream = { byteCreated: true, capacity: 128, speedCapacity: 64, bits: 128 }
+    const stream = { byteCreated: true, mainGameUnlocked: true, capacity: 128, speedCapacity: 64, bits: 128 }
     const replay = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 256, speedCapacity: 128 } })
     const compile = withIntro({ bits: INTRO_BYTE_COMBINE_COST, foundryResetCaps: { byteCreated: true } })
     const ready = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 128, speedCapacity: 64 } })

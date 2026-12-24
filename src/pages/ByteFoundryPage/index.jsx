@@ -1,7 +1,7 @@
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import FoundrySpeed from './FoundrySpeed.jsx'
 import {
-  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getSpeedBasisBits, getTimedBitrateUpgradeCostBits,
+  getFoundrySpeed, getPoolFoundrySpeed, getPoolFoundrySpeedOverride, getTimedBitrateUpgradeCostBits,
   getTimedCapacityUpgradeCostBits,
 } from 'game/engine'
 import { boostGlow, isDataStreamBoosted, isPoolBoosted } from 'components/BoostBadge'
@@ -19,8 +19,8 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
 import { SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelWide } from 'components/SidePanel'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable, getNextIntroCapacity, isStarterDiskAvailable, isAchievementConditionMet, isIntroUpgradePacingActive, isCapacityUpgradeHeldForBitrate } from 'game/engine'
-import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getSpeedUnit, formatBitrate, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable, getNextIntroCapacity, isStarterDiskAvailable, isAchievementConditionMet, isIntroUpgradePacingActive, isCapacityUpgradeHeldForBitrate, getNextSpeedBasisBits } from 'game/engine'
+import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import MissionCard from 'components/MissionCard'
@@ -688,7 +688,7 @@ const formatMemoryBalanceValue = (bits, capacityBits, byteCreated, stable = true
 // to-value can exceed 1,000, e.g. "512 → 1,024 B/s"), max 3 significant digits, and the unit (plus
 // `suffix`) shown once, on the right-hand number only.
 export const formatBitsTransition = (fromBits, toBits, suffix = '') => {
-  const unit = getMemoryUnit(fromBits, true)
+  const unit = suffix === '/s' ? getSpeedUnit(fromBits) : getMemoryUnit(fromBits, true)
   return `${formatThreeSignificant(fromBits / unit.divisor)} → ${formatThreeSignificant(toBits / unit.divisor)} ${unit.symbol}${suffix}`
 }
 
@@ -985,7 +985,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const speedDetailsAnchorRef = useRef(null)
   const closeSpeedDetails = useCallback(() => setSpeedDetailsKey(null), [])
   const toggleSpeedDetails = key => setSpeedDetailsKey(current => (current === key ? null : key))
-  const formatStreamRate = bits => `${formatSpeedText(formatBitsInNearestUnit(bits))}/s`
+  const formatStreamRate = bits => `${formatSpeedText(formatBitrate(bits))}/s`
   const productionRate = getIntroProductionRate(intro)
   const boostMultiplier = getComputeBoostMultiplier(intro)
   // Bottom-left-half figure (see "Speed/Bandwidth at bottom centre of left half" in CLAUDE.md) —
@@ -1085,8 +1085,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const bitrateSynced = isBitrateSyncedToCapacity(intro)
   const nextRate = bitrateSynced
     ? getIntroProductionRate({ ...intro, capacity: nextCapacity })
-    : getIntroProductionRate({ ...intro, speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP })
-  const nextRateText = `${formatBitsInNearestUnit(nextRate)}/s`
+    : getIntroProductionRate({ ...intro, speedCapacity: getNextSpeedBasisBits(intro) })
+  const nextRateText = `${formatBitrate(nextRate)}/s`
   const speedGainText = productionRate > 0 ? `×${Number((nextRate / productionRate).toFixed(2))}` : ''
 
   const combineProgress = clampPercent((intro.bits / INTRO_BYTE_COMBINE_COST) * 100)
@@ -1188,7 +1188,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const diskFundingTapMultiplier = getPoolTapMultiplier(state, lowerDiskSizePending ? rebuildPoolIndex : diskPoolIndex)
   const diskFundingMultiplierPercent = 100 * diskFundingTapMultiplier
   const diskFundingRate = lowerDiskSizePending ? rebuildDrawRate : getStoragePoolBandwidth(state, diskPoolIndex) * diskFundingTapMultiplier
-  const diskFundingSpeedText = `${formatSpeedText(formatDiskSize(diskFundingRate))}/s`
+  const diskFundingSpeedText = `${formatSpeedText(formatBitrate(diskFundingRate))}/s`
   const diskDisplayedProgress = showDiskReprovision ? currentReprovisionPercent : diskBuildProgress
   // Provisioning draws the remaining bits at base Bandwidth × tap bonus; whatever the buffer can't cover yet arrives
   // at the (fill-multiplied) buffer pace, capped by that same fixed speed.
@@ -1698,7 +1698,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           if (byPlayer) setPickedPoolIndex(current => (next ? poolIndex : current === poolIndex ? null : current))
         }
         const poolSymbol = TIER_DEFINITIONS[poolIndex - 1]?.symbol ?? `#${poolIndex}`
-        const formatPoolRate = bits => `${formatSpeedText(formatDiskSize(bits))}/s`
+        const formatPoolRate = bits => `${formatSpeedText(formatBitrate(bits))}/s`
         const poolSpeedText = formatPoolRate(poolFillRate * getPoolEffectMultiplier(state, poolIndex))
         const hasPoolSpeedDetails = speedDetailsKey === `pool-${poolIndex}` || speedDetailsKey?.startsWith(`pool-${poolIndex}-`)
         let poolSpeedDetailRows = null

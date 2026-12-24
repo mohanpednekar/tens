@@ -19,7 +19,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 4. **`ByteFoundryPage/index.jsx`** — the tap screen, a pure renderer taking `{ game, focusNonce }`; how a
    save's first Prestige cycle earns its first Kilobytes. A mandatory gate while `intro.mainGameUnlocked`
    is false (AppNav omits Factory; utilities stay), permanently latched true the instant Storage's
-   capacity threshold ("1 KiB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
+   capacity threshold ("1 KB") is crossed (`latchMainGameUnlocked`/`isStorageUnlocked`) — one-time-ever,
    never resets. The Data Stream Ping button disappears at Compile; pool Ping remains available.
    With Ping inactive, Data Stream and pool balances move below the title and speed in panes up to
    440 px wide. While Ping is active, the compact balance stays on the title row.
@@ -265,19 +265,16 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   achievements earned through ordinary Staging fills, disk
   funding, and slider changes. Before Compile, each Data Stream Ping adds one bit. Compile takes over
   with passive production; successful pool Pings count for Ping achievements. Capacity and Bitrate use
-  first-run costs until the permanent 1 KiB unlock. See the Foundry and economy references.
+  first-run costs until the permanent 1 KB unlock. See the Foundry and economy references.
   Build Disk (engine: provision) appears at KB. **Tap bonuses speed both refills and consumers** ×(1 + bonus%),
   decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
-- **First Factory run:** until the first Scale Up, Kilobytes make ×`FIRST_RUN_PRODUCTION_MULTIPLIER` (`isFirstFactoryRun`; apply it wherever tier01 output is computed or previewed) and Upgrade Capacity waits for Bitrate.
-- **Opening pacing:** below 1 KiB Upgrade Capacity is ×10 (`getNextIntroCapacity`: 1 B → 10 B → 100 B → 1 KiB; owner's call).
+- **First Factory run:** until the first Scale Up, Kilobytes make ×`FIRST_RUN_PRODUCTION_MULTIPLIER` (`isFirstFactoryRun`; apply it wherever tier01 output is computed or previewed) and, there and in the opening, Upgrade Capacity waits for Bitrate.
+- **Capacity and Bitrate ladders (owner's rules):** every Capacity upgrade is ×10 and costs the current Capacity (`getNextIntroCapacity`). Bitrate costs the 125 series in SI and runs on the 128 series (KiB/s). Sizes read KB/MB. Loads snap old Capacities up (`snapCapacityBits`), never down.
   In the opening only, starting a Data Stream upgrade pours the stored bits in at once (`pourStoredBitsIntoUpgrade`).
   In the KB-pool phase a player-armed, runnable disk build takes up to half the stream from an upgrade bar. The first disk installs free
   (`installStarterDisk`) and unlocks the Factory.
-- **Standing rule — from 1 KiB on, `intro.capacity` keeps doubling plainly in binary** (IEC `KiB`/`MiB`, step 1024);
-  non-binary (SI-clean/decade-power) transforms are for storage-pool-scoped values only
-  (`getStoragePoolCapacity`, `getDecadePowerEquivalentBits`, `getSiCleanEquivalentBits`) — two earlier
-  attempts shared one raw value between both displays and got this wrong (`docs/DESIGN_HISTORY.md`).
+- Non-binary (SI-clean/decade-power) transforms of Capacity are for storage-pool-scoped values only.
 - **Pool liveness is Capacity-only**: a pool is live (visible, buffer/Bandwidth, read cache) once
   `intro.capacity` reaches `getPoolCapacityUnlockThresholdBits`, independent of disk builds
   (`getVisibleStoragePoolCount`). `isStoragePoolUnlocked`/`getUnlockedStoragePoolCount` stay

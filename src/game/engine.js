@@ -5,12 +5,11 @@ import { recordReset } from './resetTrends.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
-  INTRO_CAPACITY_UPGRADE_BASE_SECONDS, INTRO_CAPACITY_UPGRADE_STEP_SECONDS,
   BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, INTRO_BITRATE_UPGRADE_SECONDS,
 } from './layers.js'
 import { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
 export { getFillCurveDelta, getFillCurveSeconds, getFillMultiplierPercent } from './foundryFillCurve.js'
-import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_OPENING_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_BINARY_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
+import { AUTOBUYER_JUMP_START_COST, PURGE_DIVIDEND_UNLOCK_PURGES, SCALE_UP_HEAD_START_BASE_COST, KERNEL_PANIC_WINDOW_SECONDS, MOORES_LAW_WINDOW_SECONDS, REMIND_ME_LATER_SECONDS, REMIND_ME_LATER_PP_GROWTH, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, BUY_MAX_ITERATION_CAP, AUTOBUYER_UNLOCK_BASE_COST, AUTOBUYER_UNLOCK_MILESTONE_START, AUTOBUYER_UNLOCK_MILESTONE_STEP, BITS_PER_BYTE, BYTES_ID, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, DEFAULT_COMPUTE_BOOST_PRESET, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_FLOPS_BOOST_RATE_PER_UNIT_PER_SEC, COMPUTE_FLOPS_REVEAL_PP, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_CHARGE_TRANSFER_SECONDS, DATA_LAKE_CAPACITY_BY_LEVEL, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_CONSOLIDATION_SIZES, DATA_LAKE_THOUSAND_SIZE, DATA_LAKE_TAPE_DRIVE_SIZES, DATA_LAKE_MAX_DISK_LADDER_STEP, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_SUB_SIZES, DATA_LAKE_SUB_SIZE_DISK_CAPS, DATA_LAKE_TIER_COUNT, DATA_LAKE_TIER_LABELS, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, FLOPS_AUTOBUYER_ERA_START, FLOPS_AUTOBUYER_ERA_STEP, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, GOOGOL, HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL, HYPERSCALER_EON_COST_BASE, HYPERSCALER_EON_COST_MULTIPLIER, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, FIRST_RUN_PRODUCTION_MULTIPLIER, INTRO_CAPACITY_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_CONVERSION_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, MEMORY_UNIT_STEP, SPEED_UNIT_STEP, MUSEUM_HISTORY_CAP, MUSEUM_PIN_CAP, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_PERCENT, LAST_TIER_XP_TICKSPEED_STEP, LAST_TIER_LEVEL_CREDIT_BASE_PERIOD_SECONDS, LAST_TIER_LEVEL_CREDIT_MIN_PERIOD_SECONDS, MAX_OFFLINE_SECONDS, MONEY_ID, MONEY_STARTING_AMOUNT, DAILY_CHALLENGES_FEATURE, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OFFLINE_PROGRESS_SPEED_MULTIPLIER, OVERCLOCK_FAST_SCALE_UP_CAP, OVERCLOCK_MULTIPLIER_STEP, OVERCLOCK_REQUIREMENT_STEP, PRESTIGE_DOUBLE_PP_UPGRADE_COST_BASE, PLAYTIME_BONUS_PER_HOUR, PLAYTIME_BONUS_UNLOCK_COST, CACHE_WARM_UNLOCK_COST, SLEEP_MODE_BASE_CAP_SECONDS, SLEEP_MODE_CAP_STEP_SECONDS, SLEEP_MODE_CAP_UPGRADE_COSTS, PRESTIGE_POWERS_PER_PP_BASE, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_PER_PURGE, PURGE_THRESHOLD, OVERFLOW_MODE_MAX_INTERVAL_SECONDS, PURCHASE_BLOCK_SIZE_GROWTH_INTERVAL_LEVELS, PURCHASE_BLOCK_SIZE_GROWTH_STEP, TIER_COST_SPACING_GROWTH_LEVELS, OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL, LEVEL_POWER_ACHIEVEMENT_BONUS, STARTER_LEVEL_MULTIPLIER_ACHIEVEMENT_ID, STARTER_LEVEL_MULTIPLIER_BONUS, ACHIEVEMENT_STAR_PRODUCTION_BONUS, DAILY_STREAK_BONUS_PER_DAY, DAILY_CHECKPOINT_BONUS, MONTHLY_SPRINT_SPEED_BONUS, PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE, PURCHASE_MILESTONE_MULTIPLIER_BASE, SCALE_UP_FINAL_TIER_REQUIREMENT_STEP, SCALE_UP_MULTIPLIER_BASE, TICKSPEED_MULTIPLIER_BASE_EXPONENT, TICKSPEED_PRODUCTION_STEP, TIER_DEFINITIONS, TIER_TICKSPEED_AUTOBUYER_MILESTONE_START, TIER_TICKSPEED_AUTOBUYER_MILESTONE_STEP, getStoragePoolMemoryBounds, TIER_BY_ID, TIER_INDEX_BY_ID, COMPUTE_FLOPS_TIER_BY_ID, COMPUTE_FLOPS_TIER_INDEX_BY_ID, AUTOBUYER_BASE_INTERVAL_SECONDS, AUTOMATION_INTERVAL_CONFIG, GLOBAL_AUTOMATION_UNLOCK_PURGES, TIER_TICKSPEED_INTERVAL_CONFIG, AUTOBUYER_INTERVAL_MULTIPLIER, AUTOBUYER_MIN_INTERVAL_SECONDS, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, AUTOBUYER_INTERVAL_UPGRADE_BASE_COST, CHALLENGE_BY_ID, CHALLENGE_DEFINITIONS, CHALLENGE_UNLOCK_PURGE_MULTIPLIER, LIVE_CHALLENGE_IDS, HALF_DUPLEX_PRODUCTION_MULTIPLIER, WRITE_LOCK_HALT_SECONDS, PREMIUM_TIER_COST_MULTIPLIER, HARD_REFRESH_INTERVAL_SECONDS, ADDRESS_SPACE_TIER_COUNT, MEMORY_LEAK_RATE_PER_SECOND, BIT_ROT_GRACE_SECONDS, BIT_ROT_BASE_CORRUPTION, BIT_ROT_DOUBLING_SECONDS, BIT_ROT_CORRUPTION_CAP, BIT_ROT_DISK_RELIEF, HALF_STEP_PRODUCTION_STEP, CLOCK_SKEW_PERIOD_MULTIPLIER, RATE_LIMIT_MAX_LEVELS_ABOVE_BASELINE, CLOCK_DRIFT_INTERVAL_SECONDS, NOISY_NEIGHBOUR_PERIOD_STEP, DUTY_CYCLE_WINDOW_SECONDS, ACHIEVEMENTS_FEATURE, ACHIEVEMENT_DEFINITIONS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_SERIES_BY_MEMBER, RECLAMATION_POOL_THRESHOLDS, RECLAMATION_LEVEL_REWARDS, AUTO_PURGE_MAX_PP_EXPONENT, AUTO_PURGE_MIN_SECONDS_OPTIONS, AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, EON_AMPLIFIER_AWARD_BASE, EON_UPGRADE_BY_ID, AUTO_HYPERSCALER_EON_COST, BUY_MAX_ACHIEVEMENT_ID, BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, ACHIEVEMENT_EFFECT_KINDS } from './layers.js'
 import { clampNonNegative } from './engine/core.js'
 import { formatAmount } from './engine/format.js'
 export { formatAmount, formatCurrency, formatBytes, formatMoneyBalance } from './engine/format.js'
@@ -1355,8 +1354,8 @@ export const getAchievementProgress = (state, condition) => {
     case 'queueJumpTiers': return { current: getQueueJumpTierCount(state), target: condition.min }
     case 'storageUnlocked':
     case 'storagePoolMilestone': {
-      const doublings = capacity => Math.log2(Math.max(capacity, INTRO_STARTING_CAPACITY) / INTRO_STARTING_CAPACITY)
-      return { current: Math.floor(doublings(state.intro?.capacity ?? 0)), target: doublings(INTRO_DISK_UNLOCK_CAPACITY) }
+      const steps = capacity => getByteDecade(Math.max(capacity, INTRO_STARTING_CAPACITY))
+      return { current: steps(state.intro?.capacity ?? 0), target: steps(INTRO_DISK_UNLOCK_CAPACITY) }
     }
     default: return null
   }
@@ -3051,9 +3050,17 @@ export const getDataStreamSpeedBytesPerSecond = (basisBits, exponent = DATA_STRE
 export const isBitrateSyncedToCapacity = intro =>
   RECLAMATION_LEVEL_REWARDS.slice(0, getReclamationLevel(intro)).some(reward => reward.syncedBitrate)
 
+// The highest binary Bitrate basis a Capacity covers: the last step whose SI counterpart fits (1 KiB under 1 KB).
+export const getMaxSpeedBasisBits = capacityBits => {
+  if (!(capacityBits >= BITS_PER_BYTE) || !Number.isFinite(capacityBits)) return Math.max(0, capacityBits)
+  let basis = BITS_PER_BYTE
+  while (getSiCleanEquivalentBits(basis * 2) <= capacityBits) basis *= 2
+  return basis
+}
+
 // The basis Bitrate derives from: Capacity itself when synced, otherwise the separately upgraded Speed basis.
 export const getSpeedBasisBits = intro =>
-  isBitrateSyncedToCapacity(intro) ? intro.capacity ?? 0 : intro.speedCapacity ?? intro.capacity ?? 0
+  isBitrateSyncedToCapacity(intro) ? getMaxSpeedBasisBits(intro.capacity ?? 0) : intro.speedCapacity ?? intro.capacity ?? 0
 
 // Gain level = the achievement-synced `bitrateGainLevel`, or the thresholds the current Capacity already meets (identical to the
 // achievements' own conditions, so it only covers the tick before detectAchievements syncs). A missing level means full pace.
@@ -3096,25 +3103,28 @@ export const getDataStreamDeliveredRate = intro =>
 export const isIntroUpgradePacingActive = intro =>
   intro?.byteCreated && !intro.mainGameUnlocked && intro.capacity < INTRO_DISK_UNLOCK_CAPACITY
 
-// The Capacity an upgrade from `capacity` lands on: ×10 below 1 KiB (the last jump stops exactly on 1 KiB,
-// and no jump leaves only a sliver behind it), plain binary doubling from there on.
-export const getNextIntroCapacity = capacity => {
-  if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) return capacity * INTRO_CAPACITY_DOUBLING_STEP
-  const next = capacity * INTRO_OPENING_CAPACITY_STEP
-  return next > INTRO_DISK_UNLOCK_CAPACITY / INTRO_CAPACITY_DOUBLING_STEP ? INTRO_DISK_UNLOCK_CAPACITY : next
+// The power of ten (in Bytes) a Capacity is at or just above, with float drift absorbed.
+const getByteDecade = bits => Math.floor(Math.log10(bits / BITS_PER_BYTE) + 1e-9)
+
+// The Capacity an upgrade from `capacity` lands on: the next power of ten Bytes.
+export const getNextIntroCapacity = capacity =>
+  BITS_PER_BYTE * INTRO_CAPACITY_STEP ** (getByteDecade(Math.max(capacity, BITS_PER_BYTE)) + 1)
+
+// Saves from the old binary ladder (2, 4, … 1,024 Bytes) move up to the next power of ten, never down, with
+// 1,024 treated as 1,000. A Capacity already on the ladder is returned unchanged.
+export const snapCapacityBits = bits => {
+  if (!(bits > BITS_PER_BYTE) || !Number.isFinite(bits)) return bits
+  const onLadder = BITS_PER_BYTE * INTRO_CAPACITY_STEP ** getByteDecade(bits)
+  if (Math.abs(bits - onLadder) <= onLadder * 1e-9) return onLadder
+  const clean = getSiCleanEquivalentBits(bits) / BITS_PER_BYTE
+  return BITS_PER_BYTE * INTRO_CAPACITY_STEP ** Math.ceil(Math.log10(clean) - 1e-9)
 }
 
-export const getTimedCapacityUpgradeCostBits = intro => {
-  if (!isIntroUpgradePacingActive(intro)) return intro.capacity
-  // Price each rung against the previous rung's Bitrate. Buying Bitrate can beat this baseline.
-  const referenceBasis = Math.max(INTRO_STARTING_CAPACITY, intro.capacity / INTRO_OPENING_CAPACITY_STEP)
-  const steps = Math.log(referenceBasis / INTRO_STARTING_CAPACITY) / Math.log(INTRO_OPENING_CAPACITY_STEP)
-  const seconds = INTRO_CAPACITY_UPGRADE_BASE_SECONDS + steps * INTRO_CAPACITY_UPGRADE_STEP_SECONDS
-  return Math.ceil(seconds * getDataStreamSpeedBytesPerSecond(referenceBasis) * getBitrateGainBits(intro))
-}
+// An upgrade costs the Capacity you have.
+export const getTimedCapacityUpgradeCostBits = intro => intro.capacity
 
 export const getTimedBitrateUpgradeCostBits = intro => isIntroUpgradePacingActive(intro)
-  ? Math.ceil(getIntroProductionRate(intro) * INTRO_BITRATE_UPGRADE_SECONDS)
+  ? Math.max(BITS_PER_BYTE, getSiCleanEquivalentBits(Math.ceil(getIntroProductionRate(intro) * INTRO_BITRATE_UPGRADE_SECONDS)))
   : getSpeedUpgradeCostBits(intro)
 
 // The running Upgrade Capacity / Upgrade Speed bar's draw (null when none runs), mirroring
@@ -3288,7 +3298,7 @@ export const getUnlockedStoragePoolCount = state => {
 // INTRO_DISK_UNLOCK_CAPACITY, so pool 1's card and the whole Storage section reveal at the same
 // instant.
 export const getPoolCapacityUnlockThresholdBits = poolIndex =>
-  BITS_PER_BYTE * (MEMORY_BINARY_UNIT_STEP ** poolIndex)
+  BITS_PER_BYTE * (MEMORY_UNIT_STEP ** poolIndex)
 
 // The number of pools that are genuinely LIVE right now — visible, with an active buffer/bandwidth
 // and a usable read cache — based on the Data Stream's own raw Capacity ALONE
@@ -3482,17 +3492,18 @@ const getSiCleanEquivalentBits = rawBits => {
 // rather than taking log10 of the raw, potentially astronomically large byte value directly) times
 // the constant log10(2) — multiplying a modest integer by a precise constant stays far more
 // numerically stable at large magnitudes than computing log10 of an already-huge float would.
-// log10(2) is irrational, so `steps * LOG10_2` is never exactly an integer for steps > 0 — unlike
-// the SI-clean sequence above, this ladder was never deliberately constructed to land exactly on a
-// floating-point boundary, so there's no analogous "which side of the boundary" ambiguity to guard
-// against with rounding instead of flooring here.
-const LOG10_2 = Math.log10(2)
+// The power of ten a raw Data Stream Capacity has reached, which is what each pool's own Capacity follows.
+// The nearest power-of-two Bytes: the series data rates follow (…, 64, 128, 256, 512 B/s, 1 KiB/s …).
+const getBinaryCleanEquivalentBits = rawBits => {
+  if (!Number.isFinite(rawBits)) return 0
+  if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
+  return BITS_PER_BYTE * 2 ** Math.round(Math.log2(rawBits / BITS_PER_BYTE))
+}
+
 const getDecadePowerEquivalentBits = rawBits => {
   if (!Number.isFinite(rawBits)) return 0
   if (rawBits < BITS_PER_BYTE) return Math.max(0, rawBits)
-  const steps = Math.max(0, Math.round(Math.log2(rawBits / BITS_PER_BYTE)))
-  const decadeExponent = Math.floor(steps * LOG10_2)
-  return (10 ** decadeExponent) * BITS_PER_BYTE
+  return (10 ** getByteDecade(rawBits)) * BITS_PER_BYTE
 }
 
 export const getStoragePoolBandwidth = (state, poolIndex) => {
@@ -3517,14 +3528,14 @@ export const getStoragePoolBandwidth = (state, poolIndex) => {
   const capBytes = capacityBytes ** getDataStreamSpeedExponent(state.intro)
   const rawRateBytes = getIntroProductionRate(state.intro ?? {}) / BITS_PER_BYTE
   const boundedBytes = Math.min(rawRateBytes, capBytes)
-  const base = getSiCleanEquivalentBits(boundedBytes * BITS_PER_BYTE)
+  const base = getBinaryCleanEquivalentBits(boundedBytes * BITS_PER_BYTE)
   const steps = Math.max(0, getDataLakeTier(state, poolIndex)?.bandwidthSteps ?? 0)
   if (steps === 0) return base
   let advanced = base
   for (let step = 0; step < steps; step += 1) {
     // The normal Data Stream ladder advances one binary half-step at a time; converting each
     // result through the existing SI-clean mapping preserves its alternating 1.5x/1.33x shape.
-    advanced = getSiCleanEquivalentBits(advanced * Math.SQRT2)
+    advanced = getBinaryCleanEquivalentBits(advanced * Math.SQRT2)
   }
   if (poolIndex >= getStoragePoolCount()) return advanced
   const nextBandwidth = getStoragePoolBandwidth(state, poolIndex + 1)
@@ -3542,10 +3553,10 @@ export const getProjectedPoolBandwidth = (state, poolIndex) => {
   // the real rebuild pace than the Data Stream's current Speed.
   const capacity = Math.max(state.intro?.capacity ?? 0, getPoolCapacityUnlockThresholdBits(poolIndex))
   // Speed's own basis trails Capacity by at most one doubling, so project it too (a real post-reset save always has speedCapacity set).
-  const speedCapacity = Math.max(state.intro?.speedCapacity ?? state.intro?.capacity ?? 0, capacity / INTRO_CAPACITY_DOUBLING_STEP)
+  const speedCapacity = Math.max(state.intro?.speedCapacity ?? state.intro?.capacity ?? 0, getMaxSpeedBasisBits(capacity) / INTRO_CAPACITY_DOUBLING_STEP)
   const atThreshold = getStoragePoolBandwidth({ ...state, intro: { ...state.intro, capacity, speedCapacity } }, poolIndex)
   if (atThreshold > 0) return atThreshold
-  return getSiCleanEquivalentBits(getIntroProductionRate(state.intro ?? {}))
+  return getBinaryCleanEquivalentBits(getIntroProductionRate(state.intro ?? {}))
 }
 
 // The raw Capacity derivation for a given raw Data Stream capacity value (in bits), with no
@@ -3579,10 +3590,10 @@ export const getStoragePoolCapacity = (state, poolIndex) => {
 // exactly), not some smaller slice. This isn't a rounding-down choice: within a single pool, the
 // disk-ladder's own three step costs already span roughly a 1%/10%/90% spread of that pool's own
 // Capacity ceiling (each DISK_BUILD_COST_MULTIPLIER-scaled step is DISK_LADDER_SIZE_MULTIPLIER
-// bigger than the last, while a pool's own Capacity ceiling is only MEMORY_BINARY_UNIT_STEP bigger
+// bigger than the last, while a pool's own Capacity ceiling is only MEMORY_UNIT_STEP bigger
 // than the previous pool's — the two ratios are close by design, see docs/DESIGN_HISTORY.md, but
 // not equal), so a pool's own LARGEST disk always costs roughly 80-95% of that pool's Capacity
-// ceiling. Any meaningfully smaller fraction (the original 1/MEMORY_BINARY_UNIT_STEP this started
+// ceiling. Any meaningfully smaller fraction (the original 1/MEMORY_UNIT_STEP this started
 // as) would leave that top disk permanently unaffordable — the buffer could never hold enough,
 // even fully topped up, since it caps out below the cost forever. "Capacity" and the buffer's own
 // ceiling therefore match: Capacity is the pool's potential; the buffer is how much of it is
@@ -4330,7 +4341,9 @@ export const isMemoryCapacityUpgradeArmable = state => {
 // Upgrade Speed costs the current Speed basis (bits): exactly the Capacity at which this Speed would
 // be the cap (Speed = Capacity^exponent), so it matches the Capacity upgrade's cost
 // when Speed is at its cap.
-export const getSpeedUpgradeCostBits = intro => getSpeedBasisBits(intro)
+export const getSpeedUpgradeCostBits = intro => getSiCleanEquivalentBits(getSpeedBasisBits(intro))
+
+export const getNextSpeedBasisBits = intro => getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP
 
 // Base Speed can never exceed Capacity^exponent, i.e. the doubled basis must still
 // fit within Capacity.
@@ -4338,15 +4351,17 @@ export const isSpeedUpgradeArmable = state => {
   const intro = state.intro ?? {}
   if (intro.capacityUpgradeQueued || intro.speedUpgradeQueued) return false
   if (!intro.byteCreated || isBitrateSyncedToCapacity(intro)) return false
-  return getSpeedUpgradeCostBits(intro) * INTRO_CAPACITY_DOUBLING_STEP <= intro.capacity
+  return getSiCleanEquivalentBits(getNextSpeedBasisBits(intro)) <= intro.capacity
 }
 
-// In the first run a Capacity upgrade past 1 KiB would hold the single upgrade bar for many minutes at a low Bitrate,
-// so the button waits until Bitrate has caught up. Presentation gate only: the Foundry reset replay is unaffected.
+// Capacity costs the Capacity you have, so buying it while Bitrate trails can hold the single upgrade bar for
+// minutes. In the opening and the first Factory run the button waits until Bitrate has caught up.
+// Presentation gate only: the Foundry reset replay is unaffected.
 export const isCapacityUpgradeHeldForBitrate = state => {
   const intro = state.intro ?? {}
-  return isFirstFactoryRun(state) && !intro.capacityUpgradeQueued && !isBitrateSyncedToCapacity(intro)
-    && getSpeedUpgradeCostBits(intro) * INTRO_CAPACITY_DOUBLING_STEP <= intro.capacity
+  return (isIntroUpgradePacingActive(intro) || isFirstFactoryRun(state))
+    && !intro.capacityUpgradeQueued && !isBitrateSyncedToCapacity(intro)
+    && getSiCleanEquivalentBits(getNextSpeedBasisBits(intro)) <= intro.capacity
 }
 
 export const queueIntroSpeedUpgrade = state => {
@@ -4358,7 +4373,7 @@ export const queueIntroSpeedUpgrade = state => {
 export const upgradePoolSpeed = state => {
   const cost = getSpeedUpgradeCostBits(state.intro)
   if (!isSpeedUpgradeArmable(state) || state.intro.bits < cost) return state
-  return { ...state, intro: { ...state.intro, bits: state.intro.bits - cost, speedCapacity: (state.intro.speedCapacity ?? state.intro.capacity) * INTRO_CAPACITY_DOUBLING_STEP } }
+  return { ...state, intro: { ...state.intro, bits: state.intro.bits - cost, speedCapacity: getNextSpeedBasisBits(state.intro) } }
 }
 
 // Reclamation V arrived while a Bitrate upgrade was running: the upgrade is moot, so return the bar's bits to the Buffer
@@ -4380,7 +4395,7 @@ const advanceTimedIntroUpgrade = (state, draw, fundedBits, bufferBitsSpent) => {
       ...state,
       intro: {
         ...intro,
-        speedCapacity: getSpeedBasisBits(intro) * INTRO_CAPACITY_DOUBLING_STEP,
+        speedCapacity: getNextSpeedBasisBits(intro),
         speedUpgradeQueued: false,
         speedUpgradeProgress: 0,
       },
@@ -4559,11 +4574,11 @@ const getSiByteUnit = bits => {
 }
 
 // Memory Capacity's own binary (IEC-style) unit ladder — B/KiB/MiB/… scaling by
-// MEMORY_BINARY_UNIT_STEP (1024) each step, extending TIER_DEFINITIONS' own tier symbols the same
+// MEMORY_UNIT_STEP (1024) each step, extending TIER_DEFINITIONS' own tier symbols the same
 // "i" way IEC extends SI (KB -> KiB, MB -> MiB, …). 1 KiB = 1024 Bytes = 1.024 KB — distinct from,
 // and deliberately NOT interchangeable with, SI_BYTE_UNIT_SYMBOLS/getSiByteUnit above, which Disk
 // sizes/Data Lake/caches keep using unchanged. See docs/DESIGN_HISTORY.md.
-const MEMORY_BINARY_UNIT_SYMBOLS = ['B', ...TIER_DEFINITIONS.map(tier => tier.symbol.replace(/B$/, 'iB'))]
+const MEMORY_UNIT_SYMBOLS = ['B', ...TIER_DEFINITIONS.map(tier => tier.symbol)]
 
 // The single unit a bits/capacity pair should both render in, sized off `capacityBits` (always the
 // larger of the two, when comparing a balance against its own capacity) so a balance never shows
@@ -4578,11 +4593,11 @@ export const getMemoryUnit = (capacityBits, byteCreated) => {
   if (!byteCreated) return null // nothing to denominate in yet — render as raw bits
   let divisor = BITS_PER_BYTE
   let unitIndex = 0
-  while (capacityBits / divisor >= MEMORY_BINARY_UNIT_STEP && unitIndex < MEMORY_BINARY_UNIT_SYMBOLS.length - 1) {
-    divisor *= MEMORY_BINARY_UNIT_STEP
+  while (capacityBits / divisor >= MEMORY_UNIT_STEP && unitIndex < MEMORY_UNIT_SYMBOLS.length - 1) {
+    divisor *= MEMORY_UNIT_STEP
     unitIndex += 1
   }
-  return { symbol: MEMORY_BINARY_UNIT_SYMBOLS[unitIndex], divisor }
+  return { symbol: MEMORY_UNIT_SYMBOLS[unitIndex], divisor }
 }
 
 // Floors rather than rounds, same "never overstate" rationale as formatCurrency in engine/format.js — an
@@ -4681,6 +4696,19 @@ export const formatSpeedText = formatted =>
 // itself when called this way; the `true` is always safe here since every caller of this helper
 // only renders once `byteCreated`.
 export const formatBitsInNearestUnit = bits => formatMemoryAmount(bits, getMemoryUnit(bits, true))
+
+// Data rates read in binary units (B, KiB, MiB …) while sizes and costs stay SI.
+const SPEED_UNIT_SYMBOLS = ['B', ...TIER_DEFINITIONS.map(tier => tier.symbol.replace(/B$/, 'iB'))]
+export const getSpeedUnit = bitsPerSecond => {
+  let divisor = BITS_PER_BYTE
+  let unitIndex = 0
+  while (bitsPerSecond / divisor >= SPEED_UNIT_STEP && unitIndex < SPEED_UNIT_SYMBOLS.length - 1) {
+    divisor *= SPEED_UNIT_STEP
+    unitIndex += 1
+  }
+  return { symbol: SPEED_UNIT_SYMBOLS[unitIndex], divisor }
+}
+export const formatBitrate = bitsPerSecond => formatMemoryAmount(bitsPerSecond, getSpeedUnit(bitsPerSecond))
 
 // SI counterpart of formatBitsInNearestUnit above, used only by formatDiskSize below — Disk sizes
 // stay SI-denominated (KB/MB/…) even though Memory Capacity itself now reads in binary units.

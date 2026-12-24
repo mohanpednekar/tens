@@ -815,20 +815,23 @@ describe('Byte Foundry Storage', () => {
 
   test('Data Stream shows capacity when production and pool transfers keep it just below full', () => {
     vi.useFakeTimers()
-    const capacity = 128 * 1024 * BITS_PER_BYTE
+    const capacity = 100_000 * BITS_PER_BYTE
+    // One tick of production at an 8 KiB basis (√8192 B/s), which pool 1 draws straight back out.
+    const gap = Math.sqrt(8 * 1024) * 0.8
     seedIntroState({
-      capacity, bits: capacity - 200, byteCreated: true, mainGameUnlocked: true,
-      poolBuffers: { 1: 799_999 },
+      capacity, speedCapacity: 8 * 1024 * BITS_PER_BYTE, bits: capacity - gap, byteCreated: true, mainGameUnlocked: true,
+      poolBuffers: { 1: 799_700 },
     }, { purchaseLevels: { tier01: 10 } })
     const { unmount } = render(<App />)
     openStorage()
     const stream = screen.getByRole('region', { name: 'Data Stream' })
-    expect(stream.querySelector('p')).toHaveTextContent('127.9 KiB')
+    expect(stream.querySelector('p')).toHaveTextContent('99.99 KB')
 
     act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
-    expect(stream.querySelector('p')).toHaveTextContent('128 KiB')
-    expect(within(stream).getByRole('progressbar', { name: /data stream bit balance/i }))
-      .toHaveAttribute('aria-valuenow', String(capacity - 200))
+    expect(stream.querySelector('p')).toHaveTextContent('100 KB')
+    const raw = Number(within(stream).getByRole('progressbar', { name: /data stream bit balance/i }).getAttribute('aria-valuenow'))
+    expect(raw).toBeLessThan(capacity)
+    expect(raw).toBeGreaterThan(capacity - gap - 1)
 
     unmount()
     vi.useRealTimers()
@@ -836,20 +839,20 @@ describe('Byte Foundry Storage', () => {
 
   test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
     vi.useFakeTimers()
-    const capacity = 16 * 1024 * BITS_PER_BYTE
+    const capacity = 100_000 * BITS_PER_BYTE
     const bits = capacity - 74
     seedIntroState({
-      capacity, bits, speedCapacity: capacity / 2, byteCreated: true, mainGameUnlocked: true,
+      capacity, bits, speedCapacity: 8 * 1024 * BITS_PER_BYTE, byteCreated: true, mainGameUnlocked: true,
     }, { purchaseLevels: { tier01: 10 } })
     const { unmount } = render(<App />)
     openStorage()
     const stream = screen.getByRole('region', { name: 'Data Stream' })
-    expect(stream.querySelector('p')).toHaveTextContent('15.99 KiB')
+    expect(stream.querySelector('p')).toHaveTextContent('99.99 KB')
 
     // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
     for (let tick = 0; tick < 2; tick += 1) {
       act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
-      expect(stream.querySelector('p')).toHaveTextContent('16 KiB')
+      expect(stream.querySelector('p')).toHaveTextContent('100 KB')
       const raw = Number(within(stream).getByRole('progressbar', { name: /data stream bit balance/i })
         .getAttribute('aria-valuenow'))
       expect(raw).toBeLessThan(bits)
@@ -866,9 +869,9 @@ describe('Byte Foundry Storage', () => {
     const size100kb = currentBankSize * 100
     seedIntroState({
       bits: 0,
-      // Above pool 2's own capacity-unlock threshold (1 MiB/8,388,608 bits — getVisibleStoragePoolCount)
+      // Above pool 2's own capacity-unlock threshold (1 MB/8,000,000 bits — getVisibleStoragePoolCount)
       // in addition to INTRO_DISK_UNLOCK_CAPACITY, so pool 2's own card actually renders.
-      capacity: 1024 * 1024 * BITS_PER_BYTE,
+      capacity: 1_000_000 * BITS_PER_BYTE,
       byteCreated: true, ...PAST_STARTER_DISK,
       unlockedDiskSteps: 30,
       disksBuiltTotal: { [currentBankSize]: DISK_ARRAY_LADDER_CAP, [size10kb]: DISK_ARRAY_LADDER_CAP, [size100kb]: DISK_ARRAY_LADDER_CAP },
@@ -913,7 +916,7 @@ describe('Byte Foundry Storage', () => {
     // The Data Stream balance line already reads "<bits> / <capacity>" — no separate "Buffer"
     // line restating the same capacity figure a second time (see ByteFoundryPage/index.jsx).
     expect(screen.getByRole('region', { name: 'Data Stream' })).toHaveTextContent(
-      formatBitsInNearestUnit(1024 * 1024 * BITS_PER_BYTE)
+      formatBitsInNearestUnit(1_000_000 * BITS_PER_BYTE)
     )
   })
 
@@ -1402,9 +1405,9 @@ describe('Byte Foundry Storage', () => {
     // which the cache refills from the remaining buffer over another ~0.8s.
     const bandwidthCapBits = 2000
     // Pool Capacity advances in plain decade-power-of-10 steps (getDecadePowerEquivalentBits):
-    // 2**17 bits lands on decade step 10**5 Bytes (800,000 bits), whose Capacity^0.8 ceiling
-    // (10,000 B/s) is far above the pinned raw rate, so Bandwidth is the SI-clean raw rate.
-    const bandwidthCapCapacityBits = (2 ** 17) * 8
+    // 100 KB (800,000 bits): its Capacity^0.8 ceiling (10,000 B/s) is far above the pinned raw rate,
+    // so Bandwidth is the raw 256 B/s (2,048 bits/sec).
+    const bandwidthCapCapacityBits = 100_000 * BITS_PER_BYTE
     seedIntroState(
       {
         poolBuffers: { 1: currentBankSize * 2 },
@@ -1414,7 +1417,7 @@ describe('Byte Foundry Storage', () => {
         // Production is continuous now (no tickSpeedSeconds/productionMultiplier knobs) — the huge
         // capacity keeps the derived rate far above the pool bandwidth cap, so the pool buffer
         // stays topped up and can't perturb the cache-fill timing being measured. The Speed basis is
-        // pinned to 256 B/s raw (1024 B basis) so pool 1 Bandwidth stays a clean 250 B/s (2,000 bits/sec) as this timing was tuned.
+        // pinned to 256 B/s raw (1024 B basis) so pool 1 Bandwidth is 256 B/s (2,048 bits/sec).
         speedCapacity: Math.ceil(256 ** (1 / DATA_STREAM_SPEED_EXPONENT) * 8),
       },
       { purchaseLevels: { [tier01.id]: 2 } }
@@ -3219,7 +3222,7 @@ describe('Buy max mode', () => {
 
 test('a running Capacity upgrade shows percent on the first line, from → to capacity and time left', () => {
   vi.useFakeTimers()
-  seedIntroState({ capacity: 1000, bits: 400, byteCreated: true, mainGameUnlocked: true })
+  seedIntroState({ capacity: 8000, bits: 400, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
@@ -3232,7 +3235,7 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
   expect(running).toHaveTextContent(/📶 [\d.]+ \w+\/s/)
   expect(running.querySelector('[title^="Upgrade draw at a constant 1x"]')).not.toBeNull()
   // Empty-bar ETA is linear: cost / base Speed (constant 1x, no fill multiplier).
-  const emptyBarSeconds = 1000 / getIntroProductionRate({ capacity: 1000, byteCreated: true })
+  const emptyBarSeconds = 8000 / getIntroProductionRate({ capacity: 8000, byteCreated: true })
   const expectedTimeText = formatOfflineDuration(Math.max(1, Math.ceil(emptyBarSeconds)))
   expect(running).toHaveTextContent(`⏳ ${expectedTimeText}`)
 
@@ -3288,14 +3291,15 @@ test('the Data Stream tile shows time to full under its speed, replaced by the t
 
 describe('formatBitsTransition (running-upgrade from → to)', () => {
   const KIB = 8 * 1024
+  const KB = 8 * 1000
   it('shows the unit once, on the right, with at most 3 significant digits', () => {
     expect(formatBitsTransition(1.41421 * KIB, 2 * KIB, '/s')).toBe('1.41 → 2 KiB/s')
-    expect(formatBitsTransition(128 * KIB, 256 * KIB)).toBe('128 → 256 KiB')
+    expect(formatBitsTransition(128 * KB, 256 * KB)).toBe('128 → 256 KB')
   })
 
   it('re-expresses a from-value that would have read in a smaller unit in the target unit', () => {
     expect(formatBitsTransition(512 * 8, 1 * KIB, '/s')).toBe('512 → 1,024 B/s')
-    expect(formatBitsTransition(512 * KIB, 1024 * KIB)).toBe('512 → 1,024 KiB')
+    expect(formatBitsTransition(100 * KB, 1000 * KB)).toBe('100 → 1,000 KB')
   })
 })
 

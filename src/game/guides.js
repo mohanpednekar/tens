@@ -79,7 +79,7 @@ export const GUIDE_DEFINITIONS = [
   openingPrelude,
   {
     id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: 'next',
-    whatsNew: { next: 'Opening Capacity upgrades now multiply by ten and take your stored bits at once. In your first Factory run, Kilobytes make ×10 and Capacity waits for Bitrate.' },
+    whatsNew: { next: 'Every Capacity upgrade is now ×10 and costs the Capacity you had, and sizes read in KB and MB. In your first Factory run, Kilobytes make ×10 and Capacity waits for Bitrate.' },
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [

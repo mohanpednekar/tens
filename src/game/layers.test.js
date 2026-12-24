@@ -26,11 +26,11 @@ import {
   FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND,
   
   INTRO_CAPACITY_CAP_BITS,
-  INTRO_CAPACITY_DOUBLING_STEP,
+  INTRO_CAPACITY_STEP, INTRO_CAPACITY_DOUBLING_STEP,
   INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
   INTRO_DISK_UNLOCK_CAPACITY,
   INTRO_STARTING_CAPACITY,
-  MEMORY_BINARY_UNIT_STEP,
+  MEMORY_UNIT_STEP, SPEED_UNIT_STEP,
   MONEY_ID,
   OVERCLOCK_MULTIPLIER_STEP,
   OVERCLOCK_REQUIREMENT_STEP,
@@ -269,10 +269,9 @@ describe('constants', () => {
     expect(POOL_CAPACITY_SI_STEP).toBe(1000)
   })
 
-  it('INTRO_COMPUTE_CORE_UNLOCK_CAPACITY is 400,000 bits (50 KB SI) — half of pool 1\'s INTRO_CAPACITY_CAP_BITS', () => {
-    expect(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY).toBe(400000)
-    expect(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY).toBe(INTRO_CAPACITY_CAP_BITS / INTRO_CAPACITY_DOUBLING_STEP)
-    expect(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY).toBe(BITS_PER_BYTE * 50_000)
+  it('INTRO_COMPUTE_CORE_UNLOCK_CAPACITY is pool 1\'s INTRO_CAPACITY_CAP_BITS (100 KB)', () => {
+    expect(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY).toBe(INTRO_CAPACITY_CAP_BITS)
+    expect(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY).toBe(BITS_PER_BYTE * 100_000)
   })
 
   it('INTRO_CAPACITY_CAP_BITS is 800,000 bits (exactly 100 KB SI) — large enough to afford one Provision Disk funding pass of pool 1\'s own largest (100 KB) Disk', () => {
@@ -280,7 +279,8 @@ describe('constants', () => {
     expect(INTRO_CAPACITY_CAP_BITS).toBe((BITS_PER_BYTE * POOL_CAPACITY_SI_STEP ** 2) / 10)
   })
 
-  it('INTRO_CAPACITY_DOUBLING_STEP is 2 (shared binary Capacity ladder spacing)', () => {
+  it('Capacity grows ×10 per upgrade while the Bitrate basis doubles', () => {
+    expect(INTRO_CAPACITY_STEP).toBe(10)
     expect(INTRO_CAPACITY_DOUBLING_STEP).toBe(2)
   })
 
@@ -312,8 +312,9 @@ describe('constants', () => {
     expect(getStoragePoolMemoryBounds(2.9)).toEqual(getStoragePoolMemoryBounds(2))
   })
 
-  it('MEMORY_BINARY_UNIT_STEP is 1024 (Data Stream Buffer display\'s own binary unit ladder — 1 KiB = 1024 Bytes; no longer governs where a pool\'s Capacity end bound itself lands, see POOL_CAPACITY_SI_STEP)', () => {
-    expect(MEMORY_BINARY_UNIT_STEP).toBe(1024)
+  it('sizes read in SI units (×1000) and speeds in binary units (×1024)', () => {
+    expect(MEMORY_UNIT_STEP).toBe(1000)
+    expect(SPEED_UNIT_STEP).toBe(1024)
   })
 
   it('COMPUTE_CORES_PER_NODE is 8', () => {
@@ -328,9 +329,9 @@ describe('constants', () => {
     expect(COMPUTE_MERGE_BOUNDARIES).toHaveLength(9)
   })
 
-  it('INTRO_DISK_UNLOCK_CAPACITY is 8,192 bits ("1 KiB" in Memory\'s own binary display scale) — deliberately equal to pool 1\'s own capacity-unlock threshold (BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP), see engine.js\'s getPoolCapacityUnlockThresholdBits(1)', () => {
-    expect(INTRO_DISK_UNLOCK_CAPACITY).toBe(8192)
-    expect(INTRO_DISK_UNLOCK_CAPACITY).toBe(BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP)
+  it('INTRO_DISK_UNLOCK_CAPACITY is 8,000 bits (1 KB) — deliberately equal to pool 1\'s own capacity-unlock threshold (BITS_PER_BYTE * MEMORY_UNIT_STEP), see engine.js\'s getPoolCapacityUnlockThresholdBits(1)', () => {
+    expect(INTRO_DISK_UNLOCK_CAPACITY).toBe(8000)
+    expect(INTRO_DISK_UNLOCK_CAPACITY).toBe(BITS_PER_BYTE * MEMORY_UNIT_STEP)
   })
 
   it('DISK_BUILD_COST_MULTIPLIER is 10 (a disk costs 10x its own Byte-accurate size to build)', () => {

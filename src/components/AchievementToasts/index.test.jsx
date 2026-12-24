@@ -127,7 +127,7 @@ describe('AchievementToasts', () => {
     expect(screen.queryByText(/Ping bonus fades/)).not.toBeInTheDocument()
   })
 
-  it('shows that Kibi, not Kilo unlocks Storage Pools', () => {
+  it('shows that A round thousand unlocks Storage Pools', () => {
     const { rerender, unmount } = render(ui(mk([])))
     rerender(ui(mk(['kibiNotKilo'])))
     act(() => { vi.advanceTimersByTime(300) })
@@ -243,14 +243,14 @@ describe('AchievementToasts', () => {
     act(() => { vi.advanceTimersByTime(15000) })
     expect(toasts()).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Hello, World' }))
-    expect(screen.queryByText('Kibi, not Kilo')).toBeNull()
+    expect(screen.queryByText('A round thousand')).toBeNull()
     act(() => { vi.advanceTimersByTime(250) })
-    expect(screen.getByText('Kibi, not Kilo')).toBeVisible()
+    expect(screen.getByText('A round thousand')).toBeVisible()
     act(() => { vi.advanceTimersByTime(2749) })
     expect(toasts()).toHaveLength(2)
     act(() => { vi.advanceTimersByTime(1) })
     expect(screen.queryByText('It compiles, ship it')).toBeNull()
-    expect(screen.getByText('Kibi, not Kilo')).toBeVisible()
+    expect(screen.getByText('A round thousand')).toBeVisible()
     act(() => { vi.advanceTimersByTime(250) })
     expect(toasts()).toHaveLength(0)
   })

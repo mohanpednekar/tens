@@ -9,6 +9,7 @@ import {
   formatDiskSizeInPoolUnit,
   formatPoolBalance,
   formatSpeedText,
+  formatBitrate,
   formatOfflineDuration,
   getBoosterPurchaseCost,
   getDataLakeCapacity,
@@ -534,7 +535,7 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                       </LakeTitleButton>
                     ) : titleContent}
                   </LakeTitle>
-                  <LakeSpeedText title="Current fill speed">⚡ {formatDiskSize(fillSpeed)}/s</LakeSpeedText>
+                  <LakeSpeedText title="Current fill speed">⚡ {formatBitrate(fillSpeed)}/s</LakeSpeedText>
                 </LakeHeaderRow>
                 {/* Same layout as a pool/Data Stream tile: name top-left with the Booster target price
                     under it (that price is also the lake's Booster control — clicking it buys

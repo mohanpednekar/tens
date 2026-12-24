@@ -41,12 +41,12 @@ describe('progression missions', () => {
     expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, byteCreated: true } }).now.title).toBe('Grow the Data Stream to 10 B')
   })
 
-  test('keeps the next reachable doubling but counts only finished Capacity upgrades toward 1 KiB', () => {
+  test('keeps the next reachable doubling but counts only finished Capacity upgrades toward 1 KB', () => {
     const first = foundry()
-    const steps = current => ({ current, target: 3, unit: 'steps to 1 KiB' })
+    const steps = current => ({ current, target: 3, unit: 'steps to 1 KB' })
     expect(getProgressionMission(first)).toMatchObject({
       page: 'foundry', now: { title: 'Grow the Data Stream to 10 B', progress: steps(0) },
-      next: { title: 'Reach 1 KiB to unlock Storage Pools' },
+      next: { title: 'Reach 1 KB to unlock Storage Pools' },
     })
     const queued = queueIntroCapacityUpgrade(first)
     expect(getProgressionMission(queued).now.hint).toBe('Capacity upgrade running.')
@@ -55,13 +55,13 @@ describe('progression missions', () => {
     for (let completed = 1; completed < 3; completed++) {
       expect(getProgressionMission(foundry(8 * 10 ** completed)).now.progress).toEqual(steps(completed))
     }
-    const almost = foundry(INTRO_DISK_UNLOCK_CAPACITY / 2)
+    const almost = foundry(INTRO_DISK_UNLOCK_CAPACITY / 10)
     expect(getProgressionMission(almost)).toMatchObject({
-      now: { title: 'Grow the Data Stream to 1 KiB', progress: steps(2) },
+      now: { title: 'Grow the Data Stream to 1 KB', progress: steps(2) },
       next: { title: 'Add your first disk' },
     })
     // Legacy off-ladder capacities report the upgrades still needed.
-    expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(2))
+    expect(getProgressionMission(foundry(4096)).now.progress).toEqual(steps(2))
     const storage = foundry(INTRO_DISK_UNLOCK_CAPACITY)
     expect(getProgressionMission(storage)).toMatchObject({
       page: 'foundry', now: { title: 'Add your first disk', hint: 'Tap Install 1 KB disk. It’s free.' },
