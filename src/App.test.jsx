@@ -1174,6 +1174,13 @@ test('a byte-producing tier shows its per-tick production amount with the curren
   expect(layer).not.toHaveTextContent('/sec')
 })
 
+test('the Factory has one How it works panel and one row of column headings', () => {
+  seedMainGameState()
+  render(<App />)
+  expect(screen.getAllByRole('button', { name: /how it works/i })).toHaveLength(1)
+  expect(screen.getAllByText('Speed up')).toHaveLength(1)
+})
+
 test('the Buy button shows the tier\'s completed-level count beside the cart icon', () => {
   seedMainGameState({
     resources: { base: 1e12 },
