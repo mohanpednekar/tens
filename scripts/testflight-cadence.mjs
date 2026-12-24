@@ -40,7 +40,7 @@ export function confirmedCi(data, sha, repo) {
 export function nextAction(state, period, sha, lane = 'internal') {
   if (state.pending) return 'reconcile';
   if (state.needsDistribution) {
-    // A newer green push replaces an internal build that never reached Tens Internal, so a failed
+    // A newer green push replaces an internal build that never reached Tens Dev, so a failed
     // distribution can't hold back every later push now that no hourly slot retries it.
     return lane === 'internal' && state.uploaded.sha !== sha ? 'supersede' : 'distribute';
   }
@@ -56,7 +56,8 @@ function validReservation(pending) {
   // be automatically discarded solely on an absent record without their originating run.
   return (pending.runId === undefined && pending.reservedAt === undefined) ||
     (typeof pending.runId === 'string' && numberPattern.test(pending.runId) &&
-     typeof pending.reservedAt === 'string' && Number.isFinite(Date.parse(pending.reservedAt)));
+     typeof pending.reservedAt === 'string' && Number.isFinite(Date.parse(pending.reservedAt)) &&
+     (pending.runAttempt === undefined || (Number.isSafeInteger(pending.runAttempt) && pending.runAttempt > 0)));
 }
 
 function validBuild(build) {
@@ -90,7 +91,7 @@ async function json(uri, token, { method = 'GET', body, missing = false } = {}) 
   });
   if (missing && response.status === 404) return null;
   if (!response.ok) throw new Error(`${method} ${new URL(uri).pathname}: HTTP ${response.status}`);
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 function github(env) {
@@ -132,9 +133,13 @@ function apple(env) {
   const encoded = `${b64({ alg: 'ES256', kid, typ: 'JWT' })}.${b64({ iss, iat: now, exp: now + 300, aud: 'appstoreconnect-v1' })}`;
   const signature = sign('sha256', Buffer.from(encoded), { key: createPrivateKey(key), dsaEncoding: 'ieee-p1363' }).toString('base64url');
   const origin = 'https://api.appstoreconnect.apple.com';
-  return async (path, parameters) => {
+  return async (path, parameters, options) => {
     let uri = new URL(path, origin);
     if (parameters) uri.search = new URLSearchParams(parameters).toString();
+    if (options) {
+      if (uri.origin !== origin) throw new Error('Out-of-origin App Store Connect request.');
+      return json(uri.toString(), `${encoded}.${signature}`, options);
+    }
     const found = [];
     do {
       if (uri.origin !== origin) throw new Error('App Store Connect returned an out-of-origin link.');
@@ -155,6 +160,45 @@ async function appId(asc) {
 export function groupMatches(groups, selected, internal) {
   return groups.filter((group) => group.attributes.isInternalGroup === internal &&
     (internal ? group.attributes.name === selected : group.id === selected || group.attributes.name === selected));
+}
+
+// Promote an existing, delivered Internal Only build. Never archive, upload or touch an external group.
+export async function promoteNightly(gh, asc) {
+  const { state } = await loadState(gh, 'internal');
+  if (!state.uploaded) {
+    console.log('No delivered internal TestFlight build yet.');
+    return;
+  }
+  const target = state.needsDistribution ? state.previousUploaded : state.uploaded;
+  if (!target) {
+    console.log('No confirmed internal TestFlight build yet.');
+    return;
+  }
+  const app = await appId(asc);
+  const groups = await asc(`/v1/apps/${encodeURIComponent(app)}/betaGroups`);
+  const nightly = groupMatches(groups, 'Tens Nightly', true);
+  const source = groupMatches(groups, 'Tens Dev', true);
+  if (nightly.length !== 1 || source.length !== 1 || nightly[0].attributes.hasAccessToAllBuilds !== false) {
+    throw new Error('Expected one internal Tens Nightly group with automatic all-build access off, and one Tens Dev group.');
+  }
+  const builds = await findBuild(asc, target, app);
+  if (uploadedStatus(builds, 'internal') !== 'uploaded' ||
+      builds[0].attributes.processingState !== 'VALID' || builds[0].attributes.expired !== false) {
+    throw new Error('The confirmed internal build is no longer valid for TestFlight.');
+  }
+  const buildId = builds[0].id;
+  const path = (group) => `/v1/betaGroups/${encodeURIComponent(group.id)}/relationships/builds`;
+  const contains = async (group) => (await asc(path(group))).some((build) => build.id === buildId);
+  if (!await contains(source[0])) throw new Error('The selected build is not assigned to Tens Dev.');
+  if (!await contains(nightly[0])) {
+    try {
+      await asc(path(nightly[0]), null, { method: 'POST', body: { data: [{ type: 'builds', id: buildId }] } });
+    } catch (error) {
+      if (!await contains(nightly[0])) throw error;
+    }
+    if (!await contains(nightly[0])) throw new Error('Tens Nightly assignment has not been confirmed by Apple.');
+  }
+  console.log(`Tens Nightly verified: ${target.version} (${target.number}).`);
 }
 
 export function uploadedStatus(builds, lane) {
@@ -183,7 +227,8 @@ async function inspectPending(env, lane, build) {
 export function priorRunFailed(prior, run, repository, pending, lane = 'internal') {
   const allowedEvents = lane === 'external' ? ['schedule', 'workflow_dispatch'] : ['schedule', 'workflow_run'];
   return String(prior.id) === pending.runId && Number.isSafeInteger(run.workflow_id) &&
-    prior.workflow_id === run.workflow_id && prior.run_attempt === 1 && allowedEvents.includes(prior.event) &&
+    prior.workflow_id === run.workflow_id && prior.run_attempt === (pending.runAttempt ?? 1) &&
+    (allowedEvents.includes(prior.event) || (lane === 'internal' && prior.event === 'workflow_dispatch' && /^macq:/.test(prior.display_title ?? ''))) &&
     prior.head_branch === 'main' && prior.head_repository?.full_name === repository &&
     prior.status === 'completed' && RETRYABLE_RUN.has(prior.conclusion);
 }
@@ -204,7 +249,7 @@ async function reconcileReservation(env, gh, run, lane, pending) {
   if (status !== 'unknown') return status;
   if (!pending.runId || !pending.reservedAt || pending.runId === env.GITHUB_RUN_ID) return 'unknown';
   // Read the originating attempt, not a later manual rerun that skipped all cadence jobs.
-  const prior = await gh(`/actions/runs/${pending.runId}/attempts/1`);
+  const prior = await gh(`/actions/runs/${pending.runId}/attempts/${pending.runAttempt ?? 1}`);
   if (!priorRunFailed(prior, run, env.GITHUB_REPOSITORY, pending, lane)) return 'unknown';
   // Only count the delay from the exact attempt's terminal update, not from when the
   // archive reserved its number. Transport may have run until the attempt was cancelled.
@@ -259,6 +304,10 @@ function exportBuild(env, mode, build) {
 
 export function triggerFor(env) {
   if (env.GITHUB_EVENT_NAME === 'workflow_run') return { event: 'workflow_run', lane: 'internal' };
+  if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.CENTRAL_MAC_QUEUE === 'true') {
+    if (!shaPattern.test(env.TRIGGER_SHA ?? '') || !env.MAC_QUEUE_ID) throw new Error('Missing admitted TestFlight identity.');
+    return { event: 'workflow_dispatch', lane: 'internal', admitted: true };
+  }
   if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.PUBLIC_TESTFLIGHT_FALLBACK === 'true') {
     return { event: 'workflow_dispatch', lane: 'external' };
   }
@@ -271,13 +320,13 @@ export function triggerFor(env) {
 // so a run that waited in the queue behind a newer one is skipped as already claimed.
 const pushPeriod = (createdAt) => new Date(createdAt).toISOString();
 const currentPeriod = (trigger, run) =>
-  trigger.event === 'workflow_run' ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now(), { manual: trigger.event === 'workflow_dispatch' });
+  trigger.event === 'workflow_run' || trigger.admitted ? pushPeriod(run.created_at) : periodFor(trigger.lane, run.created_at, Date.now(), { manual: trigger.event === 'workflow_dispatch' });
 
 async function preflight(env, gh) {
   const trigger = triggerFor(env);
   const { lane } = trigger;
   output(env, 'lane', lane);
-  if (env.GITHUB_RUN_ATTEMPT !== '1') {
+  if (env.GITHUB_RUN_ATTEMPT !== '1' && !trigger.admitted) {
     console.log('Reruns are not additional TestFlight uploads.');
     return;
   }
@@ -290,9 +339,9 @@ async function preflight(env, gh) {
     console.log('Expired TestFlight slot; waiting for the next nightly slot.');
     return;
   }
-  const ref = await gh('/git/ref/heads/main');
-  const sha = ref.object.sha;
+  const sha = trigger.admitted ? env.TRIGGER_SHA : (await gh('/git/ref/heads/main')).object.sha;
   if (!shaPattern.test(sha)) throw new Error('Invalid main SHA.');
+  if (trigger.admitted && (run.head_sha !== sha || run.display_title !== `macq:${env.MAC_QUEUE_ID}`)) throw new Error('Workflow does not match admitted source.');
   const triggerSha = trigger.event === 'workflow_run' ? env.TRIGGER_SHA : run.head_sha;
   if (trigger.event !== 'schedule' && triggerSha !== sha) {
     console.log(`TestFlight ${lane} skipped: main moved past ${String(triggerSha).slice(0, 12)}; use a fresh run.`);
@@ -300,7 +349,12 @@ async function preflight(env, gh) {
   }
   const info = await loadState(gh, lane);
   const { state } = info;
-  const action = nextAction(state, period, sha, lane);
+  let action = nextAction(state, period, sha, lane);
+  // A fresh, centrally admitted full retry after a Mac was never assigned can
+  // finish its own unfulfilled claim. Never reuse a reserved/uploaded identity.
+  if (trigger.admitted && Number(env.GITHUB_RUN_ATTEMPT)>1 && action==='already-claimed' &&
+      state.period===period && state.targetSha===sha && !state.pending &&
+      !state.needsDistribution && state.uploaded?.sha!==sha) action='claim';
 
   if (action === 'reconcile') {
     const status = await reconcileReservation(env, gh, run, lane, state.pending);
@@ -325,7 +379,7 @@ async function preflight(env, gh) {
       return;
     }
   }
-  const group = lane === 'internal' ? 'Tens Internal' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
+  const group = lane === 'internal' ? 'Tens Dev' : env.TENS_TESTFLIGHT_EXTERNAL_GROUP?.trim();
   if (!group) throw new Error('Set TENS_TESTFLIGHT_EXTERNAL_GROUP before scheduling a public TestFlight build.');
   const asc = apple(env);
   const app = await appId(asc);
@@ -348,8 +402,7 @@ async function preflight(env, gh) {
     return;
   }
   if (lane === 'external' && !currentPeriod(trigger, run)) return;
-  const latest = await gh('/git/ref/heads/main');
-  if (latest.object.sha !== sha) {
+  if (!trigger.admitted && (await gh('/git/ref/heads/main')).object.sha !== sha) {
     console.log('Main advanced during preflight; the next run uploads the newer code instead.');
     return;
   }
@@ -391,6 +444,14 @@ export async function run(env, [command, version, number]) {
   }
   const gh = github(env);
   if (command === 'preflight') return preflight(env, gh);
+  if (command === 'promote-nightly') {
+    if (env.GITHUB_EVENT_NAME !== 'schedule' || env.GITHUB_REF !== 'refs/heads/main' ||
+        env.SCHEDULE_CRON !== '7 0 * * *') {
+      throw new Error('Tens Nightly promotion only runs on its scheduled main workflow.');
+    }
+    await promoteNightly(gh, apple(env));
+    return;
+  }
   if (command === 'number-floor') {
     const ledgers = await Promise.all(lanes.map((lane) => loadState(gh, lane)));
     output(env, 'number', Math.max(0, ...ledgers.flatMap(({ state }) =>
@@ -405,6 +466,7 @@ export async function run(env, [command, version, number]) {
     if (!env.GITHUB_RUN_ID || !numberPattern.test(env.GITHUB_RUN_ID)) throw new Error('Missing originating workflow run ID.');
     build.runId = env.GITHUB_RUN_ID;
     build.reservedAt = new Date().toISOString();
+    if (Number(env.GITHUB_RUN_ATTEMPT) > 1) build.runAttempt = Number(env.GITHUB_RUN_ATTEMPT);
   }
   const info = await loadState(gh, lane);
   const next = transition(info.state, command, build, env.TESTFLIGHT_CADENCE_PERIOD);
@@ -418,3 +480,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+

@@ -1140,18 +1140,18 @@ describe('Byte Foundry Storage', () => {
     const unlockButton = screen.getByRole('button', { name: /reformat to unlock disk size/i })
     expect(unlockButton).toHaveTextContent('10 KB')
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     fireEvent.click(unlockButton)
-    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    const reset = screen.getByRole('dialog', { name: 'Unlock 10 KB disks?' })
+    expect(reset).toHaveTextContent(/Bitrate exponent/)
+    fireEvent.click(within(reset).getByRole('button', { name: 'Cancel' }))
     expect(screen.getByRole('button', { name: /reformat to unlock disk size/i })).toBeInTheDocument()
     expect(screen.queryByText('Foundry reformatted')).not.toBeInTheDocument()
 
-    confirmSpy.mockReturnValue(true)
     fireEvent.click(screen.getByRole('button', { name: /reformat to unlock disk size/i }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Unlock 10 KB disks?' })).getByRole('button', { name: 'Reformat' }))
     expect(screen.queryByRole('button', { name: /reformat to unlock disk size/i })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.unlockedDiskSteps).toBe(2)
     expect(screen.getByText('Foundry reformatted')).toBeInTheDocument()
-    confirmSpy.mockRestore()
   })
 
   test('a pool with its disk-build condition met but Capacity below its own threshold stays hidden, with Provision Disk still reachable in the Data Stream card', () => {
@@ -1628,6 +1628,7 @@ describe('Byte Foundry Storage', () => {
     expect(increaseButton).toBeEnabled()
 
     fireEvent.click(increaseButton)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Scale Out KB?' })).getByRole('button', { name: 'Scale Out' }))
 
     const saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.dataLakes['1'].capacityLevel).toBe(1)
@@ -2322,8 +2323,7 @@ describe('Compute auto-charge automation', () => {
 // engine.test.js level, not here).
 
 test('a real Prestige from MainPage keeps Data Stream balance and keeps Factory reachable — mainGameUnlocked no longer resets', () => {
-  // purge.count: 1 skips the mandatory first-time full-screen prompt (see the test above) in
-  // favor of the ordinary top banner, so MainPage's own heading is actually on-screen to assert on.
+  // A later frozen run shows the ordinary Purge summary rather than first-run Disk Full.
   seedMainGameState({
     resources: { base: PURGE_THRESHOLD },
     purge: { xp: 0, points: 0, count: 1, highestMilestone: 100 },
@@ -2335,7 +2335,7 @@ test('a real Prestige from MainPage keeps Data Stream balance and keeps Factory 
   // A synchronous click, then an immediate read: a real timer tick can't fire in between. (An
   // awaited userEvent click yields to the event loop, and under CPU load a live tick credits the
   // Data Stream bits before the `bits === 0` assertion below — the old, intermittent failure.)
-  fireEvent.click(screen.getByRole('button', { name: /purge \(requires/i }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Purge ready' })).getByRole('button', { name: 'Purge', exact: true }))
 
   // mainGameUnlocked is now PERMANENT (see latchMainGameUnlocked in engine.js) — a real Prestige
   // never re-gates it, so Factory stays on screen with no navigation to the Byte Foundry.
@@ -2504,13 +2504,31 @@ test('a Prestige firing while voluntarily viewing the Byte Foundry leaves Factor
   vi.useRealTimers()
 })
 
+test.each([
+  { balance: 100, count: 0, label: null },
+  { balance: PURGE_THRESHOLD / 1e3, count: 0, label: '97% to Googol' },
+  { balance: PURGE_THRESHOLD, count: 0, label: null },
+  { balance: PURGE_THRESHOLD / 1e3, count: 1, label: '97% to Purge' },
+])('Factory goal bar follows the first Googol mission (Purge count $count, balance $balance)', ({ balance, count, label }) => {
+  seedMainGameState({
+    resources: { base: balance },
+    purge: { xp: 0, points: 0, count, highestMilestone: 1 },
+    guides: { seen: { factory: '0.41.0' } },
+  })
+  render(<App />)
+  expect(screen.getByRole('heading', { name: /^byte factory$/i })).toBeInTheDocument()
+  if (label) expect(screen.getByText(label)).toBeVisible()
+  else expect(screen.queryByText(/% to (Googol|Purge)/)).not.toBeInTheDocument()
+  if (!count) expect(screen.queryByLabelText('purge progress')).not.toBeInTheDocument()
+})
+
 // --- Chapters (Milestones page) ---
 // The Milestones timeline tracks durable progress.
 test.each([
   { purgeCount: 0, reached: false },
   { purgeCount: 1, reached: true },
   { purgeCount: 5, reached: true },
-])('the "Go Googol" chapter reads $reached when purge.count is $purgeCount', async ({ purgeCount, reached }) => {
+])('the Purge milestone reads $reached when purge.count is $purgeCount', async ({ purgeCount, reached }) => {
   const user = userEvent.setup()
 
   seedMainGameState({
@@ -2523,10 +2541,10 @@ test.each([
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
   expect(await screen.findByLabelText(/^milestones category$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^byte factory unlocked milestone reached$/i)).toHaveTextContent('Byte Factory unlocked')
-  const googol = screen.queryByLabelText(/^go googol milestone reached$/i)
-  if (reached) expect(googol).toBeInTheDocument()
-  else expect(googol).not.toBeInTheDocument()
+  expect(screen.getByLabelText(/^factory milestone reached$/i)).toHaveTextContent('Factory')
+  const purge = screen.queryByLabelText(/^purge milestone reached$/i)
+  if (reached) expect(purge).toBeInTheDocument()
+  else expect(purge).not.toBeInTheDocument()
   // No version numbers on the timeline (#1143).
   expect(screen.getByLabelText(/^milestones category$/i)).not.toHaveTextContent(/v\d\.0/)
 })
@@ -2544,9 +2562,9 @@ test('Chapters track Compute, DeGoogol, and Era milestones', async () => {
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
 
-  expect(screen.getByLabelText(/^open compute milestone reached$/i)).toBeInTheDocument()
+  expect(screen.getByLabelText(/^compute milestone reached$/i)).toBeInTheDocument()
   expect(screen.getByLabelText(/^degoogoled milestone reached$/i)).toBeInTheDocument()
-  expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^reboot milestone reached$/i)).toBeInTheDocument()
   expect(screen.queryByLabelText(/^coming soon/i)).not.toBeInTheDocument()
 })
 
@@ -2578,6 +2596,8 @@ test('Compute autobuyer milestones list Era unlocks once Compute is revealed', a
 
   expect(screen.getByLabelText(/^compute autobuyers category$/i)).toBeInTheDocument()
   expect(within(screen.getByLabelText(/^Cores · KFlops autobuyer$/i)).getByLabelText("Cores (KFlops) autobuyer active")).toBeInTheDocument()
+  expect(screen.queryByLabelText(/^Chips · MFlops autobuyer$/i)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
   expect(screen.getByLabelText(/^Chips · MFlops autobuyer$/i)).toHaveTextContent('🔒 R2')
 })
 
@@ -2617,7 +2637,7 @@ test('Hyperscale Reboot confirms, resets Foundry assets, and keeps automation', 
 
   await user.click(screen.getByRole('button', { name: /open progress/i }))
   await user.click(await screen.findByRole('tab', { name: 'open milestones' }))
-  expect(screen.getByLabelText(/^first reboot milestone reached$/i)).toBeInTheDocument()
+  expect(await screen.findByLabelText(/^reboot milestone reached$/i)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte foundry/i }))
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
@@ -2661,6 +2681,7 @@ test('Reformat Byte Foundry preserves Era and Eons', async () => {
   render(<App />)
   await openSettings(user)
   await user.click(screen.getByRole('button', { name: /reformat byte foundry/i }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Reformat Byte Foundry?' })).getByRole('button', { name: 'Reformat' }))
 
   const saved = JSON.parse(localStorage.getItem('tens_game_state'))
   expect(saved.era.count).toBe(2)

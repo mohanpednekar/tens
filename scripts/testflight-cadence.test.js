@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { confirmedCi, groupMatches, lanes, nextAction, parseState, periodFor, priorRunFailed, run, schedules, transition, triggerFor, uploadedStatus } from './testflight-cadence.mjs';
+import { confirmedCi, groupMatches, lanes, nextAction, parseState, periodFor, promoteNightly, priorRunFailed, run, schedules, transition, triggerFor, uploadedStatus } from './testflight-cadence.mjs';
 
 const sha = 'a'.repeat(40);
 const prior = 'b'.repeat(40);
@@ -129,7 +129,7 @@ describe('TestFlight triggers and slots', () => {
     const wrong = { ...group, attributes: { ...group.attributes, isInternalGroup: true } };
     expect(groupMatches([group, wrong], 'Tens Public', false)).toEqual([group]);
     expect(groupMatches([group, wrong], 'public-id', false)).toEqual([group]);
-    expect(groupMatches([group, wrong], 'Tens Internal', true)).toEqual([]);
+    expect(groupMatches([group, wrong], 'Tens Dev', true)).toEqual([]);
   });
 
   it('fails closed on corrupt state rather than acting like a fresh ledger', () => {
@@ -156,7 +156,7 @@ function mockEnvironment() {
 
 function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup = false, advance = false,
   created = '2026-12-11T15:32Z', event = 'workflow_run', externalMembers = [], priorRun = failedRun,
-  headBranch = 'main', headSha = sha, ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
+  headBranch = 'main', headSha = sha, displayTitle = undefined, ascUploads = [], appearingBuilds = null, uploadStatus = 200 } = {}) {
   let count = 0;
   let ledger = saved;
   let reads = 0;
@@ -164,7 +164,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     const path = new URL(uri).pathname.replace(`/repos/${repo}`, '');
     const data = (value) => new Response(JSON.stringify(value), { status: 200 });
     if (path === '/actions/runs/100/attempts/1') return data(priorRun);
-    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_sha: headSha, head_branch: headBranch, head_repository: { full_name: repo } });
+    if (path === '/actions/runs/123') return data({ workflow_id: 20, event, created_at: created, head_sha: headSha, head_branch: headBranch, head_repository: { full_name: repo }, display_title: displayTitle });
     if (path === '/git/ref/heads/main') return data({ object: { sha: advance && count++ > 0 ? prior : sha } });
     if (path.startsWith('/git/ref/heads/automation/')) return ledger ? data({ object: { sha } }) : new Response(null, { status: 404 });
     if (path === '/actions/workflows/ci.yml/runs') {
@@ -177,7 +177,7 @@ function setupNetwork({ saved, ci = true, ascBuilds = [appleReady], wrongGroup =
     }
     if (path === '/v1/apps') return data({ data: [{ id: 'TENS' }] });
     if (path === '/v1/apps/TENS/betaGroups') return data({ data: wrongGroup ? [group] : [
-      { id: 'internal-id', attributes: { isInternalGroup: true, name: 'Tens Internal' } }, group,
+      { id: 'internal-id', attributes: { isInternalGroup: true, name: 'Tens Dev' } }, group,
     ] });
     if (path === '/v1/betaGroups/public-id/relationships/builds') return data({ data: externalMembers });
     if (path === '/v1/apps/TENS/buildUploads') {
@@ -483,3 +483,121 @@ describe('real scheduler entry point with a fake GitHub and Apple', () => {
     expect(api).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Tens Nightly', () => {
+  const buildGroup = (id, name, isInternalGroup = true, hasAccessToAllBuilds = false) =>
+    ({ id, attributes: { name, isInternalGroup, hasAccessToAllBuilds } });
+  function setup({ nightly = buildGroup('night', 'Tens Nightly'), internal = true,
+    delivered = true, pendingDelivery = false, hasSource = true } = {}) {
+    const ledger = { ...state, floor: 85, uploaded: target, needsDistribution: pendingDelivery,
+      previousUploaded: pendingDelivery && delivered ? { ...target, number: '84' } : null };
+    const gh = vi.fn(async (path) => path.startsWith('/git/ref/') ? {} : {
+      type: 'file', encoding: 'base64', content: Buffer.from(JSON.stringify(ledger)).toString('base64'),
+    });
+    let assigned = false;
+    const asc = vi.fn(async (path, params, options) => {
+      if (path === '/v1/apps') return [{ id: 'app' }];
+      if (path === '/v1/apps/app/betaGroups') return [buildGroup('dev', 'Tens Dev'), nightly, group];
+      if (path === '/v1/builds') {
+        expect(params['filter[version]']).toBe(pendingDelivery ? '84' : '85');
+        return [{ ...appleReady, attributes: { ...appleReady.attributes, expired: false,
+          buildAudienceType: internal ? 'INTERNAL_ONLY' : 'APP_STORE_ELIGIBLE' } }];
+      }
+      if (path === '/v1/betaGroups/dev/relationships/builds') return hasSource ? [{ id: '1' }] : [];
+      if (path === '/v1/betaGroups/night/relationships/builds') {
+        if (options?.method === 'POST') {
+          expect(options.body).toEqual({ data: [{ id: '1', type: 'builds' }] });
+          assigned = true;
+          return null;
+        }
+        return assigned ? [{ id: '1' }] : [];
+      }
+      throw new Error('Unexpected Apple path ' + path);
+    });
+    return { gh, asc, writes: () => asc.mock.calls.filter(([, , options]) => options?.method === 'POST') };
+  }
+
+  it('assigns the exact delivered build only to Tens Nightly and is idempotent', async () => {
+    const { gh, asc, writes } = setup();
+    await promoteNightly(gh, asc);
+    await promoteNightly(gh, asc);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('uses the confirmed prior build while a newer delivery is pending', async () => {
+    const { gh, asc, writes } = setup({ pendingDelivery: true });
+    await promoteNightly(gh, asc);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('does not send an unconfirmed first build', async () => {
+    const { gh, asc, writes } = setup({ pendingDelivery: true, delivered: false });
+    await promoteNightly(gh, asc);
+    expect(asc).not.toHaveBeenCalled();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it.each([
+    [{ nightly: buildGroup('night', 'Tens Nightly', false) }, /Expected one internal/],
+    [{ nightly: buildGroup('night', 'Tens Nightly', true, true) }, /all-build access off/],
+    [{ internal: false }, /unexpected TestFlight audience/],
+    [{ hasSource: false }, /not assigned to Tens Dev/],
+  ])('fails closed without touching any group (%o)', async (opts, error) => {
+    const { gh, asc, writes } = setup(opts);
+    await expect(promoteNightly(gh, asc)).rejects.toThrow(error);
+    expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('centrally admitted TestFlight', () => {
+  it('claims only its exact pinned SHA even if main moved, without selecting newer work', async () => {
+    const env = {...mockEnvironment(), GITHUB_EVENT_NAME:'workflow_dispatch', CENTRAL_MAC_QUEUE:'true', MAC_QUEUE_ID:'request-1'};
+    const api = setupNetwork({event:'workflow_dispatch', displayTitle:'macq:request-1', advance:true});
+    await run(env,['preflight']);
+    expect(readFileSync(env.GITHUB_OUTPUT,'utf8')).toContain(`mode=upload\nsha=${sha}`);
+    expect(api.mock.calls.some(([url])=>url.endsWith('/git/ref/heads/main'))).toBe(false);
+  });
+  it('rejects a mismatched admitted source or dispatch identity before claiming', async () => {
+    for (const config of [{headSha:prior,displayTitle:'macq:request-1'},{displayTitle:'macq:other'}]) {
+      const env={...mockEnvironment(), GITHUB_EVENT_NAME:'workflow_dispatch',CENTRAL_MAC_QUEUE:'true',MAC_QUEUE_ID:'request-1'};
+      const api=setupNetwork({event:'workflow_dispatch',...config});
+      await expect(run(env,['preflight'])).rejects.toThrow(/admitted source/);
+      expect(api.mock.calls.every(([,opts])=>opts.method==='GET')).toBe(true);
+    }
+  });
+  it('reconciles reservation using its actual originating retry attempt, not the first one',()=>{
+    const p={...pending,runAttempt:2};
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'macq:request-1',run_attempt:2},{workflow_id:20},repo,p)).toBe(true);
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'macq:request-1',run_attempt:1},{workflow_id:20},repo,p)).toBe(false);
+    expect(priorRunFailed({...failedRun,event:'workflow_dispatch',display_title:'manual',run_attempt:2},{workflow_id:20},repo,p)).toBe(false);
+  });
+  it('routes all real Mac entrypoints through the central queue while Android stays Linux',()=>{
+    const wf=name=>readFileSync(new URL('../.github/workflows/'+name+'.yml',import.meta.url),'utf8');
+    const release=wf('store-release'), daily=wf('native-validation'), swift=wf('swift-review');
+    for(const [w,job] of [[release,'exact-linux'],[daily,'pin'],[swift,'swift']]){
+      expect(w).toMatch(/actions\/mac-admission@main/);
+      expect(w).toMatch(new RegExp(job+':\\n    needs: admission'));
+      expect(w).toMatch(/needs\.admission\.outputs\.attempt == format\('\{0\}', github\.run_attempt\)/);
+    expect(w).not.toMatch(/^  (pull_request|workflow_run|schedule):/m);
+    }
+    expect(release).toMatch(/!inputs\.internal_dev && inputs\.ios_action == 'testflight' && needs\.candidate-native\.result == 'success' && needs\.candidate-swift\.result == 'success'/);
+    expect(release).toMatch(/on-superseded: continue-exact/);
+    expect(release).toMatch(/name: dev-receipt/);
+    expect(daily).toMatch(/source_sha: \$\{\{ needs\.pin\.outputs\.sha \}\}/);
+    expect(daily).toMatch(/command: promote-exact[\s\S]*version: \$\{\{ needs\.pin\.outputs\.version \}\}[\s\S]*build: \$\{\{ needs\.pin\.outputs\.build \}\}/);
+    expect(wf('mobile-build')).not.toMatch(/runs-on:.*(?:macos|xcode)/);
+    expect(wf('ios-native-tests')).toMatch(/workflow_call:/);
+    expect(wf('ios-native-tests')).toMatch(/if: inputs\.admitted_attempt == format\('\{0\}', github\.run_attempt\)/);
+    expect(wf('ios-native-tests')).not.toMatch(/workflow_dispatch:|^  push:|^  pull_request:/m);
+    expect(wf('codeql')).toMatch(/inputs\.swift-only &&/);
+  });
+});
+
+it('an admitted fresh attempt finishes its own unfulfilled claim without a second build identity',async()=>{
+  const env={...mockEnvironment(),GITHUB_EVENT_NAME:'workflow_dispatch',CENTRAL_MAC_QUEUE:'true',MAC_QUEUE_ID:'request-1',GITHUB_RUN_ATTEMPT:'2'};
+  setupNetwork({event:'workflow_dispatch',displayTitle:'macq:request-1',saved:{...state,period:pushPeriod,targetSha:sha}});
+  await run(env,['preflight']);
+  expect(readFileSync(env.GITHUB_OUTPUT,'utf8')).toContain(`mode=upload\nsha=${sha}`);
+});
+

@@ -1,12 +1,7 @@
 name: Mobile build
 
-# Builds the Capacitor native apps (#70): an unsigned debug Android APK and an iOS Simulator
-# .app, uploaded as workflow artifacts, plus an R8-minified release build signed with a throwaway
-# CI key that is booted on an emulator to prove minification didn't break the app. None of these
-# artifacts is store-ready — store uploads are signed locally with the real upload key
-# (docs/RELEASE_ANDROID.md). Runs on demand, and on
-# PRs/pushes that touch the native projects or their Capacitor config so a broken native tree is
-# caught before merge — ordinary web-only changes don't spend runner time here.
+# Linux Android builds remain independent of the shared Mac queue.
+# iPhone and Watch checks are in ios-native-tests.yml, invoked by centrally admitted daily validation.
 on:
   workflow_dispatch:
   push:
@@ -19,23 +14,18 @@ on:
       - 'viteConfigFactory.js'
       - 'package.json'
       - 'yarn.lock'
-      - '.github/workflows/mobile-build.yml'
-  pull_request:
-    paths:
-      - 'android/**'
-      - 'ios/**'
-      - 'capacitor.config.js'
-      - 'viteConfigFactory.js'
-      - 'package.json'
-      - 'yarn.lock'
+      - 'src/watch/**'
+      - 'src/game/minute*.js'
+      - 'scripts/build-watch-engine.mjs'
       - '.github/workflows/mobile-build.yml'
 
 permissions:
   contents: read
 
+# Runs on main finish without cancelling active work.
 concurrency:
-  group: mobile-build-${{ github.ref }}
-  cancel-in-progress: true
+  group: mobile-build-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'manual' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   android:
@@ -123,48 +113,4 @@ jobs:
             android/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
 
-  ios:
-    runs-on: xcode-27
-    steps:
-      - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/setup-node-yarn
-
-      - name: Build web assets and sync iOS project
-        run: |
-          yarn build:capacitor
-          npx cap sync ios
-          yarn ios:configure
-
-      - name: Verify iOS 27 SDK
-        run: |
-          xcodebuild -version
-          sdk_version="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          echo "Selected iphonesimulator SDK: $sdk_version"
-          if [[ ! "$sdk_version" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( 10#${sdk_version%%.*} < 27 )); then
-            echo "::error::SDK 27 or newer is required (found $sdk_version)."
-            exit 1
-          fi
-
-      - name: Build for iOS Simulator
-        run: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath ios/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      - name: Package simulator app
-        run: |
-          cd ios/DerivedData/Build/Products/Debug-iphonesimulator
-          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/tens-ios-simulator.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tens-ios-simulator-app
-          path: tens-ios-simulator.zip
-          if-no-files-found: error

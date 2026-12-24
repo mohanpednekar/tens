@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from 'theme'
 import { describe, expect, it, vi } from 'vitest'
 import ChallengeBanner from 'components/ChallengeBanner'
-import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel } from 'game/engine'
-import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, TIER_DEFINITIONS } from 'game/layers'
+import { createInitialGameState, enterChallenge, getAutobuyerSpeedUpgradeMaxLevel, getTierTickspeedIntervalMaxLevel, getScaleUpRequirement, scaleUpGame } from 'game/engine'
+import { CHALLENGE_DEFINITIONS, DAILY_CHALLENGES_FEATURE, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from 'game/layers'
 import ChallengesPage from './index'
 import { ChallengeStartDialog } from './FactoryTab'
 import PerksPage from 'pages/PerksPage'
@@ -26,6 +26,20 @@ const wrapFactory = wrap
 const makeGame = state => ({ state, actions: new Proxy({}, { get: (target, key) => target[key] ?? (target[key] = vi.fn()) }) })
 
 describe('Firmware Challenges tab', () => {
+  it('keeps the challenge guide collapsed until requested', async () => {
+    wrapFactory(<ChallengesPage game={makeGame(owned())} />)
+    const summary = screen.getByText('How challenges work', { exact: true })
+    const guide = summary.closest('details')
+    expect(guide).not.toHaveAttribute('open')
+    await userEvent.click(summary)
+    expect(guide).toHaveAttribute('open')
+    expect(within(guide).getByText(/separate Factory run with a twist/)).toBeVisible()
+    expect(within(guide).getByText(/main Factory pauses/)).toBeVisible()
+    expect(within(guide).getByText(/first clear unlocks speed upgrades/)).toBeVisible()
+    await userEvent.click(summary)
+    expect(guide).not.toHaveAttribute('open')
+  })
+
   it.each(CHALLENGE_DEFINITIONS.map(def => [def.id, def]))('%s lists its name before the beneficiary and rule', async (id, def) => {
     wrapFactory(<ChallengesPage game={makeGame(owned())} />)
     await userEvent.click(screen.getByRole('button', { name: `${id} ${def.codename}, ready` }))
@@ -87,14 +101,61 @@ describe('Firmware Challenges tab', () => {
 })
 
 describe('Factory challenge banner', () => {
+  it('guides F1 through early purchases and the final Purge, without showing tips on replays or in other challenges', () => {
+    const state = enterChallenge('F1')(owned())
+    const view = next => <ThemeProvider mode="dark"><ChallengeBanner state={next} onExit={vi.fn()} /></ThemeProvider>
+    const { rerender } = render(view(state))
+    const tip = () => screen.getByText('F1?').closest('summary')
+    expect(tip()).toHaveTextContent('Get Kilobytes')
+    expect(tip().closest('details')).not.toHaveAttribute('open')
+    fireEvent.click(tip())
+    expect(screen.getByText('Let the Foundry supply your first Kilobytes.')).toBeVisible()
+    const growing = { ...state, owned: { ...state.owned, tier01: 1 } }
+    rerender(view(growing))
+    expect(tip()).toHaveTextContent('Scale Up')
+    const scaled = scaleUpGame({ ...growing, purchaseLevels: { ...growing.purchaseLevels, tier01: getScaleUpRequirement(growing) + 1 } })
+    expect(scaled.scaleUpCount).toBe(1)
+    rerender(view(scaled))
+    expect(tip()).toHaveTextContent('Rebuild Kilobytes')
+    expect(tip().closest('details')).not.toHaveAttribute('open')
+    rerender(view({ ...scaled, scaleUpCount: 2 }))
+    expect(screen.queryByText('F1?')).toBeNull()
+    const revealed = {
+      ...scaled,
+      purchaseLevels: { ...scaled.purchaseLevels, tier01: 3 },
+    }
+    rerender(view(revealed))
+    expect(tip()).toHaveTextContent('Buy Megabytes')
+    const underway = { ...revealed, owned: { ...revealed.owned, tier02: 1 } }
+    rerender(view(underway))
+    expect(screen.queryByText('F1?')).toBeNull()
+    const finish = { ...underway, resources: { ...underway.resources, [MONEY_ID]: PURGE_THRESHOLD } }
+    rerender(view(finish))
+    expect(tip()).toHaveTextContent('Purge')
+    rerender(view({ ...finish, challenges: { ...finish.challenges, completed: { F1: true } } }))
+    expect(screen.queryByText('F1?')).toBeNull()
+    rerender(view(enterChallenge('F2')(owned())))
+    expect(screen.queryByText('F1?')).toBeNull()
+  })
+
+  it('only shows Write Lock production status while it is halted', () => {
+    const state = enterChallenge('F2')(owned())
+    const withTheme = state => <ThemeProvider mode="dark"><ChallengeBanner state={state} onExit={vi.fn()} /></ThemeProvider>
+    const { rerender } = render(withTheme(state))
+    expect(screen.queryByText('Production running')).not.toBeInTheDocument()
+    rerender(withTheme({ ...state, challenges: { ...state.challenges, run: { ...state.challenges.run, haltSeconds: 3 } } }))
+    expect(screen.getByText('Production halted: 3s left')).toBeVisible()
+  })
+
   it('hides Exit until the banner title is tapped, then it is confirm-guarded', () => {
     const { container } = wrap(<ChallengeBanner onExit={vi.fn()} state={owned()} />)
     expect(container.textContent).toBe('')
     const onExit = vi.fn()
     wrap(<ChallengeBanner onExit={onExit} state={enterChallenge('F25')(owned())} />)
-    expect(screen.getByLabelText('active challenge banner').textContent).toContain('F25 · Scope Creep')
+    expect(screen.getByRole('button', { name: 'F25 Scope Creep details' })).toBeVisible()
+    expect(screen.getByText(/Purge target:/)).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Exit challenge F25/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^F25 Scope Creep, show exit/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'F25 Scope Creep details' }))
     fireEvent.click(screen.getByRole('button', { name: /^Exit challenge F25/ }))
     expect(onExit).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Exit challenge' }))
@@ -118,6 +179,8 @@ describe('Firmware challenge gate', () => {
   it('shows a disabled lock (no codename) while the automation is owned but the challenge is not unlocked', () => {
     const state = { ...owned(), purge: { ...owned().purge, count: 39 } }
     wrap(<PerksPage game={makeGame(state)} />)
+    expect(screen.queryByRole('button', { name: 'Challenge F21 unlocks at purge 40' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
     const lock = screen.getByRole('button', { name: 'Challenge F21 unlocks at purge 40' })
     expect(lock).toBeDisabled()
     expect(screen.queryByRole('button', { name: /^Start challenge F21/ })).toBeNull()
@@ -125,7 +188,7 @@ describe('Firmware challenge gate', () => {
   })
 })
 
-describe('Firmware tier autobuyers once fully upgraded (#1140)', () => {
+describe('Firmware tier autobuyers once all automations are owned (#1140)', () => {
   const maxed = () => {
     const state = owned()
     return {
@@ -137,10 +200,27 @@ describe('Firmware tier autobuyers once fully upgraded (#1140)', () => {
     }
   }
 
-  it('keeps the headed table while any tier can still be upgraded', () => {
-    wrap(<PerksPage game={makeGame(owned())} />)
+  it('keeps the headed table while any automation is still locked', () => {
+    const state = owned()
+    state.tierTickspeedAutobuyer.tier10 = false
+    wrap(<PerksPage game={makeGame(state)} />)
     expect(screen.queryByRole('group', { name: 'tier autobuyer tiles' })).toBeNull()
     expect(screen.getByLabelText('Kilobytes automation')).toBeInTheDocument()
+  })
+
+  it('compacts owned automations before speed upgrades are maxed, but shows speeds in Upgrades', () => {
+    wrap(<PerksPage game={makeGame(owned())} />)
+    expect(screen.getByRole('group', { name: 'tier autobuyer tiles' })).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    expect(screen.queryByRole('group', { name: 'tier autobuyer tiles' })).toBeNull()
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('1s')
+  })
+
+  it('continues showing current speeds and bulk quantities on Upgrades after maxing them', () => {
+    wrap(<PerksPage game={makeGame(maxed())} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'open upgrade controls' }))
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('10ms')
+    expect(screen.getByLabelText('Kilobytes autobuyer')).toHaveTextContent('×1024')
   })
 
   it('collapses to a tile grid of pause toggles that call the same actions', () => {
@@ -183,30 +263,27 @@ describe('Compute (Flops) rows (#1138)', () => {
   })
 })
 
-describe('Firmware: Trial rewards choice', () => {
-  const trialState = () => ({
-    ...createInitialGameState(),
-    purge: { ...createInitialGameState().purge, count: 1 },
-    intro: { ...createInitialGameState().intro, capacity: 1e30 },
-  })
-
-  it('shows the Ask / Save / Spend choice on Prestige and calls the action', () => {
-    DAILY_CHALLENGES_FEATURE.enabled = true
+describe('Firmware: shared Default Boost', () => {
+  it.each([true, false])('uses the same picker with Sprints enabled = %s', enabled => {
+    const previous = DAILY_CHALLENGES_FEATURE.enabled
+    DAILY_CHALLENGES_FEATURE.enabled = enabled
     try {
-      const game = makeGame(trialState())
+      const state = createInitialGameState()
+      const game = makeGame({
+        ...state,
+        purge: { ...state.purge, count: 1 },
+        intro: { ...state.intro, capacity: 1e30 },
+      })
       wrap(<PerksPage game={game} />)
+      fireEvent.click(screen.getByRole('tab', { name: 'open automation' }))
+      const picker = screen.getByRole('group', { name: 'default boost preference' })
+      expect(within(picker).getByRole('button', { name: 'set default boost to eco' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(within(picker).getByRole('button', { name: 'set default boost to balanced' }))
+      expect(game.actions.setDefaultComputeBoostType).toHaveBeenCalledWith('standard')
       fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-      expect(screen.getByRole('button', { name: 'sprint rewards: ask' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(screen.getByRole('button', { name: 'sprint rewards: spend' }))
-      expect(game.actions.setTrialRewardChoice).toHaveBeenCalledWith('spend')
+      expect(screen.queryByRole('group', { name: 'sprint reward choice' })).not.toBeInTheDocument()
     } finally {
-      DAILY_CHALLENGES_FEATURE.enabled = false
+      DAILY_CHALLENGES_FEATURE.enabled = previous
     }
-  })
-
-  it('is hidden while Trials are off', () => {
-    wrap(<PerksPage game={makeGame(trialState())} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'open prestige' }))
-    expect(screen.queryByRole('group', { name: 'sprint reward choice' })).toBeNull()
   })
 })

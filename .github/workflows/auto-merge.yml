@@ -1,0 +1,44 @@
+name: Auto-merge
+
+# Merges the maintainer's PRs (merge commit) once CI passes on their latest commit, with the shared
+# workflow in mohanpednekar/.github. A new push or a CI failure turns auto-merge off again until CI
+# passes. Never for drafts, forks or community PRs, PRs labeled hold / do-not-merge / wip, branches
+# that workflows or agents open (claude/auto-*, claude/team-* from the dev-team skill,
+# claude/heal-main-*, claude/self-heal-*,
+# claude/babysitter-heal-*, chore/graphify-upgrade-*, cursor/*, devin/*), revert-deploy/* or
+# release/next, or any PR that touches a workflow-control file (the .github/CODEOWNERS list): those
+# still need a person.
+# Maintainer decision 2026-12-21; see docs/AUTOMATION.md "Auto-merge".
+on:
+  # main's copy: the only runs that turn auto-merge on. PR ready (pr-ready.yml) gives a PR another
+  # look once it's marked ready or loses its hold label.
+  workflow_run:
+    workflows: [CI, PR ready]
+    types: [completed]
+  # The PR's own copy, so these runs only turn auto-merge off. (GitHub blocks pull_request_target in
+  # public repos.)
+  pull_request:
+    types: [synchronize, labeled, converted_to_draft]
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    uses: mohanpednekar/.github/.github/workflows/auto-merge.yml@main
+    with:
+      ci-workflows: CI
+      merge-method: merge
+      hold-label: hold,do-not-merge,wip
+      exclude-branches: >-
+        claude/auto-*,claude/team-*,claude/heal-main-*,claude/self-heal-*,claude/babysitter-heal-*,
+        chore/graphify-upgrade-*,cursor/*,devin/*,revert-deploy/*,release/next
+      exclude-paths: >-
+        .github/workflows/*,.github/actions/*,.github/CODEOWNERS,scripts/claude-deny-settings.sh,
+        scripts/backlog-issue-hygiene.sh,scripts/epic-407-issue-hygiene.sh,
+        scripts/sync-release-milestones.sh,scripts/verify-maintainer-checklist.mjs,
+        scripts/bump-version.mjs,scripts/release-automation.mjs,scripts/orphan-branch-scan.sh,
+        scripts/classify-claude-failure.sh,.claude/agents/code-reviewer.md
+    secrets:
+      # Merges must start the push workflows (deploy, TestFlight), which GITHUB_TOKEN merges don't.
+      AUTO_MERGE_TOKEN: ${{ secrets.GH_AUTOMATION_PAT }}

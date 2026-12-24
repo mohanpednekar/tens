@@ -8,6 +8,108 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.71.0] - 2026-12-24
+
+### Added
+- Optional browser rewarded-ad testing, off in ordinary builds. A completed test video can restore full offline progress; browser progress and native purchases are independent.
+- Stats now has Reset trends, which times your Restages, Scale Ups and Overclocks and shows how much faster each group is than the one before.
+  - Restages are grouped by Scale Up, Scale Ups by Overclock, and Overclocks by Purge.
+  - History starts with this update.
+
+### Changed
+- Firmware Automation and Upgrades tuck controls against the right edge of their rows; use the usual Firmware navigation instead of a duplicate Upgrades shortcut.
+
+## [0.70.0] - 2026-12-21
+
+### Added
+- F1 Half Duplex guides its first clear with compact, expandable next-action cues. The Factory Challenges page has an optional overview of rules and rewards.
+
+### Changed
+- iCloud Backup on iPhone and iPad is always on. Each device backs up its own progress automatically, with no switch, and you can restore another device's save under iCloud Backup → Snapshots.
+- F5 Hard Refresh resets owned Petabytes every 10 seconds instead of five minutes.
+- Firmware separates owned Automation controls from Upgrades. Current speeds stay visible on Upgrades, and fully automated tier groups use compact tiles.
+- Sprint booster rewards store automatically or use your Default Boost when full. The same preference controls login Auto Boost and starts on Eco.
+- The Purge progress bar leaves its unfilled track and surrounding dock transparent, so only the actual progress is opaque.
+- The iOS and Android apps now run on Capacitor 9.
+
+### Fixed
+- Purge Dividend now credits whole Purge Points only, rounding each payout down without carrying fractions forward. Existing fractional PP balances round down on load.
+
+## [0.69.1] - 2026-12-20
+
+### Changed
+- Building your first disk now shows how it feeds the Byte Factory. You can buy your first KB generator right there or open the Factory without buying.
+
+## [0.69.0] - 2026-12-19
+
+### Added
+- A new Early Factory achievement, Moore's Law, is earned by Scaling Up twice within 18 seconds of play.
+
+## [0.68.0] - 2026-12-19
+
+### Added
+- Nap, Siesta, Sweet Dreams, and Hibernate mark one absence of 4, 8, 16, or 24 hours, independent of the Sleep mode cap. Existing Hibernate unlocks transfer to Nap.
+- Internal TestFlight only: Min It on Apple Watch. Play the free round and bot duels on your wrist. The watch app comes with the iPhone app and plays by the same rules, with its own attempts. <!-- internal -->
+- Min It buzzes when a round starts and gives a win, loss or tie buzz when it ends (none when nobody wins) on iPhone.
+- Autobuyer Jump Start (20 PP) buys a tier’s first generator without waiting for its autobuyer timer. Later buys use the normal interval.
+
+### Changed
+- Milestones hide undiscovered chapters. The first Factory goal meter appears when its mission starts.
+- Error reports, when enabled, include a random ID for your install so we can tell how many players a bug affects. It isn't linked to your account or anything else about you (privacy policy section 5).
+- Expanded Factory and Firmware details use compact stat tiles, with Bytes and bits written out where there is room.
+
+### Fixed
+- Clarified that Compression counts all powers of ten, with a googol required to claim PP.
+- After an update, opening a page in a tab that had already reloaded once for an earlier update now reloads again instead of showing an error.
+- Reset confirmations show each gain on its own line.
+- Factory challenge completion and frozen Purges use a single-action summary instead of a confirmation.
+- Min It shows a live ranked list of all players and highlights your score.
+
+## [0.67.0] - 2026-12-18
+
+### Added
+- Manual gameplay resets show gain, loss, and what stays. Confirmations count down separately for each reset and Scale Up tier; automated resets skip them. The first ten Scale Up actions preview their next unlock beside the button.
+
+### Changed
+- Page titles sit closer to the iPhone status bar without overlapping it.
+- The Min It lobby uses distinct Duel, Group and Bot tiles in one row.
+- Live Min It matches show the best opponent’s score and whether you’re leading, tied for first, or behind.
+- Exit the Min It countdown in solo or bot rounds without spending the free round or a bot attempt.
+- The active Factory challenge uses a compact HUD with the timer and a rule-by-rule details panel.
+- Min It scores only goals that can rise between taps: peak balance, Bytes produced, or a generator tier that already has a producer. Players need the same build generation to play Friends matches together.
+
+## [0.66.0] - 2026-12-17
+
+### Added
+- Eight new Challenges achievements: How hard can it be?, Alt+F4, F1 for help, F5 F5 F5, Out of memory, Blue Screen, Function row and F13 exists, apparently.
+
+### Changed
+- Achievement rewards now show with a gift symbol and a divider, set apart from subtitles and requirements on the Achievements page and in toasts.
+
+### Fixed
+- On iPhone, balances move into the notch shoulders when the safe area becomes available. The balances use theme colors without a solid bar behind them.
+
+## [0.65.1] - 2026-12-17
+
+### Changed
+- iCloud backups, when enabled, keep separate progress for each Apple device. Copying a named device’s save requires confirmation and keeps a local safety copy.
+- Min It explains itself once and offers one free solo round before practice or Friends matches.
+
+## [0.65.0] - 2026-12-16
+
+### Added
 - Collapsed Power cards show Charge up beneath the meter when a manual charge is available.
 
 ### Changed
@@ -15,17 +117,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Min It has its own Arena screen next to Sprints. Rounds use the Factory layout with a clear scoring goal and ten seconds to plan. Only successful moves spend a tap.
 - Restyled the Min It lobby with an attempt refill meter, wider room-code entry, and separate Match and Solo controls.
 
-### Deprecated
-
 ### Removed
 - Removed the Generators Bought scoring goal from Min It. Generator purchases still work as before.
 
 ### Fixed
 - Factory balance and Compute detail buttons match their visible text for voice control.
 - Achievement notifications no longer hold up the first Reboot guide.
-
-### Security
-
 
 ## [0.64.0] - 2026-12-16
 

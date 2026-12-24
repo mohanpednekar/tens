@@ -1,6 +1,6 @@
 # iOS release (App Store)
 
-The iOS app is the same Capacitor 8 project (`ios/App`, Swift Package Manager — no CocoaPods).
+The iOS app is the same Capacitor 9 project (`ios/App`, Swift Package Manager — no CocoaPods).
 Bundle id `com.mohanpednekar.tens`, display name **Tens**, deployment target iOS 18.0,
 `MARKETING_VERSION` mirrors `package.json` (bump it with each release), build number =
 `CURRENT_PROJECT_VERSION`.

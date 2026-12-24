@@ -5,6 +5,8 @@ import {
   getAchievementProgress,
   getAchievementReward, isStorageUnlocked, upgradePoolCapacity,
   withManualLinkOpened,
+  enterChallenge,
+  exitChallenge,
   withEasterEggCounter,
   isAchievementConditionMet,
   getAchievementEffect,
@@ -35,7 +37,7 @@ const lateGame = () => {
       earned: {},
       counters: {
         pings: 10000, emptyRestages: 1, maxFirstOverclock: 6, acceleratelessOverclocks: 1, overflowDeepOverclock: 1,
-        reformats: 5, fullSleeps: 1, kernelsEarned: 100, quickReboots: 1, turboBoosts: 1, maxBoostStack: 1,
+        reformats: 5, longestSleepHours: 24, kernelsEarned: 100, quickReboots: 1, quickScaleUps: 1, turboBoosts: 1, maxBoostStack: 1,
         handsFreePurges: 1, factoryChallengeRepeatWin: 1, automatedPings: 1, purges: 64, maxRapidClicks: 10, queueJumpTierMask: 0b1110,
       },
     },
@@ -53,6 +55,11 @@ const lateGame = () => {
     purchaseLevels: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 11])),
     globalTickspeedMultiplier: 40,
     overclockLastClaimCompletedLevels: 5,
+    challenges: {
+      ...initial.challenges, enteredCount: 2, exitedCount: 1, bitRotLosses: 1,
+      completed: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`F${i + 1}`, true])),
+      run: { ...initial.challenges.run, refreshes: 3 },
+    },
   }
 }
 
@@ -504,7 +511,7 @@ test('Broken Pencil earns exactly one star without reopening the completed Late 
     },
   }
   expect(getAchievementGroupStars(before, 'latePurge')).toEqual({ earned: 8, bonus: 1, total: 9, complete: true })
-  expect(getAchievementGroupStars(before, 'factoryChallenges')).toEqual({ earned: 0, bonus: 0, total: 1, complete: false })
+  expect(getAchievementGroupStars(before, 'factoryChallenges')).toEqual({ earned: 0, bonus: 0, total: 9, complete: false })
   expect(getAchievementProductionMultiplier(before)).toBe(1.09)
 
   const after = detectAchievements({
@@ -512,7 +519,7 @@ test('Broken Pencil earns exactly one star without reopening the completed Late 
     achievements: { ...before.achievements, counters: { ...before.achievements.counters, factoryChallengeRepeatWin: 1 } },
   })
   expect(getAchievementGroupStars(after, 'latePurge')).toEqual(getAchievementGroupStars(before, 'latePurge'))
-  expect(getAchievementGroupStars(after, 'factoryChallenges')).toEqual({ earned: 1, bonus: 0, total: 1, complete: true })
+  expect(getAchievementGroupStars(after, 'factoryChallenges')).toEqual({ earned: 1, bonus: 0, total: 9, complete: false })
   expect(getAchievementStars(after)).toBe(getAchievementStars(before) + 1)
   expect(getAchievementProductionMultiplier(after)).toBe(1.10)
 })
@@ -1064,14 +1071,42 @@ describe('isAchievementRevealed (spoiler gate)', () => {
   })
 })
 
-describe('reward carriers for the achievements that became secrets (#1349)', () => {
-  it('Hibernate: earned only by an absence that fills the Sleep mode cap', () => {
+describe('sleep achievements', () => {
+  const ids = ['nap', 'siesta', 'sweetDreams', 'hibernate']
+
+  test.each([
+    [3, []], [4, ['nap']], [7, ['nap']], [8, ['nap', 'siesta']],
+    [15, ['nap', 'siesta']], [16, ['nap', 'siesta', 'sweetDreams']],
+    [23, ['nap', 'siesta', 'sweetDreams']], [24, ids],
+  ])('unlocks the correct achievements at %i whole hours away', (hours, expected) => {
     const initial = createInitialGameState()
-    const cap = getMaxOfflineSeconds(initial)
-    expect(isAchievementEarned(applyOfflineProgress(cap - 1)(initial), 'hibernate')).toBe(false)
-    expect(isAchievementEarned(applyOfflineProgress(cap)(initial), 'hibernate')).toBe(true)
+    const current = detectAchievements({ ...initial, achievements: { earned: {}, counters: { longestSleepHours: hours } } })
+    expect(ids.filter(id => isAchievementEarned(current, id))).toEqual(expected)
   })
 
+  it('measures the actual absence even though the starting payout cap is 4 hours', () => {
+    const initial = createInitialGameState()
+    expect(getMaxOfflineSeconds(initial)).toBe(4 * 3600)
+    const after = applyOfflineProgress(24 * 3600)(initial)
+    expect(after.achievements.counters.longestSleepHours).toBe(24)
+    expect(ids.every(id => isAchievementEarned(after, id))).toBe(true)
+  }, 15000)
+
+  it('does not add separate naps together', () => {
+    const nap = applyOfflineProgress(2 * 3600)
+    const after = nap(nap(createInitialGameState()))
+    expect(after.achievements.counters.longestSleepHours).toBe(2)
+    expect(isAchievementEarned(after, 'nap')).toBe(false)
+  }, 15000)
+
+  it('does not infer 24 hours from the old cap counter', () => {
+    const initial = createInitialGameState()
+    const legacy = { ...initial, achievements: { earned: {}, counters: { fullSleeps: 1 } } }
+    expect(isAchievementEarned(detectAchievements(legacy), 'hibernate')).toBe(false)
+  })
+})
+
+describe('reward carriers for the achievements that became secrets (#1349)', () => {
   it('Broadband: earned at the fifth lifetime Reformat', () => {
     const at = reformats => detectAchievements({ ...createInitialGameState(), achievements: { earned: {}, counters: { pings: 0, reformats } } })
     expect(isAchievementEarned(at(BROADBAND_REFORMATS - 1), 'broadband')).toBe(false)
@@ -1090,5 +1125,82 @@ describe('reward carriers for the achievements that became secrets (#1349)', () 
     const at = pings => detectAchievements({ ...createInitialGameState(), achievements: { earned: { helloWorld: true, pingOfDeath: true }, counters: { pings } } })
     expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS - 1), 'pressAnyKey')).toBe(false)
     expect(isAchievementEarned(at(PRESS_ANY_KEY_PINGS), 'pressAnyKey')).toBe(true)
+  })
+})
+
+describe('Challenges group triggers', () => {
+  const withChallenges = patch => {
+    const base = createInitialGameState()
+    return detectAchievements({ ...base, challenges: { ...base.challenges, ...patch } })
+  }
+  const earnedIds = state => Object.keys(state.achievements.earned ?? {})
+  test.each([
+    ['howHardCanItBe', { enteredCount: 1 }],
+    ['altF4', { exitedCount: 1 }],
+    ['f1ForHelp', { completed: { F1: true } }],
+    ['outOfMemory', { completed: { F8: true } }],
+    ['blueScreen', { bitRotLosses: 1 }],
+    ['f5f5f5', { run: { ...createInitialGameState().challenges.run, refreshes: 3 } }],
+    ['f13Exists', { completed: { F13: true } }],
+  ])('%s is earned from the challenge record', (id, patch) => {
+    expect(earnedIds(withChallenges(patch))).toContain(id)
+    expect(earnedIds(withChallenges({}))).not.toContain(id)
+  })
+
+  it('does not count Restart-resettable progress below three refreshes, or completing only part of F1-F12', () => {
+    expect(earnedIds(withChallenges({ run: { ...createInitialGameState().challenges.run, refreshes: 2 } }))).not.toContain('f5f5f5')
+    const eleven = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`F${i + 1}`, true]))
+    expect(earnedIds(withChallenges({ completed: eleven }))).not.toContain('functionRow')
+    expect(earnedIds(withChallenges({ completed: { ...eleven, F12: true } }))).toContain('functionRow')
+    expect(earnedIds(withChallenges({ completed: { F12: true } }))).not.toContain('f13Exists')
+  })
+
+  it('entering then exiting an already-completed challenge earns How hard can it be? and Alt+F4 immediately', () => {
+    const base = createInitialGameState()
+    const ready = { ...base, purge: { ...base.purge, count: 1000 }, autobuyers: Object.fromEntries(TIER_DEFINITIONS.map(t => [t.id, 1])), challenges: { ...base.challenges, completed: { F2: true } } }
+    const entered = enterChallenge('F2')(ready)
+    expect(entered).not.toBe(ready)
+    expect(earnedIds(entered)).toContain('howHardCanItBe')
+    expect(earnedIds(entered)).not.toContain('altF4')
+    expect(earnedIds(exitChallenge(entered))).toContain('altF4')
+  })
+
+  it('stays hidden until the Challenges page is revealed', () => {
+    const group = ACHIEVEMENT_GROUPS.find(g => g.id === 'factoryChallenges')
+    expect(group.reveal).toEqual({ kind: 'challengesPageUnlocked' })
+  })
+})
+
+describe("Moore's Law", () => {
+  const fresh = () => createInitialGameState()
+  const ready = (state, playSeconds) => {
+    // Scale Up reads the current target tier's completed levels.
+    const tierId = TIER_DEFINITIONS[state.scaleUpTargetTierIndex ?? 0].id
+    return { ...state, purchaseLevels: { ...state.purchaseLevels, [tierId]: getScaleUpRequirement(state) + 1 }, activePlaySeconds: playSeconds }
+  }
+  it('needs two Scale Ups within 18 s of active play; a slow second one only re-arms the window', () => {
+    const first = scaleUpGame(ready(fresh(), 100))
+    expect(first.achievements.counters.lastScaleUpPlaySeconds).toBe(100)
+    expect(isAchievementEarned(first, 'mooresLaw')).toBe(false)
+    const slow = scaleUpGame(ready(first, 119))
+    expect(isAchievementEarned(slow, 'mooresLaw')).toBe(false)
+    const quick = scaleUpGame(ready(slow, 137))
+    expect(isAchievementEarned(quick, 'mooresLaw')).toBe(true)
+  })
+  it('Auto Scale Up never counts, however little active play separates the runs', () => {
+    const auto = state => tickGame(1, 1, { isActivePlay: false })({ ...ready(state, 500), autoScaleUp: true, autoScaleUpEnabled: true, automationAttemptBudgets: { ...state.automationAttemptBudgets, scaleUp: 1e6 }, automationTimers: {} })
+    const second = auto(auto({ ...fresh(), achievements: { ...fresh().achievements, counters: { lastScaleUpPlaySeconds: 500 } } }))
+    expect(second.scaleUpCount).toBeGreaterThan(0)
+    expect(isAchievementEarned(second, 'mooresLaw')).toBe(false)
+  })
+  it('a refused Scale Up records nothing', () => {
+    const refused = scaleUpGame({ ...fresh(), activePlaySeconds: 50 })
+    expect(refused.achievements.counters.lastScaleUpPlaySeconds).toBeUndefined()
+  })
+  it('stays hidden until Scale Up itself is revealed, so its trigger never spoils Scale Up', () => {
+    const def = ACHIEVEMENT_DEFINITIONS.find(d => d.id === 'mooresLaw')
+    const factory = { ...fresh(), intro: { ...fresh().intro, mainGameUnlocked: true } }
+    expect(isAchievementRevealed(factory, def)).toBe(false)
+    expect(isAchievementRevealed({ ...factory, guides: { ...factory.guides, scaleUpRevealed: true } }, def)).toBe(true)
   })
 })

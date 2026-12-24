@@ -135,13 +135,13 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.59.0',
-    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.' },
+    id: 'boosts', introducedIn: '0.11.0', updatedIn: '0.70.0',
+    whatsNew: { '0.59.0': 'Auto Boost now runs when you log in: with no Boost running, it starts a 10-hour Eco Boost from your highest automated Power tier.', '0.70.0': 'Sprint rewards store first. Set Default Boost once in Firmware for both overflow rewards and login Auto Boost.' },
     page: 'boosters', manualSection: 'power section', priority: 80,
     trigger: { kind: 'anyOf', conditions: [
       { kind: 'computeEntityBuilt', fromIndex: 0 }, { kind: 'achievementEarned', id: 'powerUser' },
     ] },
-    steps: [step('Boosts', 'Choose Turbo for a short, strong Boost, Eco for a longer one, or Balanced in between. Higher Power tiers can boost more of the Factory and Foundry.', '🌟')],
+    steps: [step('Boosts', 'Choose Turbo for a short, strong Boost, Eco for a longer one, or Balanced in between. Higher Power tiers can boost more of the Factory and Foundry. For automatic spending, set Default Boost in Firmware → Automation. It starts on Eco.', '🌟')],
   },
   {
     id: 'dataLakes', introducedIn: '0.15.1', updatedIn: '0.36.0',
@@ -177,6 +177,13 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Firmware & Purge Points', `Spend Purge Points on lasting upgrades in Firmware → Prestige. The Speed bonus costs ${PRESTIGE_SPEED_BONUS_UNLOCK_COST} PP and grows with your Purge count.`, '🔧')],
   },
   {
+    id: 'autobuyerJumpStart', introducedIn: '0.68.0', updatedIn: '0.68.0',
+    page: 'perks', manualSection: 'prestige section', priority: 96,
+    trigger: firstPurge,
+    eligible: state => state.autobuyerJumpStartUnlocked === true && !state.challenges?.active && !state.runLevers && !state.runPeaks,
+    steps: [step('Autobuyer Jump Start', 'An enabled autobuyer buys your first generator in an untouched tier as soon as you can afford it. The next buy waits the full interval. Production ticks stay the same.', '⚡')],
+  },
+  {
     id: 'scaleUpHeadStart', introducedIn: '0.60.0', updatedIn: '0.60.0',
     page: 'perks', manualSection: 'prestige section', priority: 96,
     trigger: firstPurge,
@@ -185,12 +192,15 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Scale Up Head Start', 'Start your next normal Factory run with Scale Ups already done and their production bonuses active. The first costs 30 PP; each further level costs ten times as much. Challenges and Sprints start as usual.', '⏩')],
   },
   {
-    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.61.2',
-    whatsNew: { '0.61.2': 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.' },
+    id: 'purgeDividend', introducedIn: '0.59.0', updatedIn: '0.70.0',
+    whatsNew: {
+      '0.61.2': 'Your 16th Purge now unlocks level 1 for free. Level 2 costs 100 PP, and later levels cost 100 times more each.',
+      '0.70.0': 'Each payout now rounds down to whole PP. A payout under 1 PP pays nothing.',
+    },
     page: 'perks', manualSection: 'prestige section', priority: 95,
     trigger: firstPurge,
     eligible: isPurgeDividendRevealed,
-    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. A shorter interval means smaller, more frequent payouts, not a higher rate.', '✦')],
+    steps: [step('Purge Dividend', 'Your 16th Purge unlocks 10% of your best Purge PP per second for free. Upgrade it in Firmware → Prestige. It pays a portion every time your shortest Purge duration elapses. Payouts round down to whole PP; fractions are discarded.', '✦')],
   },
   {
     id: 'tierAutobuyers', introducedIn: '0.3.0', updatedIn: '0.45.0',
@@ -204,8 +214,8 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Buy max', 'Turn on Buy max in Firmware → Prestige → Purchasing to buy all affordable levels at once. In Bits mode, Buy still buys one unit.', '🛒')],
   },
   {
-    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.62.0',
-    whatsNew: { '0.62.0': 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
+    id: 'factoryChallenges', introducedIn: '0.35.0', updatedIn: '0.70.0',
+    whatsNew: { '0.70.0': 'Your first F1 clear has optional contextual help. Open How challenges work for an overview.', '0.62.0': 'Factory Challenges now pause your current Purge. Exit or finish to pick up where you left off.' },
     page: 'challenges', manualSection: 'factory challenges section', priority: 85,
     steps: [step('Factory challenges', 'Factory Challenges run under special rules while your current Purge waits. Beat the goal to unlock speed upgrades for that automation, or exit any time to resume your Purge.', '🏁')],
   },
@@ -221,10 +231,10 @@ export const GUIDE_DEFINITIONS = [
     steps: [step('Compute (Flops)', `Compute opens at ${COMPUTE_FLOPS_REVEAL_PP} PP. Spend PP on Compute tiers to generate Flops and boost Factory production.`, '🖥️')],
   },
   {
-    id: 'sleep', introducedIn: '0.9.1', updatedIn: '0.37.0',
+    id: 'sleep', introducedIn: '0.9.1', updatedIn: '0.68.0',
     page: 'perks', manualSection: 'sleep mode section', priority: 65,
     trigger: firstPurge,
-    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the Sleep mode cap in Firmware to catch up for longer.`, '💤')],
+    steps: [step('Sleep mode', `While you’re away, the game catches up at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed for longer absences. Upgrade the cap in Firmware to catch up for longer. Sleep achievements count real time away, regardless of the cap.`, '💤')],
   },
   {
     id: 'achievements', introducedIn: '0.36.0', updatedIn: '0.59.0', whatsNew: { '0.59.0': 'Kilo-what? now raises every tier’s per-level multiplier from ×1 to ×1.1, and all ten Level power achievements take it to ×1.6.', '0.49.0': 'Each achievement shows ◎ what it takes until you earn it, then 🎁 what it gave. Tap ⓘ for the fine print in the Manual. Ping achievements now reward you: longer-lasting, stronger Pings. A few joke achievements moved to the secret Dark web.' },

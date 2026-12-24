@@ -97,6 +97,7 @@ const Replay = styled.button`
 `
 
 const Route = styled.div`
+  --flow-delay: ${p => p.$firstDisk ? `-${DISK_FILL_MS}ms` : '0ms'};
   --flow-color: ${p => p.$cache ? p.theme.color.accent : p.theme.color.good};
 
   & + & {
@@ -151,7 +152,7 @@ const Meter = styled.span`
   @media (prefers-reduced-motion: no-preference) {
     &::before {
       animation: ${p => p.$cache ? (p.$source ? cacheSource : cacheTarget) : (p.$source ? diskSource : diskTarget)}
-        ${RUN_MS}ms steps(1, end) both;
+        ${RUN_MS}ms steps(1, end) var(--flow-delay) both;
     }
   }
 `
@@ -178,7 +179,7 @@ const Track = styled.span`
 
   @media (prefers-reduced-motion: no-preference) {
     &::after {
-      animation: ${p => p.$cache ? cacheTravel : diskTravel} ${RUN_MS}ms linear both;
+      animation: ${p => p.$cache ? cacheTravel : diskTravel} ${RUN_MS}ms linear var(--flow-delay) both;
     }
   }
 `
@@ -195,7 +196,7 @@ const Arrow = styled.span`
 
 const Check = styled.span`
   @media (prefers-reduced-motion: no-preference) {
-    animation: ${diskCheck} ${RUN_MS}ms steps(1, end) both;
+    animation: ${diskCheck} ${RUN_MS}ms steps(1, end) var(--flow-delay) both;
   }
 `
 
@@ -206,8 +207,8 @@ const Rule = styled.p`
   && { margin: 0.375rem 0 0; }
 `
 
-const FlowRoute = ({ from, to, rule, fromIcon, cacheRoute = false }) => (
-  <Route $cache={cacheRoute} data-funding-route={cacheRoute ? 'cache' : 'disk'}>
+const FlowRoute = ({ from, to, rule, fromIcon, firstDisk = false, cacheRoute = false }) => (
+  <Route $firstDisk={firstDisk} $cache={cacheRoute} data-funding-route={cacheRoute ? 'cache' : 'disk'}>
     <Nodes>
       <Node>
         <strong><span aria-hidden="true">{fromIcon} </span>{from}</strong>
@@ -223,32 +224,33 @@ const FlowRoute = ({ from, to, rule, fromIcon, cacheRoute = false }) => (
   </Route>
 )
 
-export default function FactoryFundingFlow() {
+export default function FactoryFundingFlow({ firstDisk = false }) {
   const captionId = useId()
   const [run, setRun] = useState(0)
 
   return (
     <Panel aria-labelledby={captionId}>
       <Header>
-        <span id={captionId}>Storage → Factory</span>
+        <span id={captionId}>{firstDisk ? 'First disk → Byte Factory' : 'Storage → Factory'}</span>
         <Replay aria-label="Replay Factory funding animation" onClick={() => setRun(value => value + 1)} type="button">
           <span aria-hidden="true">↻ </span>Replay
         </Replay>
       </Header>
       <div key={run}>
         <FlowRoute
-          from="Disk"
+          firstDisk={firstDisk}
+          from={firstDisk ? 'Completed disk' : 'Disk'}
           fromIcon="💾"
-          to="Matching level"
-          rule="Fills, completes the matching untouched level, then refills."
+          to={firstDisk ? 'Byte Factory' : 'Matching level'}
+          rule={firstDisk ? 'Full disks can build Factory levels automatically.' : 'Fills, completes the matching untouched level, then refills.'}
         />
-        <FlowRoute
+        {!firstDisk && <FlowRoute
           cacheRoute
           from="Read Cache"
           fromIcon="▤"
           to="Level 1 units"
           rule="No disk ready? Cache adds units to Level 1 as it can afford them."
-        />
+        />}
       </div>
     </Panel>
   )

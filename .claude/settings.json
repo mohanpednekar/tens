@@ -1,4 +1,15 @@
 {
+  "extraKnownMarketplaces": {
+    "mohan-basics": {
+      "source": {
+        "source": "github",
+        "repo": "mohanpednekar/.github"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "basics@mohan-basics": true
+  },
   "hooks": {
     "SessionStart": [
       {

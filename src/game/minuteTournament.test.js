@@ -28,11 +28,23 @@ describe('Minute to Win It', () => {
     const profiles = Array.from({ length: 31 }, (_, i) => getMinuteProblem(at + i * 86_400_000).profile)
     expect(new Set(profiles.map(p => p.name)).size).toBe(4)
     expect(new Set(profiles.map(p => p.startBytes)).size).toBeGreaterThan(10)
-    const supported = new Set(['balance', 'tier', 'levels', 'clock', 'production'])
+    const supported = new Set(['balance', 'tier', 'production'])
     expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteProblem(at + i * 86_400_000).objective.kind))).toEqual(supported)
     expect(new Set(Array.from({ length: 75 }, (_, i) => getMinuteMatchProblem(`goal-${i}`).objective.kind))).toEqual(supported)
     expect(profiles.every(p => p.production >= 32)).toBe(true)
   })
+
+  test('every sampled solo and friends goal can advance without a tap', () => {
+    const problems = Array.from({ length: 48 }, (_, i) => [
+      getMinuteProblem(now + i * 86_400_000), getMinuteMatchProblem(`passive-${i}`),
+    ]).flat()
+    for (const problem of problems) {
+      const start = startMinute(problem, 0)
+      const after = advanceMinute(start, 15_000)
+      expect(after.score, `${problem.id}: ${problem.objective.label}`).toBeGreaterThan(start.score)
+      expect(after.remaining).toBe(MINUTE_TAPS)
+    }
+  }, 20_000)
 
   test('the ten-second preview freezes production and taps before a full minute', () => {
     const start = MINUTE_COUNTDOWN_MS

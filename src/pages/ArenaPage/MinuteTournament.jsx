@@ -5,7 +5,7 @@ import {
 } from 'game/minuteTournament'
 import { useTheme } from 'styled-components'
 import { PageTitle } from 'components/PageHeader'
-import { getMinuteClockPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
+import { getMinuteClockPulse, getMinuteOutcome, getMinuteResultPulse, playGameHaptic } from 'components/ManualGameFeedback/haptics'
 import FactoryButton, { ButtonContent, ButtonIcon, ButtonLabel } from 'components/Button'
 import {
   BitsBalance, BuyButton, BuyButtonCostLabel, BuyButtonIcon, BytePowerSegment, BytePowerSegmentFill, BytePowerSegments,
@@ -19,6 +19,7 @@ import { syncTime } from 'services/timeSync'
 import { getMinuteAttempts, MINUTE_ATTEMPT_INTERVAL_MS, MINUTE_ATTEMPT_LIMIT, spendMinuteAttempt } from 'services/minuteMatch/attempts'
 import { createMinuteSession, makeMinuteCode, readMinuteCode } from 'services/minuteMatch/session'
 
+import { useMinuteResultBuzz } from './useMinuteResultBuzz'
 import { Stage, Hero, Stats, Timer, Actions, Button, Lobby, Input, Meta, TapTrack, InviteCard, Roster, Seat, RoundScreen, RoundGoal, FactoryActions, IntroMarks, AttemptMeter, LobbyDeck, LobbyModule, LobbyKey } from './MinuteTournament.styles'
 
 const liveClock = () => ({ wall: Date.now(), mono: performance.now(), last: 0 })
@@ -89,6 +90,21 @@ function MinuteIntro({ onPlay, onSkip }) {
     </Actions>
   </>
 }
+function ModeGlyph({ mode }) {
+  return <svg className="mode-glyph" aria-hidden="true" viewBox="0 0 36 28" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+    {mode === 'duel' ? <>
+      <path d="m6 5 4 1 15 15-2 2L8 8 6 5Zm16 14 5-5m-2 7 4 4M30 5l-4 1-6 6m-5 5-4 4 2 2 4-4m-8-5 5 5m-3 2-4 4" />
+      <path d="M17 5h2M5 13v2m26-2v2" opacity=".55" />
+    </> : mode === 'group' ? <>
+      <path d="m18 5-8 14m8-14 8 14M10 19h16" opacity=".55" />
+      <circle cx="18" cy="6" r="4" /><circle cx="9" cy="20" r="4" /><circle cx="27" cy="20" r="4" />
+    </> : <>
+      <rect x="7" y="8" width="22" height="15" rx="4" />
+      <path d="M18 3v5m-14 6v4m28-4v4m-20-3h2m8 0h2m-9 4h6" />
+    </>}
+  </svg>
+}
+
 const priceOf = choice => choice.costUnit
   ? `${formatMetric(choice.cost, 'count')} ${choice.costUnit}`
   : formatBitsInNearestUnit(choice.cost)
@@ -137,11 +153,37 @@ function MinuteFactory({ choices, factory, locked, onTap }) {
   </FactoryActions>
 }
 
-function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap }) {
+function LiveLeaderboard({ rows, objective }) {
+  const ordered = [...rows].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.seat - b.seat)
+  return <ol className="live-scores" role="list" aria-label="Live scores">
+    {ordered.map(row => {
+      const score = row.score == null ? null : formatMetric(row.score, objective.measure)
+      const rank = score == null ? null : 1 + ordered.filter(other => other.score != null && other.score > row.score).length
+      const tied = rank != null && ordered.some(other => other.seat !== row.seat && other.score === row.score)
+      const approximate = score != null && ordered.some(other => other.score != null && other.score !== row.score &&
+        formatMetric(other.score, objective.measure) === score)
+      const name = row.self ? 'You' : row.name || `Player ${row.seat + 1}`
+      return <li key={row.seat} data-self={row.self || undefined}>
+        <span className="live-place" aria-label={rank == null ? undefined : tied ? `Tied for place ${rank}` : `Place ${rank}`}>{rank == null ? '·' : tied ? `=${rank}` : rank}</span>
+        <span className="live-name" title={name}>{name}</span>
+        {score == null ? <span className="live-left">Left match</span> :
+          <strong title={formatExact(row.score, objective)}>{approximate ? '≈' : ''}{score}</strong>}
+      </li>
+    })}
+  </ol>
+}
+
+function MinuteBoard({ seed, balance, score, objective, remaining, choices, factory, timeLeft, prepMs = 0, waiting, eventHaptics, onTap, onExitPrep, opponentScore, liveScores }) {
   const prepping = prepMs > 0
   const seconds = Math.ceil(timeLeft / 1000)
   const running = Boolean(choices && !prepping && !waiting && seconds > 0)
   const urgent = running && seconds <= 10
+  const rows = running ? liveScores ?? (Number.isFinite(opponentScore) ? [
+    { seat: 0, self: true, score },
+    { seat: 1, self: false, name: 'Best opponent', score: opponentScore },
+  ] : null) : null
+  const you = formatMetric(score, objective.measure)
+  const seedBadge = <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
   const pulsedSecond = useRef(null)
   useEffect(() => {
     if (!running) { pulsedSecond.current = null; return }
@@ -153,11 +195,15 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   const balanceText = formatMoneyBalance(balance)
   const exactBits = formatCurrency(balance)
   return <>
-    <PageTitle>Min It</PageTitle>
+    {prepping && onExitPrep ? <div className="round-heading">
+      <PageTitle>Min It</PageTitle>
+      <Button type="button" $quiet onClick={onExitPrep}>Exit countdown</Button>
+    </div> : <PageTitle>Min It</PageTitle>}
     {choices && <>
-    <CenteredCard $raised aria-label="Factory balance" role="group">
+    <CenteredCard $raised aria-label="Factory balance" role="group"
+      style={rows ? { '--minute-balance-size': '1.25rem' } : undefined}>
       <MoneyHeroGroup>
-        <MoneyHero>{balanceText}</MoneyHero>
+        <MoneyHero style={rows ? { fontSize: 'var(--minute-balance-size)', lineHeight: 1.2 } : undefined}>{balanceText}</MoneyHero>
         {balanceText !== exactBits && <BitsBalance aria-label={`balance in bits: ${exactBits}`}>{exactBits}</BitsBalance>}
       </MoneyHeroGroup>
       <BytePowerSegments aria-hidden="true">
@@ -167,9 +213,9 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
       </BytePowerSegments>
     </CenteredCard>
     </>}
-    {choices ? <Stats aria-label="Round status">
+    {choices ? <Stats aria-label="Round status" data-preparing={prepping} data-competing={rows || undefined}>
       <div data-stat="clock" data-urgent={urgent || undefined}>
-        <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>
+        {rows ? <h2>Goal: {objective.label}</h2> : <span className="stat-label">{prepping ? 'Starts in' : 'Time left'}</span>}
         <strong role="timer" aria-label={prepping ? 'Preparation countdown' : 'Time left'}>
           {prepping ? Math.ceil(prepMs / 1000) : timeText(timeLeft)}
         </strong>
@@ -178,11 +224,13 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
           aria-label={prepping ? 'Preparation time remaining' : 'Round time remaining'} />
       </div>
       <div data-stat="peak">
-        <h2>Goal: {objective.label}</h2>
-        <div className="score-line">
-          <span className="score-value"><span className="stat-label">Score</span><strong>{formatMetric(score, objective.measure)}</strong></span>
-          <span className="seed-multiplier" aria-label={`${seed.name}: ${seed.production} times production`} title={`${seed.name}: ×${seed.production} production`}>×{seed.production}</span>
-        </div>
+        {rows ? <LiveLeaderboard rows={rows} objective={objective} /> : <>
+          <h2>Goal: {objective.label}</h2>
+          <div className="score-line">
+            <span className="score-value"><span className="stat-label">Score</span><strong>{you}</strong></span>
+            {seedBadge}
+          </div>
+        </>}
       </div>
       <div data-stat="taps">
         <span className="tap-label"><strong>{remaining}</strong> <span>taps left</span></span>
@@ -204,10 +252,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const [freeRun, setFreeRun] = useState(false)
   const showIntro = (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
   const freeAvailable = (friends || allowPractice || allowBots) && intro !== 'played'
-  const saveIntro = next => {
+  const saveIntro = useCallback(next => {
     setIntro(next)
     try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
-  }
+  }, [])
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
   const [attempts, setAttempts] = useState(null)
@@ -235,6 +283,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const practiceFinished = Boolean(run?.finished)
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
+  const practiceStartAt = run?.startedAt
   const playingMatch = match?.phase === 'play'
   const fullRound = playingPractice || playingMatch || practiceFinished || matchFinished
   useLayoutEffect(() => {
@@ -247,7 +296,13 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   useEffect(() => {
     if (!playingPractice) return undefined
     const step = () => {
-      const stamp = readClock(practiceClock.current)
+      const clock = practiceClock.current
+      if (!clock) return
+      const stamp = readClock(clock)
+      if (clock.freePending && stamp >= practiceStartAt) {
+        clock.freePending = false
+        saveIntro('played')
+      }
       setElapsed(stamp)
       setRun(current => advanceMinute(current, stamp))
     }
@@ -257,7 +312,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       clearInterval(timer)
       document.removeEventListener('visibilitychange', step)
     }
-  }, [playingPractice])
+  }, [playingPractice, practiceStartAt, saveIntro])
 
   useEffect(() => {
     if (!playingMatch) return undefined
@@ -270,6 +325,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   useEffect(() => {
     if (practiceFinished || matchFinished) resultHeading.current?.focus()
   }, [practiceFinished, matchFinished])
+
+  const outcome = matchFinished && frame?.results ? getMinuteOutcome(frame.results, match.me) : null
+  const finished = practiceFinished || (matchFinished && Boolean(frame?.results))
+  useMinuteResultBuzz(finished, getMinuteResultPulse(outcome), eventHaptics)
 
   useEffect(() => {
     if (!usesAttempts) return undefined
@@ -309,11 +368,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const open = (free = false) => {
     if (free ? !freeAvailable : !allowPractice) return
     const round = startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS)
-    practiceClock.current = liveClock()
+    practiceClock.current = { ...liveClock(), freePending: free }
     setElapsed(0)
     setFreeRun(free)
     setRun(round)
-    if (free) saveIntro('played')
   }
 
   const tapPractice = id => {
@@ -346,8 +404,17 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     session.current?.close()
     session.current = null
     setMatch(null)
+    practiceClock.current = null
     setRun(null)
     setNotice('')
+  }
+
+  const exitPractice = () => {
+    if (practiceClock.current && readClock(practiceClock.current) < practiceStartAt) reset()
+  }
+
+  const exitBot = () => {
+    if (match?.solo && frame && Math.max(frame.hostNow, performance.timeOrigin + performance.now()) < frame.startAt) reset()
   }
 
   const playBot = () => {
@@ -390,22 +457,24 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
         <Hero $compact className="deck-hud">
           <div className="deck-heading">
             <h2>Minute to Win It</h2>
-            <p className="rules">60s · 10 taps</p>
+            <p className="rules"><span>60s</span><span>10 taps</span></p>
           </div>
           {usesAttempts && <AttemptBank attempts={attempts} />}
         </Hero>
         {(friends || allowBots) && <LobbyModule aria-label="Match">
           <h3><span aria-hidden="true">⚔</span> Match</h3>
-          <Actions>
+          <Actions $modes={(friends ? 2 : 0) + Number(allowBots)}>
             {friends && <>
-              <LobbyKey variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
-                <span className="key-face">Host a duel<small aria-hidden="true">1 vs 1</small></span>
+              <LobbyKey data-mode="duel" aria-label="Host a duel" variant="info" disabled={!attempts?.balance} onClick={() => enter('duel', makeMinuteCode('duel'), true)}>
+                <ModeGlyph mode="duel" /><span className="key-face">Duel<small aria-hidden="true">1 vs 1</small></span>
               </LobbyKey>
-              <LobbyKey variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
-                <span className="key-face">Host a group<small aria-hidden="true">2–6 players</small></span>
+              <LobbyKey data-mode="group" aria-label="Host a group" variant="smart" disabled={!attempts?.balance} onClick={() => enter('group', makeMinuteCode('group'), true)}>
+                <ModeGlyph mode="group" /><span className="key-face">Group<small aria-hidden="true">2–6 players</small></span>
               </LobbyKey>
             </>}
-            {allowBots && <LobbyKey variant={friends ? 'neutral' : 'primary'} disabled={!attempts?.balance} onClick={playBot}>Play a bot</LobbyKey>}
+            {allowBots && <LobbyKey data-mode="bot" aria-label="Play a bot" variant="primary" disabled={!attempts?.balance} onClick={playBot}>
+              <ModeGlyph mode="bot" /><span className="key-face">Bot<small aria-hidden="true">vs CPU</small></span>
+            </LobbyKey>}
           </Actions>
           {friends ? <form onSubmit={join}>
             <label htmlFor="minute-code">Friend’s room code</label>
@@ -449,7 +518,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
-          onTap={id => session.current?.action(id)} />
+          opponentScore={frame.opponentScore} liveScores={frame.liveScores} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (
@@ -461,7 +530,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {run && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={run.problem.profile} balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
-          timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} />
+          timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} onExitPrep={playingPractice ? exitPractice : undefined} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
           <p>{freeRun ? 'Free round score:' : 'Practice score:'} <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>

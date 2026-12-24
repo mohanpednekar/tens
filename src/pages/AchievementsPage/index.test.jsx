@@ -366,12 +366,13 @@ describe('Progress achievements subtab', () => {
     expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement'])
     // Expanded: the long requirement and the full reward.
     fireEvent.click(screen.getByLabelText('Click fast, buy max details'))
-    expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement', 'reward'])
-    expect(screen.getByLabelText('Click fast, buy max reward pending').textContent).toMatch(/^🎁Unlocks Buy max \(Firmware → Prestige\)$/)
+    expect(within(pending).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['requirement'])
+    expect(within(pending).getByRole('group', { name: 'Click fast, buy max reward pending' }).textContent).toMatch(/^🎁Unlocks Buy max \(Firmware → Prestige\)$/)
     unmount()
     renderOpen(<AchievementsPage game={gameWith({ quettaSpent: true, tier10Bought: true }, { purchased: { tier10: 1 } })} />)
     const earned = screen.getByLabelText('Quetta broke achievement earned')
-    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['done', 'reward'])
+    expect(within(earned).getAllByRole('img').map(img => img.getAttribute('aria-label'))).toEqual(['done'])
+    expect(within(earned).getByRole('group', { name: 'Quetta broke reward earned' })).toHaveTextContent('🎁')
   })
 
   it('an achievement with fine print has a tiny ⓘ that opens its Manual entry; others have none', () => {
@@ -404,10 +405,10 @@ describe('Progress achievements subtab', () => {
     const REWARD_PENDING = [
       'tier02Bought',
       'tier03Bought', 'tier04Bought', 'tier05Bought', 'tier06Bought', 'tier07Bought', 'tier08Bought',
-      'tier09Bought', 'tier10Bought', 'tickTock', 'warrantyVoid', 'powerUser',
-      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'hibernate',
+      'tier09Bought', 'tier10Bought', 'mooresLaw', 'tickTock', 'warrantyVoid', 'powerUser',
+      'batteriesIncluded', 'turboButton', 'stackOverflow', 'coldFusion', 'justGoogolIt', 'nap', 'siesta', 'sweetDreams', 'hibernate',
       'startAllOver', 'tenTypes', 'scriptKiddie', 'cronJob',
-      'lossless', 'middleOut', 'zipBomb', 'whileTrue', 'notABug',
+      'lossless', 'middleOut', 'zipBomb', 'f1ForHelp', 'f5f5f5', 'outOfMemory', 'whileTrue', 'notABug',
       'bit64', 'devOps', 'someoneElsesComputer', 'offAndOn', 'rmRf', 'broadband', 'popcorn',
     ]
     expect(ACHIEVEMENT_DEFINITIONS.filter(def => !def.shortBonus).map(def => def.id)).toEqual(REWARD_PENDING)

@@ -23,7 +23,7 @@ import {
   getAutobuyerIntervalSecondsAtLevel,
   getAutobuyerIntervalUpgradeCost,
   isAnyComputeMergeInFlight,
-  setComputeAutoBoostType,
+  setDefaultComputeBoostType,
   setComputeAutoBoostEnabled,
   applyLoginAutoBoost,
   canBuyComputeFlopsTier,
@@ -2444,7 +2444,7 @@ describe('resetByteFoundry', () => {
         autoMergeCoresIntoNode: true,
         autoMergeClustersIntoNetwork: true,
         computeAutoBoostEnabled: false,
-        computeAutoBoostType: 'eco',
+        computeDefaultBoostType: 'sustain',
         computeChargeSeconds: { 2: 3 },
         computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
       },
@@ -2460,7 +2460,7 @@ describe('resetByteFoundry', () => {
       computeCores: 0, computeCoresEverEarned: 20, computeMergePageUnlocked: true,
       computeNodes: 4, computeClusters: 0, computeCoresMergeRemainingSeconds: 0,
       autoMergeCoresIntoNode: true, autoMergeClustersIntoNetwork: true,
-      computeAutoBoostEnabled: false, computeAutoBoostType: 'eco', computeChargeSeconds: {},
+      computeAutoBoostEnabled: false, computeDefaultBoostType: 'sustain', computeChargeSeconds: {},
       computeBoosts: { standard: { queue: [1, 2], remainingSeconds: 42 } },
     })
     expect(isComputeCoreConversionUnlocked(after)).toBe(true)
@@ -5136,6 +5136,12 @@ describe('login Auto Boost', () => {
     expect(after.intro.computeCores).toBe(5)
   })
 
+  it('uses the same selected default at login without overriding an explicit manual preset', () => {
+    const selected = setDefaultComputeBoostType('burst')(automated())
+    expect(applyLoginAutoBoost(selected).intro.computeBoosts.burst.queue).toEqual([2])
+    expect(activateComputeBoost('standard', 1)(selected).intro.computeBoosts.standard.queue).toEqual([1])
+  })
+
   it('falls back to the next automated tier down when the highest has no token', () => {
     const after = applyLoginAutoBoost(automated({ computeNodes: 0 }))
     expect(after.intro.computeBoosts.sustain.queue).toEqual([1])
@@ -5170,17 +5176,17 @@ describe('login Auto Boost', () => {
     expect(after.intro.computeCores).toBe(COMPUTE_ENTITY_AUTO_MERGE_CAP - COMPUTE_MERGE_RATIO)
   })
 
-  it('survives Prestige; preference defaults to standard', () => {
-    const state = withMoney(withIntro(createInitialGameState(), { computeAutoBoostType: 'burst' }), PURGE_THRESHOLD)
-    expect(purgeGame(state).intro.computeAutoBoostType).toBe('burst')
+  it('keeps the explicit preference through Prestige', () => {
+    const state = withMoney(withIntro(createInitialGameState(), { computeDefaultBoostType: 'burst' }), PURGE_THRESHOLD)
+    expect(purgeGame(state).intro.computeDefaultBoostType).toBe('burst')
   })
 
-  it('setComputeAutoBoostType updates the preference; unknown keys are a no-op', () => {
+  it('setDefaultComputeBoostType updates the preference; unknown keys are a no-op', () => {
     const state = createInitialGameState()
-    expect(state.intro.computeAutoBoostType).toBe('standard')
-    const after = setComputeAutoBoostType('burst')(state)
-    expect(after.intro.computeAutoBoostType).toBe('burst')
-    expect(setComputeAutoBoostType('nope')(after)).toBe(after)
+    expect(state.intro.computeDefaultBoostType).toBeNull()
+    const after = setDefaultComputeBoostType('burst')(state)
+    expect(after.intro.computeDefaultBoostType).toBe('burst')
+    expect(setDefaultComputeBoostType('nope')(after)).toBe(after)
   })
 })
 
@@ -8254,6 +8260,86 @@ describe('getOfflineEffectiveSeconds', () => {
   })
 })
 
+describe('Autobuyer Jump Start', () => {
+  const id = TIER_DEFINITIONS[0].id
+  const firstCost = getTierCost(TIER_DEFINITIONS[0], 1)
+  const update = seconds => tickGame(seconds, boostEngine.AUTOBUYER_UNIT_BATCH)
+  const starting = (balance = 1e8, points = 20) => {
+    const initial = createInitialGameState()
+    return {
+      ...initial,
+      resources: { ...initial.resources, [MONEY_ID]: balance },
+      autobuyers: { ...initial.autobuyers, [id]: 1 },
+      purge: { ...initial.purge, count: 1, points },
+    }
+  }
+  const buy = boostEngine.buyAutobuyerJumpStart
+
+  it('costs 20 PP once, changes no production clock, and survives restarting the Factory', () => {
+    const state = starting()
+    const owned = buy(state)
+    expect(owned.autobuyerJumpStartUnlocked).toBe(true)
+    expect(owned.purge.points).toBe(0)
+    expect(owned.tierProductionAccumulators).toBe(state.tierProductionAccumulators)
+    expect(owned.purchased).toBe(state.purchased)
+    expect(buy(owned)).toBe(owned)
+    const poor = starting(1e8, 19)
+    expect(buy(poor)).toBe(poor)
+    expect(boostEngine.restartPurge(owned).autobuyerJumpStartUnlocked).toBe(true)
+  })
+
+  it('buys exactly one even in level mode, pays full price, then waits a full interval', () => {
+    const input = buy(starting())
+    expect(update(0.1)(starting()).purchased[id]).toBe(0)
+    const funded = tickGame(0.1)(input)
+    expect(funded.purchased[id]).toBe(1)
+    expect(funded.resources[MONEY_ID]).toBe(input.resources[MONEY_ID] - firstCost)
+    expect(funded.autobuyerAttemptBudgets[id]).toBe(0)
+    const almost = update(0.99)(funded)
+    expect(almost.purchased[id]).toBe(1)
+    expect(update(0.01)(almost).purchased[id]).toBe(2)
+  })
+
+  it('waits for funds and does not spend banked attempts on the second buy immediately', () => {
+    const broke = update(4)(buy(starting(0)))
+    expect(broke.purchased[id]).toBe(0)
+    const after = update(0.1)({ ...broke, resources: { ...broke.resources, [MONEY_ID]: 1e8 } })
+    expect(after.purchased[id]).toBe(1)
+    expect(after.autobuyerAttemptBudgets[id]).toBe(0)
+  })
+
+  it('does not affect disabled autobuyers, isolated runs, or a tier already bought by hand', () => {
+    const live = buy(starting())
+    expect(update(0.1)({ ...live, autobuyersEnabled: { ...live.autobuyersEnabled, [id]: false } }).purchased[id]).toBe(0)
+    expect(update(0.1)({ ...live, runLevers: {} }).purchased[id]).toBe(0)
+    expect(update(0.1)(buyTier(id)(live)).purchased[id]).toBe(1)
+  })
+
+  it('applies independently when a later tier unlocks', () => {
+    const live = buy(starting())
+    const later = TIER_DEFINITIONS[1]
+    const prepared = {
+      ...live,
+      autobuyers: { ...live.autobuyers, [later.id]: 1 },
+      purchased: { ...live.purchased, [id]: 1 },
+      everUnlockedTierIds: { ...live.everUnlockedTierIds, [later.id]: true },
+    }
+    expect(update(0.1)(prepared).purchased[later.id]).toBe(0)
+    const revealed = { ...prepared, purchaseLevels: { ...prepared.purchaseLevels, [id]: 3 } }
+    const first = update(0.1)(revealed)
+    expect(first.purchased[later.id]).toBe(1)
+    expect(first.purchased[id]).toBe(1)
+    expect(update(1.9)(first).purchased[later.id]).toBe(1)
+    expect(update(2)(first).purchased[later.id]).toBe(2)
+  })
+
+  it('uses the same first-buy rule during offline progress', () => {
+    const live = buy(starting())
+    expect(applyOfflineProgress(1, boostEngine.AUTOBUYER_UNIT_BATCH)(live).purchased[id]).toBe(1)
+    expect(applyOfflineProgress(2, boostEngine.AUTOBUYER_UNIT_BATCH)(live).purchased[id]).toBe(2)
+  })
+})
+
 describe('Cache Warm', () => {
   const kb = TIER_DEFINITIONS[0].id
   const blockSize = DEFAULT_PURCHASE_BLOCK_SIZE
@@ -9346,7 +9432,7 @@ describe('scaleUpGame', () => {
       computeFlopsAutobuyersEnabled: { [flopId]: false },
     }
     const after = scaleUpGame(state)
-    expect(after.era).toEqual({ count: 2 })
+    expect(after.era).toEqual({ count: 2, resetTrends: expect.any(Object) })
     expect(after.eons).toEqual({ balance: 7 })
     expect(after.hyperscalerCount).toBe(4)
     expect(after.eonsUpgrades).toEqual({ someUpgrade: 3 })
@@ -9661,7 +9747,7 @@ describe('overclockGame', () => {
       computeFlopsAutobuyersEnabled: { [flopId]: false },
     }
     const after = overclockGame(state)
-    expect(after.era).toEqual({ count: 2 })
+    expect(after.era).toEqual({ count: 2, resetTrends: expect.any(Object) })
     expect(after.eons).toEqual({ balance: 7 })
     expect(after.hyperscalerCount).toBe(4)
     expect(after.eonsUpgrades).toEqual({ someUpgrade: 3 })

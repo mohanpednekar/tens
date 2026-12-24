@@ -438,7 +438,7 @@ live inside the selected tier):
    it is the highest tier whose charge is automated, else the active boost's own tier, else Cells. The 3 preset buttons share the row equally
    (`flex: 1 1 0`).
    Before `intro.computeMergePageUnlocked` (no tier rows yet) they render in the top card for Cells:
-   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, a 10-hour Eco boost from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width preset picker (`aria-label="auto boost preference"`, the preset for Sprint rewards spent at once) live on Firmware → Automation → Power Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
+   The timer bar / idle status line live above the (pre-merge-chain) `BoostCard`. Auto Boost has no purchase: it runs at login (`applyLoginAutoBoost`, the Default Boost preset from the highest automated tier when no Boost runs) once any tier's charge is automated, and Power pre-selects the highest automated tier on arrival; its on/off Switch (`intro.computeAutoBoostEnabled`, `setComputeAutoBoostEnabled`) and its full-width Default Boost picker (`aria-label="default boost preference"`, also used for Sprint overflow; Eco until changed) live on Firmware → Automation. Firmware reveals (`isPerksPageRevealed`) on the first Prestige OR as soon as any Auto-charge boundary is bought, so these controls are never unreachable; Power carries none of them.
    (a `<section aria-label="boost">`, no visible heading); the tier list below it has none either.
    a. The pre-chain card shows which Factory tiers Cells boost; in the chain, each tier header
       shows coverage instead. Above the three choices, the shared price line is
@@ -554,7 +554,7 @@ live inside the selected tier):
   same "prestige gold" token `Button`'s own `prestige` variant resolves to — no visible border/color
   change otherwise, since the disabled/enabled convention used elsewhere in the app relies on button
   `color`, which this plain `<section>` doesn't have). It's an additional, optional way to trigger
-  Prestige alongside the `TopPurgeBar`/`FullScreenOverlay` buttons. Before `canPurge`, none of
+  Prestige alongside the `TopPurgeBar`/Purge reward dialog buttons. Before `canPurge`, none of
   these props are set, so the card stays a plain, non-interactive display exactly as before. The Money
   display card never gets `$actionable` — only the PP display can trigger Prestige.
 - **Money hero + byte-power / Prestige progress.** The Money `CenteredCard` renders a `MoneyHero`
@@ -598,12 +598,11 @@ live inside the selected tier):
   `components/AppNav`), always visible regardless of scroll position — `RootDiv`'s own bottom
   padding reserves a fixed `PURGE_PROGRESS_BAR_HEIGHT` (2.5rem, single-line, never wraps) so
   page content never scrolls out from underneath it. Its `PurgeProgressTrack` renders the
-  `"N% to Purge"` label (`PurgeProgressLabel`) INSIDE the bar itself, centered over a
-  `progressFill` gradient (imported from `components/Button`, `$progressColor:
-  theme.color.accent`; its `$percent` reaches the fill stops through `.attrs(withProgressVars)`) — the same low-alpha progress-fill convention the Buy/Upgrade buttons use
-  for their own cost-progress fills, already contrast-validated for `theme.color.text` on top of
-  it (see `tokens.contrast.test.js`) — rather than a separate label rendered below a solid fill
-  bar. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
+  `"N% to Purge"` label (`PurgeProgressLabel`) inside the bar itself, over an opaque fill
+  mixed from 38% accent and surfaceSunken; its unused track and outer dock are transparent.
+  The fill stop remains driven by `.attrs(withProgressVars)`; text contrast is audited in
+  `tokens.contrast.test.js`. Googol and alternate Sprint goals retain the ordinary shared
+  `progressFill` gradient and opaque dock. Its own `VisuallyHidden role="progressbar"` reuses `getPurgePercent`. When the `game` prop carries `goal` (`{ percent, label, ariaLabel }` — a Daily challenge run rendered through this page), the bar shows that goal instead (`aria-label="goal progress"`).
 - **HUD-scoped muted/accent text.** The PP header line's "N PP" figure renders via `HudMutedText`/
   `HudGoldText` — a fork of the app-wide `MutedText` (still hardcoded `#a3a3a3`, still used by
   `TierList`/`ScaleUpCard`/`GlobalTickspeedCard`) — token-driven
@@ -655,7 +654,7 @@ live inside the selected tier):
   never touches the disclosure. None of these is prose about *how* the mechanic works, only
   *what its current numbers are*.
 - **Page title.** The MainPage heading is a centered `<h1>Byte Factory</h1>` (screen name; AppNav short label **Factory** — not the game name
-  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
+  “Tens”). It yields — visually hidden, kept as an h1 for screen readers — while a challenge banner, purge-available banner, daily-run goal (`game.goal`), or boost timer occupies the top. The compact challenge banner keeps elapsed time, actionable status, and a Purge target only if the challenge changes it up front; the title opens a list of individual rules and Exit. Before completing F1, a compact F1? next-action cue appears at early learning steps and at the final Purge. Its optional disclosure contains the full hint; later runs have no cue. The iPhone page tops use a 0.375rem gap in addition to the system safe-area inset; other devices retain their existing spacing. The purge progress bar itself is pinned to the *bottom*, above AppNav. Top-level destinations (Foundry → Power → Compute → Factory → Firmware → Challenges → Arena → Progress → Stats → Manual → Settings) live in
   `App.jsx`'s shared `AppNav`, not as header buttons here.
 - **Buy button.** Manual Buy always grabs as many units as are currently affordable up to the current
   level's cost-block boundary (`getTierAffordableQuantity`/`buyTierQuantity`, capped against
@@ -692,48 +691,23 @@ automation pause toggle live on the separate **Firmware** page (below). Mileston
 between Factory and Challenges), shown once `isPerksPageRevealed` (first Prestige or
 Reboot, any Auto-charge bought, or an unlocked Buy max) and lit by `getNavAttentionDetails().perks` for affordable manual PP and Kernel purchases, separate from Factory’s
 attention. Header shows the spendable PP (`aria-label="purge points display"`) once the first Purge/Reboot has happened. Shared `PageTabs`
-(icon + label, roving tabindex; Automation after a Purge or with a Power automation, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
+(icon + label, roving tabindex; Automation after a Purge or with a Power automation, Upgrades after a Purge, Prestige after a Purge or with Buy max, Kernels after a Reboot; the first visible one is the fallback; Purge Points / Global Automation / Tier Autobuyers categories wait for the first Purge) (`role="tablist"`, `aria-label="firmware view"`; full description in
 `aria-label`/`title`). Entering Firmware opens Automation when it is visible. Reselecting the active
 Firmware destination cycles through its visible tabs in display order, including Kernels when unlocked.
-Rows are grouped **by feature, not by purchase kind** — an automation's unlock, pause toggle and speed
-chain are one row (they used to be split across Unlocks / Upgrades / Toggles tabs; see
-`docs/DESIGN_HISTORY.md`):
-- 🤖 **Automation** (`open automation`, `aria-label="automation perks page"`) — every automation as one
-  compact `AutomationRow` **cell** in a `CellGrid`, laid out for the capped end state: a maxed
-  automation is a single line, label + Switch, nothing else (its interval moves to the cell's `title`).
-  Before the cap the head also carries a terse inline interval (`InlineMeta`, `formatIntervalShort`:
-  `64s`, `2.9s`, `212ms`; a tier autobuyer at the 10 ms floor shows only its bulk `×N`, up to 1024) —
-  never its own line — and the ⏫ speed upgrade or 🏁/🔒 challenge chip sits at the end of the head line
-  (`inlineAction`; tier cells shrink it via `InlineAction $narrow`), dropping below only when it doesn't
-  fit (visible text is the cost only — the doubling to `M/buy` is in its `aria-label`/`title`; every tier
-  autobuyer chain starts at 10 PP, every tier tickspeed autobuyer chain at 100 PP). Locked: a 🔒
-  `MilestoneBadge` in the head (`"<subject> unlocks at <unit> N"` + hidden progressbar) — every automation (global, tier, tier tickspeed) unlocks by Purge count; there is no PP unlock button. The Switch (`aria-pressed`, `aria-label`
-  e.g. `"Auto Scale Up automation"`, `"<tier>'s autobuyer"`) sits at the head's right; the status is
-  `"<name> active|paused"` (`role="img"`). Tier autobuyers: one `TierPair` card per tier (`aria-label="<tier> automation"`, the tier's Factory
-  accent stripe, grid `1.8rem | 1fr | 1fr`) under a `TierTableHead` (`Tier · ⚙ Tickspeed · 🤖 Buy`, aria-hidden) =
-  tier symbol, then the tickspeed autobuyer half (left — where the Factory row's tickspeed button sits) and the
-  autobuyer half (right — where Buy sits); each half is an icon-less `bare` `$narrow` `inlineAction`
-  `AutomationRow` (the header names the column; the status stays as a hidden `role="img"`), so a tier is one line
-  at 430px. Once **every** tier's two autobuyers are owned, fully upgraded and challenge-free
-  (`tierAutomationFullyUpgraded`), the table becomes a 5-up `TileGrid` (`tier autobuyer tiles`): one `Tile` per
-  tier (`"<tier> automation"`) = accent-coloured symbol + two `TileToggle`s ⚙ / 🤖 (same `aria-label`s and
-  `aria-pressed` as the Switches, dot = on/paused). *Compute Autobuyers* is always that tile grid
-  (`compute autobuyer tiles`): owned tiles show a `TileToggle` (`on`/`paused`, aria-label
-  `"<Name> (<Output>) autobuyer"`), locked tiles a `MilestoneBadge` rendered `🔒 R<n>` (Reboot). Global cells are
-  `minmax(18.5rem, 1fr)` (one per row on a phone, two-up wider) and pass `inlineAction`: each head is name (grows) · interval ·
-  action (challenge/upgrade button, glyph hidden, colour-coded; an empty fixed-width slot when maxed) · the pause Switch, which is
-  permanent and always flush right (tier cells use the same order) — one line whenever it fits; the
-  head wraps (`CellHead $wrap`) so a very long cost drops the button to its own line rather than
-  ellipsizing the name. Categories: *Global Automation* (cells
-  `"<name> row"`, owned + next only, Auto Accelerate → Auto Scale Up → Auto Restage → Auto Overclock → Auto Purge; Restage
-  and Scale Up both need Accelerate, Overclock needs both, Purge needs Overclock — engine-enforced),
-  *Tier Autobuyers* (progressive reveal: owned tiers plus the next to unlock, no hidden-count line; Global Automation likewise lists owned rows + the next one; halves
-  `"<tier> tickspeed autobuyer"` / `"<tier> autobuyer"`), *Power Automation* (once any tier's Auto-charge is bought on Power: an `auto-charge row` pause Switch — `computeAutoChargeEnabled` — plus an `auto boost row` Switch and the full-width spent-Sprint-reward preset picker), *Compute Autobuyers* (Era milestones, once the Flops page is unlocked; no speed chain).
-  Each milestone appears only here — `MilestonesPage` doesn't repeat them.
+Rows are grouped by feature, with operation and acquisition on separate screens:
+- 🤖 **Automation** (`open automation`) — owned automations only: current interval when applicable,
+  on/off switches, Auto Purge conditions and Power automation preferences (the shared Default Boost picker appears once Power is revealed; charge and boost switches require an automated tier). The normal Firmware navigation opens Upgrades. Fully owned Factory tier controls use compact tiles.
+- ⏫ **Upgrades** (`open upgrade controls`) — after the first Purge, shows global and tier automation
+  milestones, challenge gates and PP speed upgrades. Owned rows show their current interval (plus the
+  purchase multiple when bulk buying applies); locked rows show only their requirement, never a speed.
+  Compute autobuyers list locked Reboot milestone tiles here; purchase of Power Auto-charge stays on Power.
+  The existing progression gates and owned-plus-next tier reveal are unchanged. In both screens, labels
+  stay left and the control group aligns to the right and wraps within its own column; the two tier columns remain
+  aligned under Tickspeed and Buy.
 - ✦ **Prestige** (`open prestige`, `aria-label="prestige perks page"`) — perks that stand alone:
   *Purge Points* (Speed bonus 1 PP, Sleep mode 4 h → 24 h ladder, Compression leveled upgrade, Cache Warm 20 PP,
   Playtime bonus 100 PP, Overflow mode — locked until Auto Purge's interval ≤ `OVERFLOW_MODE_MAX_INTERVAL_SECONDS`)
-  *Sprints* (Rewards: Ask / Save / Spend, `components/TrialRewardToggle`, `daily.rewardChoice`; needs Power + Sprints) and *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
+  *Purchasing* (Buy mode: Bytes (code `level`, default) / Bits (code `single`), `components/BuyModeToggle`; Buy max: locked until the Click fast, buy max achievement, then `components/BuyMaxToggle`). Every row is an `UpgradeRow`:
   the name is a button (`"<name> details"`, `aria-expanded`) toggling a full-width description
   (`"<name> description"`); under the name one short, plain value line (`"<name> value"`) — usually
   `now → after` while buyable (e.g. "Time away: up to 4h → 8h"), the current effect once owned/maxed, or a plain
@@ -745,7 +719,7 @@ once (halves icon-less under the column header); Flops tiles show the tier symbo
 the redundant `Auto` (`Speed Up`, `Restage`, …, `Boost`) since the category heading already says it. Factory's Accelerate / Restage / Scale Up / Overclock cards share
 `featureCard(accent)` (neutral border + 3px left accent edge, 1rem heading; a grid row whose padding, gap and button track mirror `TierLine` at every breakpoint via `--feature-button-width` — 9rem / 7.9rem / 7.3rem / 6.9rem — so edges line up with the tier rows; opening the disclosure drops the button under the text); Factory carries no
 "Auto" labels — automation status and toggles live only on Firmware.
-Tab dots: Automation `automation perk available` (`hasAffordableAutomationPerk`: an automation unlock
+Tab dots: Upgrades `automation upgrade available` (`hasAffordableAutomationPerk`: an automation unlock
 or Auto Purge speed level), Prestige `prestige perk available` (`hasAffordablePrestigePerk`:
 Compression). Every PP button keeps the shared live
 progress fill + hidden `role="progressbar"` (`PpPurchaseButton`); see "Accessibility" below.
@@ -854,7 +828,7 @@ tier the way it used to). `getScaleUpTargetTier(state)` (`engine.js`) determines
 level the card's button currently reads against; `getScaleUpRequirement(state)` determines the
 level it requires. There is no equivalent card for Prestige — the bottom Prestige panel that used to
 mirror this pattern (via a `purgeCardEverRevealed` flag) was removed as purely informational and
-redundant with the `TopPurgeBar`/`FullScreenOverlay`/PP-display-as-button ways to trigger Prestige
+redundant with the `TopPurgeBar`/Purge reward dialog/PP-display-as-button ways to trigger Prestige
 (see "Prestige and the Googol freeze" below).
 
 Player-facing purchase levels on both reset cards are zero-indexed **completed-level** counts: the
@@ -906,8 +880,7 @@ explanation, so nothing about the accessible name/description regressed.
 (the per-mode 8-hue set in `theme/tokens.js`, replacing the old hardcoded `TIER_ACCENT_COLORS` array)
 by `tierIndex % theme.tierAccents.length` (cosmetic only, kept off text/button colors to avoid
 colliding with affordability semantics — those now resolve from `theme.color.good`/`warn`/`violet`/
-`disabled`/`text`/`textMuted`/`borderStrong` rather than raw hex: `TierDetailsContent`'s
-`ul`, `OwnedText` (token-native span — `text`, `font-weight: 500`), and the
+`disabled`/`text`/`textMuted`/`borderStrong` rather than raw hex: `OwnedText` (token-native span — `text`, `font-weight: 500`), and the
 Buy/tickspeed/XP-consume buttons all migrated in the same pass; the Firmware page's
 own instances of these same shared components are a separate surface and weren't touched), and plays
 a one-shot CSS reveal animation when a tier unlocks *during the
@@ -926,7 +899,7 @@ the tier symbol (`TierNameLabel`, `min-width: 2.2rem` so every row's count start
 and the owned count (`OwnedText`) share the flexible `name` track, then the tickspeed and Buy buttons
 sit in fixed tracks (`6.5rem`/`9rem`; `5.7rem`/`7.9rem` below `40rem`; `5.9rem`/`7.3rem` below `24.5rem`; Buy `6.9rem`, `0.7rem` button text and 4px gaps below `21rem`)
 so the buttons line up as columns down the list. Production is **not** on the row — it is the first
-line of the details disclosure (`Production: +X per delivery`), toggled by the tier symbol. The owned
+tile (`Output`) of the details disclosure, toggled by the tier symbol. The owned
 cell's "Owned: " label is a `VisuallyHidden` span (plus `title="Owned"`) — assert via
 `toHaveTextContent`, not `getByText`. Grid cells use a shared `gridCell` mixin (`min-width: 0;
 overflow: hidden; text-overflow: ellipsis; white-space: nowrap`). `RootDiv` sets
@@ -959,19 +932,20 @@ the span was expressed via a named area or explicit `grid-column` line numbers).
 (a `Set` of expanded tier ids, in `MainPage`) tracks which rows are expanded;
 `TierNameLabel`'s `onClick` toggles it, and its `onKeyDown`
 handles Enter/Space so keyboard operability doesn't regress from what native `<summary>` would give
-for free. `TierNameLabel` sits inside the `<h3>` `TierName`, so the heading stays in the heading-navigation outline. The disclosure's content (a small `<ul>`,
+for free. `TierNameLabel` sits inside the `<h3>` `TierName`, so the heading stays in the heading-navigation outline. The disclosure's content (a `components/ItemDetails` tile grid,
 see below) is `TierDetailsContent`, a plain `grid-area: details` div rendered *only* while its tier id
 is in `openTierDetailIds` — collapsed, nothing renders there at all, so the row's `details` grid line
 contributes zero height, an even more compact collapsed footprint than a visible "Details" line would
 give, and (being a normal, non-`display: contents`-promoted grid item) correctly spans the full row
 width when expanded.
 
-Only the name toggles — the rest of the tile (and the Owned count) is inert, so Buy/tickspeed clicks can never also toggle it. Expanding it lists,
-in the `<ul>`: the tier's per-delivery production (`Production: +X per delivery`), its base tickspeed (`getTierBaseTickSpeedSeconds`, from `layers.js`) and effective
-tickspeed (`getEffectiveTierTickSpeedSeconds`, with the contributing tier/global tickspeed multipliers
-named inline), the purchase milestone multiplier and the lifetime purchase count driving it
-(`getPurchaseMilestoneMultiplier`), the Scale Up multiplier (only shown once `scaleUpCount > 0`), any Power boost description,
-and the tier's cost/produces resource symbols. This — plus the
+Only the name toggles — the rest of the tile (and the Owned count) is inert, so Buy/tickspeed clicks can never also toggle it. Expanding it shows
+`ItemDetails` stat tiles: **Output** (per-delivery production, Bytes spelled out, hint `Every Xs` =
+effective tickspeed from `getEffectiveTierTickSpeedSeconds`), **Next level** (progress through the
+current purchase block, hint `Buys spend bits`), **Purchase bonus** (`getPurchaseMilestoneMultiplier`
+with the lifetime purchase count, only above ×1) and **Scale Up bonus** (only above ×1). A muted note
+below joins with ` · ` the base tickspeed (`getTierBaseTickSpeedSeconds`, only when it differs from the
+effective one), the tier/global tickspeed multipliers (only above ×1) and any Power boost description. This — plus the
 tickspeed button's own `title` tooltip — is now the only place `MainPage` surfaces a tier's
 base/effective tickspeed numbers at all, now that the compact per-tier badge that used to show the
 cumulative bonus at a glance is gone (see "No per-tier automation icon on the Factory view row" above).
@@ -1005,7 +979,7 @@ Uses the default `IntersectionObserver` threshold (`0`), so a row only collapses
 overlap with the viewport — "scrolled beyond screen," not merely partially cut off — and is guarded
 for environments without `IntersectionObserver` (e.g. jsdom in tests), where a disclosure simply
 stays open once expanded. The native `<details>`-based `Disclosure` instances elsewhere on this page
-(`GlobalTickspeedCard`/`OverclockCard`/Firmware → Automation's tier milestone badges — see
+(`GlobalTickspeedCard`/`OverclockCard`/Firmware → Upgrades' tier milestone badges — see
 "No description prose on this page" above) do **not** auto-collapse on scroll — there's no
 auto-collapse hook wired to them; each stays open until the player clicks its
 heading again, which is enough for a short one-line body that isn't competing with the rest of the
@@ -1037,16 +1011,17 @@ dismissed or state is reset. Self-dismisses via a countdown (`OFFLINE_NOTICE_AUT
 the single button's `$progress` fill — the 100% offer where available, else "Continue" — then an opacity
 fade (`OFFLINE_NOTICE_FADE_MS`, 400ms) before `dismissOfflineProgress` removes it.
 
-**Prestige surfaces (#139).** The first-run freeze uses `FullScreenOverlay` (`role="dialog"`
-`aria-modal="true"` `aria-label="Purge required"`) with a blurred scrim (`rgba(0,0,0,0.78)`) and a
-token-driven `FullScreenCard` (`surfaceRaised` panel with a `warn` top border, max 24rem): 💾 icon, "Disk full"
-`warn` heading, "Production stopped" (`PurgeMutedText`), a `DiskFullReward` line ("+N Purge Point(s)" from
-`purgeAwardPreview`, `warn`), a `DiskFullEffects` `<dl>` of two equal centered columns (Resets: Bits, tiers,
-Accelerate / Keeps: Purge Points, Foundry) and a full-width "✦ Purge now" button — everything on one center axis. Repeat-run reminders use `TopPurgeBar`
-(`surfaceRaised` + `warn` bottom border + `shadow.sm`) with the same `PurgeMutedText` + a
-`variant="prestige"` `$pulse` button. Both prestige buttons keep their existing `aria-label`s; the
-full-screen button still auto-focuses on mount. Presentation gates (`showFullScreenPrompt` /
-`showTopPurgeBar`) are unchanged.
+**Prestige summaries and reset confirmations.** When Factory production halts, the reward
+summary opens automatically (Disk Full for the first Purge). It shows Gain, Keep and Lose
+and a single Purge or Complete challenge action. These summaries are not confirmations and
+do not use their display counters. Active Auto-Purge or Overflow prevents the automatic screen.
+
+Optional resets, including an Overflow Purge, keep their Cancel action. The device tracks
+confirmations in `tens_reset_confirmations_v1`, independent of saves and iCloud. Each reset
+type has ten displays, with individual Scale Up tier counters and twenty for QB. The final
+display requires a second acknowledgement; cancelling it leaves it available. Active
+automation and actions with exhausted counters do not open a confirmation. The first ten
+Scale Ups preview their next unlock next to the button; QB points to Overclock.
 
 Once `isProductionFrozen(state)` is true, every control except Prestige disables — see "Prestige and
 the Googol freeze" below.
@@ -1099,9 +1074,9 @@ per-unit rate and the 4dp multiplier. Buy keeps its aria-label
 
 ### Challenges and Arena — `ChallengesPage` (Factory) and `ArenaPage` (Sprints) (#1139, #1374)
 
-Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena opens to Sprints (page id `'arena'`). Eligible builds show Min It (page id `'minute'`) as a separate Arena screen next to Sprints, with the subtitle "Minute to Win It". Compact navigation cycles to it; the wide rail gives it its own item. There is no public matchmaking. Duels start with two ready players; groups start when the room creator starts the round with 2–6 ready friends. Live matches and Solo Practice use the standard Factory generator rows and Accelerate card with an isolated tournament save. The normal Factory balance card sits at the top under the page title, without a second balance readout. The seeded goal is below the balance and above the Factory actions. A short visual intro outside the round offers one free solo round per installation before the normal lobby. Skipping the intro leaves the free round available in the lobby. The multiplayer lobby shows the attempt bank as ten slots, with a partially filled next slot and a countdown when fewer than ten are available. A full bank has no refill countdown. The free round spends no match attempt, needs no Game Center sign-in, and awards no multiplayer reward. A synchronized ten-second preview shows the seeded state without production or purchases; the full 60-second round starts afterward. In the last ten seconds, the clock pulses red once per second (steady red with Reduce Motion), with quiet ticks from the start of play and a stronger alternating pulse in the last ten seconds on supported iPhones when Game event haptics are on. Prep is silent. The clock sits just below the Factory balance and shares one position across prep and play. The score sits beside its goal, and the tap meter sits immediately above the Factory controls. Unaffordable buttons are disabled, and only successful moves spend taps.
+Challenges shows the Factory challenges below directly — no tabs and no "Factory challenges" section heading until a second challenge type arrives. Arena opens to Sprints (page id `'arena'`). Eligible builds show Min It (page id `'minute'`) as a separate Arena screen next to Sprints, with the subtitle "Minute to Win It". Compact navigation cycles to it; the wide rail gives it its own item. There is no public matchmaking. Duels start with two ready players; groups start when the room creator starts the round with 2–6 ready friends. Live matches and Solo Practice use the standard Factory generator rows and Accelerate card with an isolated tournament save. The normal Factory balance card sits at the top under the page title, without a second balance readout. The seeded goal is below the balance and above the Factory actions. A short visual intro outside the round offers one free solo round per installation before the normal lobby. Skipping the intro leaves the free round available in the lobby. The lobby uses illustrated Duel, Group and Bot mode tiles in a single row. The multiplayer lobby shows the attempt bank as ten slots, with a partially filled next slot and a countdown when fewer than ten are available. A full bank has no refill countdown. The free round spends no match attempt, needs no Game Center sign-in, and awards no multiplayer reward. A synchronized ten-second preview shows the seeded state without production or purchases; the full 60-second round starts afterward. In Solo and bot duels, Exit countdown returns to Min It without using the introductory free round or a bot attempt. It goes away when play starts and is not shown for a room with friends. In the last ten seconds, the clock pulses red once per second (steady red with Reduce Motion), and on supported iPhones with Game event haptics on, play opens with a start buzz, then quiet ticks each second and a stronger alternating pulse in the last ten seconds. The result screen plays one buzz for a win (also the end of a solo round), a loss or a tie, and none when the round has no winner. Prep is silent. The Apple Watch app plays the same pattern (`src/game/minuteHaptics.js`). The preparation clock stays prominent. During play the clock becomes a narrow full-width strip below the Factory balance, leaving the whole row underneath to the objective and scores. The score sits beside its goal, and the tap meter sits immediately above the Factory controls. During a live match the scoreboard ranks all seats by full score, gives ties the same place, and highlights your row. Departed players remain listed but unranked. Older hosts show only the best opponent as a fallback. Solo Practice does not show standings. Unaffordable buttons are disabled, and only successful moves spend taps.
 
-**🏁 Factory** (`FactoryTab.jsx`): a legend (`● done N · ● ready N · ● locked N`, ready counts the
+**🏁 Factory** (`FactoryTab.jsx`): a collapsed How challenges work disclosure, followed by a legend (`● done N · ● ready N · ● locked N`, ready counts the
 active one too), then a 5-column grid (`factory challenge tiles`) of one `<button>` tile per live
 challenge in registry order (F1–F10 tier autobuyers, F11–F20 tier tickspeed, F21–F25 global). Tile =
 `F<n>` + one status line: `✓<best>` (good), the target tag `getChallengeTag` (tier symbol, `⚙`-prefixed
@@ -1110,9 +1085,9 @@ for tickspeed, or the automation glyph 🌐⏩🧬🚀✦) when ready (warn bord
 `"F<n>, locked"` — no codename), `aria-pressed` on the selected one. One detail panel
 (`challenge F<n>`) under the grid shows the selected tile (default: the active challenge, else the
 first ready one): full title + rule (or the unlock condition), then Start / Repeat (same aria-labels as
-before) or the shared `ChallengeExitButton`.
+before) or the shared `ChallengeExitButton`. An eligible uncleared F1 is labelled Guided challenge.
 
-After the cards: a `sprint rewards to claim` row (Save / Spend per unpaid booster reward, only while Ask applies) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
+After the cards: a `pending Sprint rewards` status row (only while both storage and the selected Boost lane are full; automatic retry, no claim buttons) and a `sprint checkpoints` row (missed-day count + one Repair all · 📍 cost button, only while a repair is open).
 
 **🏆 Sprints** (`ArenaPage/SprintsTab.jsx`): streak and Checkpoints, then ten read-only symbols for the latest ten closed UTC Dailies, with today shown once won. A pin marks the tenth win of each clean Daily block, when it awards one Checkpoint. A first Monthly win each period permanently adds 10 percentage points of Factory speed instead. Won, repaired, in-progress, missed and pre-streak days are distinguished by glyph and accessible label. The existing Checkpoint repair action sits by the row and repairs the active gap as a whole; misses older than ten UTC days are excluded, and ten consecutive misses end the streak and remove the repair offer. Below it, one overview tile each for Daily, Weekly and Monthly. Each tile shows cadence, duration, the next UTC reset, and a short, spoiler-free title and hook from the existing seeded objective. A worker produces previews away from the UI thread; the cadence's usual play style is shown if no preview is ready. Run progress, results and eligible rewards keep their existing tiles and actions, including the Monthly replay confirmation and the one-time Open pulse.
 
@@ -1123,7 +1098,7 @@ Inside the run, **Back** stays visible; the pinned objective and timer open the 
 ### Firmware → Automation (#1140)
 
 See the 🤖 Automation bullet above: one-line global rows, a headed tier table with inline challenge chips /
-upgrades, then a tile grid once fully upgraded; Compute autobuyers as tiles.
+upgrades, with the Automation view switching to a tile grid once all tier automations are owned; Compute autobuyers as tiles.
 
 ### Factory feature cards (#1137)
 
@@ -1140,8 +1115,10 @@ backup appears under Saved Progress when configured. Restore purchases is a plai
 (`theme preference`). Tests expand every entry via `expandSettingsSections()` in `App.test.jsx`.
 
 **Milestones** (`MilestonesPage`, Progress → `open milestones`, renamed back from Releases): one card with a
-vertical timeline (`milestones category`), one dot per milestone (aria-label `"<name> milestone reached|not yet
-reached"`, no version numbers), then one `reboot status` line: `⏻ N Reboots · N Kernels ·` eligibility badge.
+vertical timeline (`milestones category`), showing reached chapter names and a fading dotted continuation
+when there are undiscovered chapters. Purge is muted after its gameplay reveal until completed. No prologue,
+duplicate Googol entry, or mission card. After Reboot, the `reboot status` line shows Reboots, Kernels, and
+eligibility.
 
 ### Stats page
 
@@ -1158,6 +1135,20 @@ appear only when meaningful. Recent Prestiges is collapsed by default and shows 
 Reboots together, newest first. Purge durations use the current Factory cycle clock, including credited offline game time;
 Reboot durations use active play since the previous Reboot (or since starting the first save). Legacy Purge records
 without a duration display “Not recorded.” Restarts, challenge repeats without a Purge award, and soft resets are not entries.
+
+**Reset trends** (`ResetTrends.jsx`, right after Factory, open by default): a segmented choice of the soft resets that have history
+and whose bigger reset is revealed by the Manual's own rule (opens on the biggest; no card while there are none), then two panels (side by side from 38rem). The first compares the two newest groups: each one's average time over
+the run numbers both timed (so it can differ from the group's own average in the second panel), how many matched, the Improvement ratio, a line chart by run number (newest solid accent, earlier dashed muted) and a collapsed "Run by run" table. The
+second lists up to 10 groups, newest first: label, run count, average with a bar, and Improvement over the group before it.
+
+- Grouping: Restages by Scale Up, Scale Ups by Overclock, Overclocks by Purge. A group is named after the bigger reset its runs led up to
+  ("Overclock #2" = the Scale Ups between the first and second Overclock of that Purge), with that reset's own parent underneath. Purge numbers stay fixed for a cycle, even if a Challenge win counts as a Purge meanwhile.
+  Restart Purge and Reboot reuse the number, so the abandoned cycle's groups say "ended early".
+- A run's time is `purge.cycleSeconds` since the previous reset of its kind or bigger, so credited Sleep mode time counts.
+- Improvement = the earlier group's average ÷ the later one's, over run numbers both groups timed (`compareGroups`). ×2 = twice as fast.
+- `era.resetTrends` keeps 10 groups per kind and the first 20 runs of each (`count` keeps counting); it survives everything but a full Reset.
+  Challenge, Sprint and Hackathon runs are never recorded. Older progress has no history: the run in progress at the update has no time, and
+  Overclocks or Restages whose number in the current group can't be known are skipped until the next bigger reset.
 
 ### Foundry open pool (#1142)
 

@@ -69,11 +69,27 @@ const ToastTitle = styled.div`
   text-transform: uppercase;
 `
 
-const ToastReward = styled.div`
+const ToastSubtitle = styled.div`
   color: ${props => (props.$secret ? INCOGNITO.muted : props.theme.color.textMuted)};
   font-size: 0.8rem;
   margin-top: ${props => props.theme.space.xs};
 `
+
+const RewardRow = styled(ToastSubtitle)`
+  border-top: 1px solid currentColor;
+  color: ${props => (props.$secret ? INCOGNITO.edge : props.theme.color.good)};
+  font-weight: 600;
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+`
+
+const ToastReward = ({ children, ...props }) => (
+  <RewardRow role="group" aria-label="Reward" {...props}>
+    <span aria-hidden="true">🎁&nbsp;</span><span>{children}</span>
+  </RewardRow>
+)
 
 const ToastExpand = styled.button`
   position: absolute;
@@ -134,7 +150,7 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
       onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { gestureStart.current = null }}>
       <ToastTitle $secret={def.secret}>{def.secret ? '🕵️ Secret unlocked' : 'Achievement unlocked'}</ToastTitle>
       {def.secret ? <SecretName>{def.name}</SecretName> : def.name}
-      {def.unlockFlavor && <ToastReward $secret={def.secret}>{def.unlockFlavor}</ToastReward>}
+      {def.unlockFlavor && <ToastSubtitle $secret={def.secret}>{def.unlockFlavor}</ToastSubtitle>}
       {reward && !def.toastRewardInDetails && <ToastReward $secret={def.secret}>{reward}</ToastReward>}
       {gestures.tapExpand && (
         <ToastExpand type="button" aria-label={`Details for ${def.name}`} aria-expanded={showDetails} aria-controls={detailsId}
@@ -149,7 +165,7 @@ const AchievementToast = ({ def, gestures, expanded, toggleDetails, dismiss }) =
       {gestures.swipeDismiss && <ToastDismiss type="button" aria-label={`Dismiss ${def.name}`} onClick={dismiss} />}
       {gestures.tapExpand && (
         <div id={detailsId} hidden={!showDetails}>
-          {showDetails && def.trigger && <ToastReward $secret={def.secret}>{def.trigger}</ToastReward>}
+          {showDetails && def.trigger && <ToastSubtitle $secret={def.secret}>{def.trigger}</ToastSubtitle>}
           {showDetails && (def.toastRewardInDetails ? def.bonus ?? reward : def.bonus !== reward && def.bonus) &&
             <ToastReward $secret={def.secret}>{def.bonus ?? reward}</ToastReward>}
         </div>

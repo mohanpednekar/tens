@@ -4,6 +4,10 @@ Guidance for Claude Code (claude.ai/code) in this repository. It documents **cur
 signatures, constants, state shape, conventions. For the *why* (superseded formulas, incident
 write-ups, empirical simulation results, UI trade-offs), see `docs/DESIGN_HISTORY.md`; check it before
 changing a formula, workflow, or mechanic a past iteration may already have tried and rejected.
+Rules shared by every repo (task ownership, PR habits, model delegation) come from the `basics` plugin
+(`mohanpednekar/.github`; see "Interactive session startup"); this file wins where they differ, as do this
+repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
+cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
 ## Task ownership
 
@@ -54,8 +58,8 @@ through visible subtabs with wraparound.
 (wide rail destinations in progression order; Upgrades opens the "Firmware Upgrades" page) — not a router (see "Architecture"):
 `ByteFoundryPage` (tap-to-earn bootstrap; a one-time-ever mandatory gate on a save's very first cycle,
 until the first Storage Pool disk is built — never again after that, permanently revisitable),
-`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ✦ Prestige
-tabs — one row per automation spanning unlock → pause → speed; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Sprints: reward choice; Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
+`MainPage` (tier ladder), `PerksPage` (Firmware, after first Prestige or once Buy max is unlocked: 🤖 Automation / ⏫ Upgrades / ✦ Prestige / ⏻ Kernels
+tabs — owned pause controls and current intervals in Automation; unlock milestones and speed purchases in Upgrades; Prestige: Speed bonus, Sleep mode cap, Compression, Cache Warm, Playtime bonus, Overflow mode; Power Automation: shared Default Boost (Eco unless changed); Purchasing: Buy max), `InfoPage` (Manual), `ComputePage`/`ComputeFlopsPage` (Power
 once Foundry Compute unlocks; PP Flops Compute at 100 PP). `StoragePage` is not an AppNav destination —
 disk arrays live under Foundry as continuous Data Stream + Storage sections on the same screen (no
 second-level tabs). Progress (Achievements, the default subtab, then Milestones, then Dark web once a secret is earned), Stats, Manual, and Settings stay accessible during the Byte Foundry gate.
@@ -110,7 +114,10 @@ behind a dependency's engines floor — #771) then `yarn test`, printing a `✅`
 an informational AI-file cost-hygiene staleness note (below; it fetches `origin/main` first if the clone
 lacks it). Always exits 0; idempotent, non-interactive. Interactive-only — `autonomous-maintenance.yml`
 does its own setup. A second `SessionStart` hook (`.claude/hooks/install-graphify.sh`) installs the graphify CLI
-in Claude Code cloud sessions only (see "graphify"). The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
+in Claude Code cloud sessions only (see "graphify").
+`.claude/settings.json` also enables the `basics@mohan-basics` plugin, whose `SessionStart` hook prints the
+shared baseline rules where the plugin is installed.
+The `claude-code-action` harness refuses `Write`/`Edit` under `.claude/` in unattended
 runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so `.claude/settings.json`/
 `.claude/hooks/` change only from interactive sessions.
 
@@ -134,19 +141,18 @@ one to four short steps. Automatic versioning replaces the placeholders at relea
 
 ## Pull requests
 
-Always create a PR after pushing a branch — don't ask first. Applies to every change in this repo.
-
-Open PRs as drafts, but keep one draft only while real known work is pending (queued commit, fix in
-progress, unrun tests); **always** mark ready the moment it is genuinely finished (local checks pass, nothing further
-planned — maintainer standing rule), since a draft is never reviewed or merged. Autonomous and interactive alike.
+Always create a PR after pushing a branch, without asking. Open it as a draft, keep it draft only while
+real known work is pending (queued commit, fix in progress, unrun tests), and **always** mark it ready the
+moment it is genuinely finished (local checks pass, nothing further planned — maintainer standing rule): a
+draft is never reviewed or merged. Autonomous and interactive alike.
 Where GraphQL/`gh pr` porcelain is refused (Claude Code Remote), PR-state operations use REST under
 `repos/{owner}/{repo}/pulls/N/ccr/` (`ready_for_review`, `review_threads`, `comments/{comment_id}/resolve`).
 
 **Verification effort scales with how public the PR is**: one `yarn test` per coherent batch (not per
 edit) before opening; one full local check at draft creation; once ready, repeated adversarial review
-rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow reviews, fixes or
-merges PRs — that's the daily **PR babysitter** scheduled routine (Claude Code Remote; don't add a
-workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
+rounds (Claude plus any bots/humans) until nothing new turns up. No GitHub workflow reviews or fixes PRs,
+and only `auto-merge.yml` (below) arms merges — the rest is the daily **PR babysitter** scheduled routine
+(Claude Code Remote; don't add a workflow). Detail: `docs/AUTOMATION.md` "PR babysitter" / "PR review & testing cadence".
 
 **After the final commit** on a finished PR (nothing further planned; local checks green), always run the
 adversarial `code-reviewer` subagent (`.claude/agents/code-reviewer.md`) against that head SHA before
@@ -160,13 +166,15 @@ considering the session done, and post its marker as a PR issue comment:
 next final commit so the marker matches the new HEAD. Never force-merge, push to `main`, or GitHub-approve
 your own PR.
 
-**Auto-merge — only the PR babysitter routine enables it** (maintainer standing rule, reversing a
-2026-11-21 decision; merge method `merge`; repo setting "Allow auto-merge" must stay on), only on a PR
-eligible for direct merge (every exclusion below: workflow-control, `revert-deploy/*`, hold labels, drafts)
-with an `APPROVE` marker for the current head (`release/next`: a passing `verify-pr`), no conflicts and no
-unresolved threads; pending checks don't block arming. Workflows, autonomous runs and other agents never
-enable it. Accepted trade-offs (required-checks-only, out-of-order landing, no disarm on a later push):
-`docs/AUTOMATION.md` "Auto-merge".
+**Auto-merge — `auto-merge.yml` arms it once CI passes** (maintainer decision 2026-12-21, replacing the
+babysitter-only rule; shared workflow in `mohanpednekar/.github`; merge method `merge`; "Allow auto-merge"
+must stay on). It arms on the maintainer's PRs when `CI` has succeeded on the head commit, with no
+adversarial `APPROVE` needed, and disarms on a new push, a CI failure or a hold label. Never for drafts,
+forks, `hold`/`do-not-merge`/`wip`, branches that workflows or agents open (`claude/auto-*`, `claude/team-*`,
+`claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`, `chore/graphify-upgrade-*`,
+`cursor/*`, `devin/*`), `revert-deploy/*`, `release/next`, or any PR touching a workflow-control file
+(the CODEOWNERS list). No other workflow, autonomous run or agent
+enables it. Detail and trade-offs: `docs/AUTOMATION.md` "Auto-merge".
 
 **Direct merge (maintainer standing rule):** maintainer-driven interactive sessions and the PR babysitter
 merge any PR here directly (`gh pr merge --merge`; REST `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=merge` where `gh` porcelain/GraphQL is refused, e.g. Claude Code Remote / `merge_pull_request`) once it is green: mergeable (no
@@ -183,17 +191,16 @@ roles) keep their never-self-merge rule. The babysitter processes PRs in ascendi
 **Merge-when-met rule (maintainer standing rule):** once the requested behavior is delivered and the
 green-and-`APPROVE` conditions hold, merge rather than hold for polish — leftovers become a follow-up PR.
 
-Once anything is pushed to an open PR, stay on it: check CI and review comments (human and bot — Copilot,
-Codex, etc.) and address every actionable item — fix directly if small and confident, ask first if
-ambiguous or architecturally significant. Repeat check → address → push until status quo (no new
-actionable comments and CI green, or only pre-existing/out-of-scope failures), not just one round.
+Once anything is pushed to an open PR, stay on it: check CI and every review comment (human and bot —
+Copilot, Codex, etc.); fix small, confident items directly, ask first if ambiguous or architecturally
+significant. Repeat check → address → push until status quo (no new actionable comments and CI green, or
+only pre-existing/out-of-scope failures), not just one round.
 
-**Explicitly mark each review thread resolved once handled** — reply with what you did (fixed, or why no
-action is needed), then resolve it (`resolve_review_thread` or GraphQL-based `scripts/resolve-pr-threads.sh`; REST `ccr/` above
-where GraphQL is refused). Every thread, including a bot's informational comment: branch
-protection requires all conversations resolved, so one unresolved thread blocks the merge indefinitely.
-"Reply and resolve" is a mandatory pair; sweep the PR's full thread list (not just freshly notified ones)
-before calling it finished.
+**Reply to and resolve every review thread once handled** (a mandatory pair) — say what you did (fixed, or
+why no action is needed), then resolve it (`resolve_review_thread`, GraphQL-based
+`scripts/resolve-pr-threads.sh`, or REST `ccr/` above where GraphQL is refused). Bots' informational
+comments too: branch protection requires all conversations resolved, so one open thread blocks the merge
+indefinitely. Sweep the PR's full thread list, not just freshly notified ones, before calling it finished.
 
 Keep PRs green through genuine fixes only — never `--no-verify`, never disable or delete a failing test,
 never weaken a check to get past it. If a check itself is wrong, flaky, or needs updating, fix its definition instead.
@@ -267,7 +274,7 @@ assignments idempotent on every `autonomous-maintenance.yml` run.
 ## Automation workflows
 
 Workflows under `.github/workflows/` run unattended and open PRs, but none follows up on, refreshes or
-merges PRs, or enables auto-merge (the PR babysitter routine does; "Pull requests"). Git/GitHub writes use
+merges PRs (the PR babysitter routine does; "Pull requests"), and only `auto-merge.yml` enables auto-merge. Git/GitHub writes use
 the `GH_AUTOMATION_PAT` secret, not `GITHUB_TOKEN` (whose pushes/merges can't trigger other workflows;
 read-only guard steps, the deploy-failure alert, `devin-workflow-health.yml` and `deploy.yml` use
 `GITHUB_TOKEN`). The PAT has `Workflows: write`, so autonomous runs may push `.github/workflows/**` changes
@@ -286,7 +293,7 @@ Phase B (maintenance menu). A genuine out-of-scope bug noticed mid-run gets a `c
 pipeline — covers shared helpers (`.github/actions/setup-node-yarn` — trusted refs only;
 `scripts/claude-deny-settings.sh`), the PR babysitter routine, every other workflow (`devin-*`, `release`,
 `main-ci-heal`, `revert-deploy`, `automation-self-heal`, `codeql`, `mutation-testing`, `mobile-build`,
-`macos-runner-retry`, `graphify-weekly-upgrade`), the
+`graphify-weekly-upgrade`), the
 slot schedule, #62 checklist verification (#63; a new manual-only prerequisite adds a line to #62 and, if
 API-checkable, to `scripts/verify-maintainer-checklist.mjs`'s `CHECKS`), the `## RUN SUMMARY` step (#74),
 the Ideas-discussion feed (#66), and guard-feed bounds (any new feed passes an explicit `--limit` + display
@@ -296,8 +303,9 @@ cap with a "+N more" note, titles/labels only, never bodies — #81).
 remaining rolling 5-hour usage window and stay at or under roughly **50%** of a full window, recalculated
 each time (soft target). If a task looks too large, land the largest coherent test-covered slice first
 (`Part of #N`, plus a comment on what remains) rather than risk a runaway session — `docs/AUTOMATION.md`
-"Budget discipline" (~15-20% held back for test/commit/push/PR-open). Scheduled runs share the account's
-**weekly** limit too: a run that dies on it before doing any work is downgraded to a green "Run skipped" warning, so check
+"Budget discipline" (~15-20% held back for test/commit/push/PR-open). The autonomous slots share that
+5-hour window with the Claude Code Remote routines and interactive sessions — an over-budget routine
+starves the next slot (#1790). Scheduled runs share the account's **weekly** limit too: a run that dies on it before doing any work is downgraded to a green "Run skipped" warning, so check
 warnings, not just conclusions, when auditing runs (#1279).
 
 ## Documentation
@@ -309,14 +317,12 @@ change done; code and a stale doc must never ship together. Rationale trails (su
 alternative, incident write-up) go into `docs/DESIGN_HISTORY.md` in the same commit, not here.
 
 **Keep additions here terse; put detail in the matching `docs/*_REFERENCE.md`.** `CLAUDE.md` loads into
-every session (interactive and autonomous), so its size is a recurring cost, and duplicated facts drift.
-It needed a dedicated trim in 2026-09 (`docs/DESIGN_HISTORY.md` "CLAUDE.md Economy model duplication
-trim", #537) because feature PRs kept adding formula-/UI-level prose here instead of the area's reference
-doc (`ECONOMY_REFERENCE.md` economy/engine; `MAINPAGE_REFERENCE.md` MainPage/ByteFoundryPage/ComputePage
-fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_REFERENCE.md`/`THEMING_REFERENCE.md`/`PWA_REFERENCE.md`/`NATIVE_APPS_REFERENCE.md`
-and `AUTOMATION.md` for their areas). Default to one or two orientation sentences (what changed, the
-name to grep for) plus a pointer; put something in full here only if no reference doc exists for that
-area (then consider creating one).
+every session, so its size is a recurring cost and duplicated facts drift (feature PRs once bloated it
+with formula/UI prose — `docs/DESIGN_HISTORY.md` "CLAUDE.md Economy model duplication trim", #537).
+Homes: `ECONOMY_REFERENCE.md` economy/engine; `MAINPAGE_REFERENCE.md` MainPage/ByteFoundryPage/ComputePage
+fields; `COMPONENTS_REFERENCE.md` component props; `TESTING_`/`THEMING_`/`PWA_`/`NATIVE_APPS_REFERENCE.md`
+and `AUTOMATION.md` for their areas. Default to one or two orientation sentences (what changed, the name
+to grep for) plus a pointer; inline in full only where no reference doc exists (then consider creating one).
 
 **Never read a large reference doc whole.** `docs/DESIGN_HISTORY.md` (~200k tokens) and
 `docs/ECONOMY_REFERENCE.md` (~90k) cost more than everything else in a session combined, and
@@ -557,7 +563,9 @@ leaves `localStorage` saves alone: `docs/PWA_REFERENCE.md` — read it before to
 
 ### Native apps (Capacitor — #70)
 
-Android/iOS apps wrap the web build via Capacitor 8 (app id `com.mohanpednekar.tens`, `webDir: dist`;
+All Mac work uses the shared account-wide queue, not per-repository concurrency. Dev uploads verify the exact Linux-green admitted SHA and signed Watch companion, then confirm distribution. Daily validation compiles the exact uploaded source and promotes that version/build only if it passes. Weekly Swift/occasional screenshots are separate. Production candidates retain native and Swift checks. Do not add PR Mac jobs, auto-cancel a chain when main moves, or directly rerun old Mac jobs.
+
+Android/iOS apps wrap the web build via Capacitor 9 (app id `com.mohanpednekar.tens`, `webDir: dist`;
 `capacitor.config.js`). Key commands: `yarn build:capacitor` (`CAPACITOR=1`: relative base, no PWA plugin),
 `yarn cap:sync`, `yarn cap:android`/`cap:ios`. `android/` and `ios/` are committed — regenerate only via
 `npx cap add`, never by hand. Min OS is Android 14 / iOS 18 (maintainer policy). Ads/IAP/cloud-save/game services are
@@ -571,6 +579,8 @@ with fastlane (`fastlane/` listing text is the source of truth; `Gemfile`) via `
 parked: its job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` — don't enable or depend on it until the maintainer says) —
 **read `docs/STORE_RELEASE.md`** before touching either; agents follow the `store-release` skill. Paid theme products in App Store Connect come from
 `asc-iap-products.yml` (`scripts/asc-iap-products.mjs`, review screenshot `fastlane/iap-review/`; docs/AUTOMATION.md).
+The iOS app embeds an Apple Watch app (`ios/App/TensWatch/`, Min It only) that runs `src/watch/` bundled by
+`scripts/build-watch-engine.mjs` in embedded QuickJS; read `docs/NATIVE_APPS_REFERENCE.md` "Apple Watch — Min It" before touching either.
 
 ## Funding & License
 
@@ -634,9 +644,11 @@ code + markdown docs (`graphify-out/`), parsed locally via tree-sitter with no L
   relationships, `graphify explain "<concept>"` for a concept.
 - After modifying code run `graphify update .` (AST-only, no API cost) in the same session/commit so the committed graph
   doesn't drift from `GRAPH_REPORT.md`'s "Built from commit" pointer.
-- Cloud sessions get the CLI pre-installed: `.claude/hooks/install-graphify.sh` (SessionStart, only when
-  `CLAUDE_CODE_REMOTE=true`) installs the `graphifyy` version named in `graph.json`'s `graph.graphify_version`
-  (via `uv tool`, else `pip --user`, within one 160 s budget), skips if that version is already installed, never fails the
-  session. `graphify-weekly-upgrade.yml` checks weekly for a newer graphifyy (released 7+ days ago) and, if found, bumps the stamp via a PR (`docs/AUTOMATION.md`). With the CLI present, the `hook-guard` hooks below run in cloud sessions too. Local machines: install it yourself.
+- Cloud sessions: `.claude/hooks/install-graphify.sh` (SessionStart, only when `CLAUDE_CODE_REMOTE=true`)
+  installs the `graphifyy` version in `graph.json`'s `graph.graphify_version` (`uv tool`, else `pip --user`;
+  one 160 s budget; skips if already installed; never fails the session), so the `hook-guard` hooks below run
+  there too. Local machines: install it yourself. `graphify-weekly-upgrade.yml` bumps that stamp via a PR when
+  a newer graphifyy has been out 7+ days (`docs/AUTOMATION.md`).
 - `.claude/settings.json` `PreToolUse` hooks (`graphify hook-guard`) nudge toward the graph before raw reads; they no-op
   if the CLI or graph is absent. Full command reference: `.claude/skills/graphify/SKILL.md`.
+

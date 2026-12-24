@@ -41,6 +41,7 @@ const readFrame = value => {
   if (!value || !finite(value.hostNow) || !finite(value.startAt) || value.endAt - value.startAt !== 60_000 ||
       !Number.isInteger(value.remaining) || value.remaining < 0 || value.remaining > 10 ||
       !validScore(value.balance) || !validScore(value.peak) || !validScore(value.score) || value.peak < value.balance ||
+      (value.opponentScore != null && !validScore(value.opponentScore)) ||
       typeof value.problem?.id !== 'string' || typeof value.problem?.name !== 'string' ||
       !finite(value.problem?.production) || typeof value.problem?.objective?.label !== 'string' ||
       !['bytes', 'count'].includes(value.problem?.objective?.measure) || !Array.isArray(value.choices) || value.choices.length !== 10 ||
@@ -51,7 +52,16 @@ const readFrame = value => {
         !Number.isInteger(t.levels) || t.levels < 0 || !validScore(t.progress) || t.progress > 100) ||
       value.choices.some(c => typeof c?.id !== 'string' || typeof c.label !== 'string' ||
         typeof c.description !== 'string' || !finite(c.cost) || typeof c.enabled !== 'boolean' || typeof c.affordable !== 'boolean')) return null
-  const { results } = value
+  const { liveScores, results } = value
+  if (liveScores != null) {
+    if (!Array.isArray(liveScores) || liveScores.length < 2 || liveScores.length > 6 ||
+        liveScores.some(row => !Number.isInteger(row?.seat) || row.seat < 0 || row.seat > 5 ||
+          typeof row.name !== 'string' || row.name.length > 48 || typeof row.self !== 'boolean' ||
+          (row.score !== null && !validScore(row.score))) ||
+        new Set(liveScores.map(row => row.seat)).size !== liveScores.length) return null
+    const local = liveScores.filter(row => row.self)
+    if (local.length !== 1 || local[0].score !== value.score) return null
+  }
   if (results && (!Array.isArray(results.rows) || results.rows.length < 2 || results.rows.length > 6 ||
     !Array.isArray(results.winners) || results.winners.some(n => !TOKEN.test(n)) ||
     results.rows.some(r => !TOKEN.test(r?.id) || typeof r.name !== 'string' ||

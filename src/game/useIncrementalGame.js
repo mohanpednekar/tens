@@ -1,6 +1,5 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
-import { clearICloudSyncCheckpoint, loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
-import { isICloudBackupPlatform } from 'services/iCloudBackup'
+import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -10,14 +9,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
 import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
-import { claimDailyReward, forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, setRewardChoice, startDailyRun, syncDailyViewing } from './dailyChallenges'
-import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setComputeAutoBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
+import { forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, startDailyRun, syncDailyViewing } from './dailyChallenges'
+import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setDefaultComputeBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
 import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
+import { webAdPauseState } from 'services/monetization/webAdPause'
 import { clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -33,7 +33,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
     // `state`, not the one-shot offlineProgress summary.
     const [initial] = useState(computeInitialGame)
     const [state, setState] = useState(initial.state)
-    const pausedForICloud = useRef(false)
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
@@ -41,7 +40,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const setTrialViewing = useCallback((formatId, viewing) => {
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
-      if (!pausedForICloud.current) setState(syncDailyViewing(getViewedTrial(), Date.now()))
+      setState(syncDailyViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
@@ -162,20 +161,6 @@ const GAME_SERVICES_MAX_RETRIES = 10
       if (summary) background.offlineProgress = summary
     }, [persistBackgroundGame])
 
-    const hasICloudHandoff = useCallback(() => isICloudBackupPlatform() && !isDevModeActive() &&
-      !sandboxIdRef.current && !sandboxTransition.current && Boolean(loadICloudSyncCheckpoint(getActiveSlotId())), [])
-    const pauseForICloudHandoff = useCallback(() => {
-      if (!hasICloudHandoff()) return false
-      // Freeze both clocks so the bytes handed to iCloud remain the last saved
-      // checkpoint. The accepted save catches up Sprints from its last tick.
-      pausedForICloud.current = true
-      return true
-    }, [hasICloudHandoff])
-    const isICloudHandoffPaused = useCallback(() => {
-      if (pausedForICloud.current && !hasICloudHandoff()) pausedForICloud.current = false
-      return pausedForICloud.current || (document.visibilityState === 'hidden' && pauseForICloudHandoff())
-    }, [hasICloudHandoff, pauseForICloudHandoff])
-
     useEffect(() => {
       // Real wall-clock time of the most recently processed tick (live or catch-up), used to detect
       // a gap much larger than TICK_RATE_MS between two ticks — mobile browsers/PWA hosts routinely
@@ -186,6 +171,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // plain closure variable, not a ref, since it's only ever read/written from inside this same
       // effect's own callbacks.
       let lastTickRealTime = Date.now()
+      let lastAd = webAdPauseState(lastTickRealTime)
+      let deferredNonAdMs = 0
+      let sleepBegan = null
       // Shared by the interval below and the visibilitychange listener. lastTickRealTime is stamped
       // only after the tick/catch-up work below actually finishes, not at entry — a large catch-up
       // replays applyOfflineProgress one simulated second at a time (up to MAX_OFFLINE_SECONDS worth),
@@ -199,11 +187,28 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // update is already queued — then a slow replay's own time can be counted once more as a
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
-        if (isICloudHandoffPaused()) return
         const now = Date.now()
-        const gapSeconds = (now - lastTickRealTime) / 1000
+        const ad = webAdPauseState(now)
+        const crossedAd = ad.playing || ad.revision !== lastAd.revision || deferredNonAdMs > 0
+        const effectiveGapMs = crossedAd
+          ? Math.max(0, ad.activeMs - lastAd.activeMs) + deferredNonAdMs
+          : now - lastTickRealTime
+        lastAd = ad
+        // Defer actual non-ad time while the provider is active; a long suspension
+        // immediately after the ad is still genuine offline progress.
+        if (ad.playing) {
+          deferredNonAdMs = effectiveGapMs
+          lastTickRealTime = now
+          return
+        }
+        deferredNonAdMs = 0
+        if (crossedAd && effectiveGapMs < TICK_RATE_MS) {
+          lastTickRealTime = now
+          return
+        }
+        const gapSeconds = effectiveGapMs / 1000
         if (sandboxIdRef.current && document.visibilityState === 'visible' &&
-          now - lastTickRealTime > SANDBOX_RETURN_WINDOW_MS) {
+          effectiveGapMs > SANDBOX_RETURN_WINDOW_MS) {
           setSandboxReturnExpired(true)
         }
 
@@ -232,6 +237,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
               setOfflineProgress({ elapsedRealSeconds: gapSeconds, effectiveSeconds, capSeconds })
             }
             lastTickRealTime = Date.now()
+            lastAd = webAdPauseState(lastTickRealTime)
             return
           }
         }
@@ -256,6 +262,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : advanced
         })
         lastTickRealTime = Date.now()
+        lastAd = webAdPauseState(lastTickRealTime)
       }
 
       const intervalId = window.setInterval(runTick, TICK_RATE_MS)
@@ -264,22 +271,30 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // from another app) rather than waiting for the interval's own next scheduled firing, which a
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
-        if (pauseForICloudHandoff()) return
         trialPageHiddenRef.current = true
-        const stop = syncDailyViewing(null, Date.now())
+        const now = Date.now()
+        if (!sandboxIdRef.current && sleepBegan === null) {
+          sleepBegan = { slotId: getActiveSlotId(), at: now }
+          noteSleepBegan(now, sleepBegan.slotId)
+        }
+        const stop = syncDailyViewing(null, now)
         setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
         if (document.visibilityState === 'visible') {
-          if (isICloudHandoffPaused()) return
           trialPageHiddenRef.current = false
+          if (!sandboxIdRef.current) {
+            const slotId = getActiveSlotId()
+            const start = takeSleepBegan(slotId) ?? (sleepBegan?.slotId === slotId ? sleepBegan.at : null)
+            if (start !== null) setState(recordSleepAbsence((Date.now() - start) / 1000))
+          }
+          sleepBegan = null
           runTick()
           // Coming back to the game is a login, even when a hidden tab kept ticking and left no catch-up gap.
           // Queued after runTick's catch-up; a no-op when a Boost is already running.
           setState(applyLoginAutoBoost)
           setState(syncDailyViewing(getViewedTrial(), Date.now()))
         } else {
-          if (pauseForICloudHandoff()) return
           pauseViewedTrial()
           setState(clearPurgeWait)
           if (backgroundGame.current?.sandboxId && !sandboxTransition.current) {
@@ -300,13 +315,12 @@ const GAME_SERVICES_MAX_RETRIES = 10
         window.removeEventListener('pagehide', pauseViewedTrial)
         window.removeEventListener('pageshow', handlePageShow)
       }
-    }, [getViewedTrial, isICloudHandoffPaused, pauseForICloudHandoff, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
+    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
     useEffect(() => {
       const id = window.setInterval(() => {
-        if (isICloudHandoffPaused()) return
         const now = Date.now()
         // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
         // and only once this session has synced: its day and week markers never move back, so a device clock that
@@ -346,7 +360,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         }
       }, 1000)
       return () => window.clearInterval(id)
-    }, [getViewedTrial, isICloudHandoffPaused, tickBackgroundGame])
+    }, [getViewedTrial, tickBackgroundGame])
 
     // Hackathon results on the platform’s own native board (display only; a no-op unless GAME_SERVICES_ENABLED): the current
     // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
@@ -473,13 +487,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // for the state being updated — the engine stays the source of truth for the unlock.
       const buyOneOrMax = (single, max) =>
         setState(prev => (buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? max : single)(prev))
-      const buyTierWithFeedback = tierId => {
+      const buyTierWithFeedback = (tierId, single = false) => {
         const at = performance.now()
         const visible = document.visibilityState === 'visible'
         const sharesTap = hasPendingTapHaptic()
         setState(prev => {
-          const next = buyUnitModeRef.current
-            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, AUTOBUYER_UNIT_BATCH)(prev)
+          const next = single || buyUnitModeRef.current
+            ? withManualPurchaseMark(buyTierQuantity(tierId, 1), tierId, single ? undefined : AUTOBUYER_UNIT_BATCH)(prev)
             : withManualPurchaseMark(
               buyMaxModeRef.current && isBuyMaxUnlocked(prev) ? buyTierMaxLevels(tierId) : buyTierQuantity(tierId, BUY_QUANTITY),
               tierId,
@@ -494,7 +508,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
       recordTitleDescriptionOpened: () => setState(withEasterEggCounter('titleDescriptionOpened')),
       markGuideSeen: id => setState(markGuideSeen(id)),
       recordMissionShown: id => setState(recordMissionShown(id)),
-      buyTierQuantity: buyTierWithFeedback,
+      buyTierQuantity: tierId => buyTierWithFeedback(tierId),
+      buySingleTierUnit: tierId => buyTierWithFeedback(tierId, true),
       buyTickspeedMultiplier: tierId => buyOneOrMax(buyTickspeedMultiplier(tierId), repeatPurchaseMax(buyTickspeedMultiplier(tierId))),
       buyAutobuyerIntervalUpgrade: tierId => setState(buyAutobuyerIntervalUpgrade(tierId)),
       buyAutomationIntervalUpgrade: key => setState(buyAutomationIntervalUpgrade(key)),
@@ -505,6 +520,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       buyGlobalTickspeedMultiplier: () => buyOneOrMax(buyGlobalTickspeedMultiplier, repeatPurchaseMax(buyGlobalTickspeedMultiplier)),
       buyPlaytimeBonus: () => setState(buyPlaytimeBonus),
       buyCacheWarm: () => setState(buyCacheWarm),
+      buyAutobuyerJumpStart: () => setState(buyAutobuyerJumpStart),
       buyScaleUpHeadStart: () => buyOneOrMax(buyScaleUpHeadStart, repeatPurchaseMax(buyScaleUpHeadStart)),
       buyFactoryTuning: key => {
         const buy = buyFactoryTuning(key)
@@ -573,12 +589,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
       hackathonFinish: () => {
         if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
       },
-      dailyClaimReward: (key, mode) => setState(claimDailyReward(key, mode, Date.now())),
-      setTrialRewardChoice: choice => setState(setRewardChoice(choice)),
       scaleUp: () => manualAction('scaleUp', scaleUpGame),
       overclock: () => manualAction('overclock', overclockGame),
       setComputeAutoBoostEnabled: enabled => setState(setComputeAutoBoostEnabled(enabled)),
-      setComputeAutoBoostType: boostType => setState(setComputeAutoBoostType(boostType)),
+      setDefaultComputeBoostType: boostType => setState(setDefaultComputeBoostType(boostType)),
       // Manual Restage can earn Quetta broke after the player buys QB and spends their balance.
       consumeXpForLastTierTickspeed: amount => setState(restageManually(amount)),
       setAutoScaleUpEnabled: enabled => setState(setAutoScaleUpEnabled(enabled)),
@@ -717,7 +731,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   const dismissIncompatibleSaveNotice = useCallback(() => {
     const slotId = getActiveSlotId()
-    if (!isDevModeActive() && !clearICloudSyncCheckpoint(slotId)) return
+    if (!isDevModeActive() && !prepareICloudForLocalReplacement(slotId)) return
     setIncompatibleSaveReason(null)
   }, [])
 
@@ -885,7 +899,9 @@ const GAME_SERVICES_MAX_RETRIES = 10
     if (!canUseCloudBackup()) return null
     const slotId = getActiveSlotId()
     const origin = getSaveIdentity()
-    return payload => applyRestoredProgress(payload, origin, json => importICloudSaveJson(json, slotId))
+    return (payload, keepPrevious = false) => applyRestoredProgress(payload, origin, json => importICloudSaveJson(
+      json, slotId, null, keepPrevious ? serializeSaveForExport(stateRef.current) : null,
+    ))
   }
 
   const restoreSandboxBackup = useCallback(async jsonText => {

@@ -10,7 +10,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
-import ICloudBackupSection from './ICloudBackupSection'
+import ICloudDeviceBackupSection from './ICloudDeviceBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
 import SandboxSection from './SandboxSection'
@@ -36,7 +36,7 @@ const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
 `
 
 const SlotRow = styled(Row)`
@@ -692,7 +692,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         )}
         {iCloudBackup && !sandboxActive && !devModeActive && (
           <SettingsItem icon="☁" label="iCloud backup" key={game.savesMeta?.activeSlotId}>
-            <ICloudBackupSection backend={iCloudBackup} game={game} sync={iCloudSync} slotId={game.savesMeta?.activeSlotId ?? '0'} />
+            <ICloudDeviceBackupSection backend={iCloudBackup} game={game} sync={iCloudSync} slotId={game.savesMeta?.activeSlotId ?? '0'} />
           </SettingsItem>
         )}
         {!sandboxActive && !devModeActive && (

@@ -2,10 +2,8 @@ import StatCard from 'components/StatCard'
 import {
   isEraEligible,
 } from 'game/engine'
-import { getVisibleMilestones } from 'game/milestones'
+import { getMilestoneTimeline } from 'game/milestones'
 import styled, { useTheme } from 'styled-components'
-import MissionCard from 'components/MissionCard'
-import { getProgressionMission } from 'game/missions'
 import PageHeader from 'components/PageHeader'
 
 // Standalone Milestones screen (page id 'milestones') — a timeline of story milestones (no version
@@ -19,7 +17,7 @@ const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
 `
 
@@ -33,33 +31,49 @@ const Timeline = styled.ol`
   margin: 0;
   padding: 0 0 0 1.4rem;
   position: relative;
-
-  &::before {
-    border-left: 2px solid ${props => props.theme.color.borderStrong};
-    bottom: 0.55rem;
-    content: '';
-    left: 0.45rem;
-    position: absolute;
-    top: 0.55rem;
-  }
 `
 
 const Event = styled.li`
-  color: ${props => props.theme.color.text};
+  color: ${props => props.$reached ? props.theme.color.text : props.theme.color.textMuted};
   font-weight: 600;
   padding: 0.3rem 0;
   position: relative;
 
+  li + &::after {
+    border-left: 2px solid ${props => props.theme.color.borderStrong};
+    bottom: calc(100% - 0.55rem);
+    content: '';
+    height: 100%;
+    left: -0.95rem;
+    position: absolute;
+  }
+
   &::before {
-    background: ${props => props.theme.color.good};
-    border: 2px solid ${props => props.theme.color.good};
+    background: ${props => props.$reached ? props.theme.color.good : 'transparent'};
+    border: 2px solid ${props => props.$reached ? props.theme.color.good : props.theme.color.textMuted};
     border-radius: 50%;
     content: '';
     height: 0.65rem;
-    left: -1.35rem;
+    box-sizing: border-box;
+    left: calc(-0.95rem + 1px - 0.325rem);
     position: absolute;
     top: 0.55rem;
     width: 0.65rem;
+    z-index: 1;
+  }
+`
+
+const Continuation = styled.li`
+  height: 1.65rem;
+  position: relative;
+
+  &::before {
+    border-left: 2px dotted ${props => props.theme.color.textMuted};
+    content: '';
+    height: 100%;
+    left: -0.95rem;
+    mask-image: linear-gradient(black, transparent);
+    position: absolute;
   }
 `
 
@@ -84,39 +98,32 @@ const Badge = styled.span`
   color: ${props => props.$color ?? props.theme.color.textMuted};
 `
 
-const MilestonesPage = ({ game, onNavigate }) => {
+const MilestonesPage = ({ game }) => {
   const { state } = game
   const theme = useTheme()
   const eraCount = state.era?.count ?? 0
   const eonsBalance = state.eons?.balance ?? 0
   const eraEligible = isEraEligible(state)
-  const shown = getVisibleMilestones(state).filter(milestone => milestone.reached)
-  const mission = getProgressionMission(state)
-  const rebootRevealed = eraCount > 0 || eraEligible
+  const { visible, hasMore } = getMilestoneTimeline(state)
 
   return (
     <RootDiv>
       <PageHeader title="Milestones" />
 
-      <MissionCard
-        mission={mission}
-        onShown={game.actions?.recordMissionShown}
-        continueLabel={mission?.page === 'foundry' ? 'Go to Foundry' : 'Go to Factory'}
-        onContinue={onNavigate && mission ? () => onNavigate(mission.page) : undefined}
-      />
       <Category aria-label="milestones page">
-        {!shown.length && <span>No completed milestones yet.</span>}
-        {shown.length > 0 && <Timeline aria-label="milestones category" role="list">
-          {shown.map(milestone => (
+        <Timeline aria-label="milestones category" role="list">
+          {visible.map(milestone => (
             <Event
-              aria-label={`${milestone.label} milestone reached`}
+              aria-label={`${milestone.label} milestone ${milestone.reached ? 'reached' : 'not yet reached'}`}
+              $reached={milestone.reached}
               key={milestone.id}
             >
               {milestone.label}
             </Event>
           ))}
-        </Timeline>}
-        {rebootRevealed && (
+          {hasMore && <Continuation role="listitem" aria-label="More milestones to discover" />}
+        </Timeline>
+        {eraCount > 0 && (
         <RebootLine aria-label="reboot status">
           <span aria-hidden="true">⏻</span>
           <span aria-label={`${eraCount} reboots`}><strong>{eraCount}</strong> Reboots</span>

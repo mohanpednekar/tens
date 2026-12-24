@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import capacitorConfig, { ADS_PLUGIN, IAP_PLUGIN, buildIncludePlugins } from '../../capacitor.config.js'
-import { DEV_BUILD_PATH_PATTERN, STANDALONE_PAGE_PATH_PATTERN, buildFeaturesModule, createViteConfig, resolveFeatureFlags } from '../../viteConfigFactory.js'
+import { DEV_BUILD_PATH_PATTERN, STANDALONE_PAGE_PATH_PATTERN, addH5TestCsp, buildFeaturesModule, createViteConfig, resolveFeatureFlags } from '../../viteConfigFactory.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -20,7 +20,7 @@ describe('versioned release profile', () => {
       VITE_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
     }
     expect(resolveFeatureFlags({ capacitor: true, localDev: true, env })).toEqual({
-      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
+      DEV_MODE_ENABLED: false, IS_NATIVE_BUILD: true, ADS_ENABLED: false, WEB_ADS_ENABLED: false, IAP_ENABLED: false, HIDE_PAID_THEMES: true,
       GAME_SERVICES_ENABLED: false, CLOUD_SAVE_ENABLED: false, ICLOUD_ENABLED: false,
       ERROR_REPORTING_ENABLED: false, SPRINTS_ENABLED: false, MIN_IT_ENABLED: false, DARK_WEB_ENABLED: false,
     })
@@ -123,6 +123,23 @@ describe('Capacitor foundation (#70)', () => {
     expect(resolveFeatureFlags({ capacitor: true, env: {} })).toMatchObject({ ADS_ENABLED: false, IAP_ENABLED: false, CLOUD_SAVE_ENABLED: false })
   })
 
+  it('ships H5 only in explicitly enabled non-native test builds', () => {
+    const env = { VITE_TENS_WEB_ADS_TEST_ENABLED: 'true', VITE_TENS_WEB_ADS_PUBLISHER_ID: 'ca-pub-8461267645140497' }
+    const on = resolveFeatureFlags({ env })
+    expect(on).toMatchObject({ WEB_ADS_ENABLED: true, ADS_ENABLED: false, IAP_ENABLED: false })
+    for (const options of [{ env: {} }, { env: { ...env, VITE_TENS_WEB_ADS_PUBLISHER_ID: 'invalid' } }, { capacitor: true, env }, { env: { ...env, TENS_RELEASE_PROFILE: 'production' } }, { env: { ...env, TENS_RELEASE_PROFILE: 'beta' } }]) {
+      expect(resolveFeatureFlags(options).WEB_ADS_ENABLED).toBe(false)
+    }
+    expect(buildFeaturesModule(on, '/src')).toContain('webRewardedAdapter.js')
+    expect(buildFeaturesModule(resolveFeatureFlags(), '/src')).not.toContain('webRewardedAdapter.js')
+    expect(pluginNames(createViteConfig({ env }))).toContain('tens-h5-test-csp')
+    expect(pluginNames(createViteConfig({ env: {} }))).not.toContain('tens-h5-test-csp')
+    const html = addH5TestCsp(readFileSync(join(root, 'index.html'), 'utf8'))
+    expect(html).toMatch(/script-src[^;]*pagead2\.googlesyndication\.com/)
+    expect(html).toMatch(/frame-src[^;"]*tpc\.googlesyndication\.com/)
+    expect(html).not.toContain("'unsafe-eval'")
+  })
+
   it('enables game services only in a Capacitor build with their flag', () => {
     const env = { VITE_TENS_GAME_SERVICES_ENABLED: 'true' }
     for (const localDev of [false, true]) {
@@ -152,13 +169,20 @@ describe('Capacitor foundation (#70)', () => {
   })
 })
 
+describe('Vitest timeout under Stryker', () => {
+  it('raises the per-test timeout only inside Stryker test-runner workers', () => {
+    expect(createViteConfig({ env: {} }).test.testTimeout).toBeUndefined()
+    expect(createViteConfig({ env: { STRYKER_MUTATOR_WORKER: '0' } }).test.testTimeout).toBe(30000)
+  })
+})
+
 describe('Android release configuration', () => {
   const read = file => readFileSync(join(root, file), 'utf8')
 
-  it('targets and compiles against API 36', () => {
+  it('targets and compiles against API 37', () => {
     const vars = read('android/variables.gradle')
-    expect(vars).toMatch(/compileSdkVersion = 36/)
-    expect(vars).toMatch(/targetSdkVersion = 36/)
+    expect(vars).toMatch(/compileSdkVersion = 37/)
+    expect(vars).toMatch(/targetSdkVersion = 37/)
   })
 
   it('minifies release builds and signs them only from externally supplied credentials', () => {

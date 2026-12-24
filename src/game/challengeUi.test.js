@@ -110,9 +110,14 @@ describe('getChallengeReadouts', () => {
 
   test('hardRefresh: countdown to the next refresh and survived count', () => {
     const def = defFor('hardRefresh')
-    const [line] = getChallengeReadouts(activeState(def, { activeSeconds: 10, run: { refreshes: 3 } }))
-    expect(line).toBe(`Next refresh in ${formatChallengeTime(HARD_REFRESH_INTERVAL_SECONDS - 10)} · 3 survived`)
-    expect(getChallengeReadouts(activeState(def))[0]).toMatch(/0 survived$/)
+    const readout = (activeSeconds, refreshes = 0) =>
+      getChallengeReadouts(activeState(def, { activeSeconds, run: { refreshes } }))[0]
+    expect(HARD_REFRESH_INTERVAL_SECONDS).toBe(10)
+    expect(def.rule).toContain('10s')
+    expect(readout(0)).toBe('Next refresh in 10s · 0 survived')
+    expect(readout(4)).toBe('Next refresh in 6s · 0 survived')
+    expect(readout(9.5)).toBe('Next refresh in 1s · 0 survived')
+    expect(readout(10, 1)).toBe('Next refresh in 10s · 1 survived')
   })
 
   test('clockDrift: countdown to the next tickspeed loss', () => {

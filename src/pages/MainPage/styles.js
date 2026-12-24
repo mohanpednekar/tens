@@ -31,7 +31,7 @@ export const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: ${props => props.$sprint ? props.theme.space.xs : "calc(1.25rem + env(safe-area-inset-top))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${PURGE_PROGRESS_BAR_HEIGHT});
+  padding: ${props => props.$sprint ? props.theme.space.xs : "var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))"} 0 calc(1.25rem + env(safe-area-inset-bottom) + ${props => props.$hasProgressBar ? PURGE_PROGRESS_BAR_HEIGHT : '0px'});
   font-variant-numeric: tabular-nums;
 
   ${props => props.$tabletSinglePage && css`
@@ -458,6 +458,11 @@ export const PurgeProgressBar = styled.div`
     border-top: 2px solid color-mix(in srgb, ${p => p.theme.game.frame} 60%, ${p => p.theme.color.border});
     box-shadow: 0 -4px 14px ${p => p.theme.game.depth};
   `}
+  ${props => props.$transparentTrack && css`
+    background: transparent;
+    border-top-color: transparent;
+    box-shadow: none;
+  `}
 
   [data-pane] & {
     bottom: env(safe-area-inset-bottom);
@@ -475,10 +480,8 @@ export const PurgeProgressBar = styled.div`
   }
 `
 
-// The "N% to Prestige" label renders INSIDE this track (PurgeProgressLabel below), via the
-// same low-alpha progressFill gradient the Buy/Upgrade buttons use for their own cost-progress
-// fills (see components/Button) — already contrast-validated for `theme.color.text` on top of it
-// (see tokens.contrast.test.js), rather than a separate label rendered below a solid fill bar.
+// Center the label inside the track. Alternate goals retain the shared low-alpha fill;
+// the Purge meter uses a solid, text-safe fill and leaves the unused track unpainted.
 export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ style: props.style, $progress: props.$percent }))`
   ${props => progressFill({ $progress: props.$percent, $progressColor: props.theme.color.accent, theme: props.theme })}
   align-items: center;
@@ -492,6 +495,14 @@ export const PurgeProgressTrack = styled.div.attrs(props => withProgressVars({ s
   ${gameOnly`
     border: 1.5px solid color-mix(in srgb, ${p => p.theme.game.frame} 55%, ${p => p.theme.color.border});
     box-shadow: inset 0 2px 3px ${p => p.theme.game.bevelLow};
+  `}
+  ${props => props.$transparentTrack && css`
+    --purge-fill: color-mix(in srgb, ${props.theme.color.accent} 38%, ${props.theme.color.surfaceSunken});
+    background: linear-gradient(to right,
+      var(--purge-fill) 0 var(--fill-start, 0%),
+      transparent var(--fill-start, 0%) 100%);
+    border-color: transparent;
+    box-shadow: none;
   `}
 `
 
@@ -525,6 +536,9 @@ export const SprintGoalButton = styled(PurgeProgressTrack).attrs({ as: 'button' 
 `
 
 export const PurgeProgressLabel = styled.span`
+  ${props => props.$transparentTrack && css`
+    text-shadow: 0 0 2px ${props.theme.color.page}, 0 0 4px ${props.theme.color.page};
+  `}
   color: ${props => props.theme.color.text};
   font-size: ${props => props.theme.type.scale.xs.size};
   font-weight: 600;
@@ -544,7 +558,7 @@ export const PpHeaderCard = styled(CenteredCard)`
 // multiplier currently in effect — Prestige's passive speed bonus, Scale Up, and the Global
 // Tickspeed Multiplier (see "The global tickspeed multiplier"/"Scale Up"/"Purge Points,
 // autobuyer unlock, and the tickspeed multiplier" in CLAUDE.md). Left-aligned (overriding
-// CenteredCard's own text-align: center) for list readability, same technique FullScreenCard's own
+// CenteredCard's own text-align: center) for list readability, same technique the prestige cards’ own
 // ul already uses.
 export const GlobalMultipliersList = styled.ul`
   color: ${props => props.theme.color.textMuted};
@@ -659,124 +673,8 @@ export const TierDetailsContent = styled.div`
   margin-top: ${props => props.theme.space.xs};
   padding-top: ${props => props.theme.space.xs};
   border-top: 1px solid ${props => props.theme.color.border};
-
-  ul {
-    color: ${props => props.theme.color.textMuted};
-    margin: ${props => props.theme.space.xs} 0 0;
-    padding-left: 1.1rem;
-  }
-
-  li {
-    margin: 0.15rem 0;
-  }
 `
 
-// Mandatory full-screen takeover shown only the very first time Money reaches PURGE_THRESHOLD (before the
-// player has ever purged) — covers the whole viewport so the frozen, disabled page underneath
-// is never visible/reachable; there's deliberately no close/dismiss control (see PurgeButton
-// below, the only thing left clickable while frozen).
-export const FullScreenOverlay = styled.div`
-  --tens-modal-inline-padding: ${props => props.theme.space.lg};
-  align-items: center;
-  backdrop-filter: blur(6px);
-  background: rgba(0, 0, 0, 0.78);
-  bottom: 0;
-  display: flex;
-  justify-content: center;
-  left: 0;
-  padding: calc(${props => props.theme.space['2xl']} + env(safe-area-inset-top))
-    calc(${props => props.theme.space.lg} + env(safe-area-inset-right))
-    calc(${props => props.theme.space['2xl']} + env(safe-area-inset-bottom))
-    calc(${props => props.theme.space.lg} + env(safe-area-inset-left));
-  position: fixed;
-  right: 0;
-  top: 0;
-  z-index: 1000;
-`
-
-export const FullScreenCard = styled.div`
-  background: ${props => props.theme.color.surfaceRaised};
-  border: 1px solid ${props => props.theme.color.borderStrong};
-  border-radius: ${props => props.theme.radius.lg};
-  border-top: 4px solid ${props => props.theme.color.warn};
-  box-shadow: ${props => props.theme.shadow.md};
-  color: ${props => props.theme.color.text};
-  display: flex;
-  flex-direction: column;
-  gap: ${props => props.theme.space.lg};
-  max-width: 24rem;
-  padding: ${props => props.theme.space.xl} ${props => props.theme.space.lg} ${props => props.theme.space.lg};
-  text-align: center;
-  width: 100%;
-  ${gameOnly`
-    box-shadow: inset 0 1px 0 ${p => p.theme.game.bevelHigh}, 0 0 0 3px color-mix(in srgb, ${p => p.theme.color.warn} 25%, transparent), 0 12px 32px ${p => p.theme.game.depth};
-  `}
-
-  h2 {
-    color: ${props => props.theme.color.warn};
-    font-family: ${props => props.theme.font.display};
-    font-size: ${props => props.theme.type.scale.xl.size};
-    font-weight: 700;
-    line-height: ${props => props.theme.type.scale.xl.lineHeight};
-    margin: 0;
-  }
-
-  > button {
-    justify-content: center;
-    width: 100%;
-  }
-`
-
-export const DiskFullIcon = styled.div`
-  font-size: ${props => props.theme.type.scale.hero.size};
-  line-height: 1;
-`
-
-export const DiskFullHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${props => props.theme.space.xs};
-`
-
-// The one number that matters on this screen: what the Purge awards.
-export const DiskFullReward = styled.div`
-  color: ${props => props.theme.color.warn};
-  font-family: ${props => props.theme.font.display};
-  font-size: ${props => props.theme.type.scale.lg.size};
-  font-variant-numeric: ${props => props.theme.type.numeric};
-  font-weight: 700;
-  line-height: ${props => props.theme.type.scale.lg.lineHeight};
-`
-
-// Two equal, centered columns so every block on the card shares one center axis.
-export const DiskFullEffects = styled.dl`
-  border-top: 1px solid ${props => props.theme.color.border};
-  display: grid;
-  font-size: ${props => props.theme.type.scale.sm.size};
-  grid-template-columns: 1fr 1fr;
-  line-height: ${props => props.theme.type.scale.sm.lineHeight};
-  margin: 0;
-  padding-top: ${props => props.theme.space.md};
-
-  > div + div {
-    border-left: 1px solid ${props => props.theme.color.border};
-  }
-
-  dt {
-    color: ${props => props.theme.color.textMuted};
-    font-size: ${props => props.theme.type.scale.xs.size};
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  dd {
-    margin: 0;
-  }
-`
-
-// From the 2nd prestige onward, reaching PURGE_THRESHOLD again shows a compact banner pinned to the top
-// of the viewport instead of the full-screen takeover — the player already knows what Prestige
-// does, so a persistent-but-unobtrusive reminder is enough.
 export const TopPurgeBar = styled.div`
   align-items: center;
   background: ${props => props.theme.color.surfaceRaised};

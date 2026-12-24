@@ -1,5 +1,5 @@
-import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD } from './layers.js'
-import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, isChallengeUnlocked } from './engine.js'
+import { BITS_PER_BYTE, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, CLOCK_DRIFT_INTERVAL_SECONDS, DUTY_CYCLE_WINDOW_SECONDS, HARD_REFRESH_INTERVAL_SECONDS, MONEY_ID, PURGE_THRESHOLD, TIER_DEFINITIONS } from './layers.js'
+import { formatCurrency, getActiveChallenge, getBitRotCorruption, getChallengeUnlockPurges, getOverclockLevel, isChallengeCompleted, isChallengeUnlocked, isTierUnlocked } from './engine.js'
 
 // Player-facing helpers for challenge mode (epic #1037); pure, shared by Firmware and the Factory banner.
 export const getAvailableFactoryChallengeIds = state => state?.intro?.mainGameUnlocked
@@ -30,6 +30,21 @@ export const getChallengeBeneficiary = def => {
   return def.target
 }
 
+// F1 is the guided first clear, not a different run or a new progression requirement.
+export const showF1Help = (state, challengeId) => challengeId === 'F1' && !isChallengeCompleted(state, 'F1')
+
+export const getF1HelpTip = state => {
+  const challenge = getActiveChallenge(state)
+  if (!showF1Help(state, challenge?.id)) return null
+  if ((state.resources[MONEY_ID] ?? 0) >= challenge.goal) return { cue: 'Purge', detail: 'Purge to finish Half Duplex.' }
+  const [kilobytes, megabytes] = TIER_DEFINITIONS
+  if (getOverclockLevel(state) > 0 || (state.scaleUpCount ?? 0) > 1 || (state.owned?.[megabytes.id] ?? 0) > 0) return null
+  if (isTierUnlocked(state)(megabytes)) return { cue: 'Buy Megabytes', detail: 'Move past the half-speed Kilobytes by buying Megabytes.' }
+  if ((state.scaleUpCount ?? 0) > 0) return { cue: 'Rebuild Kilobytes', detail: 'Build Kilobyte levels to reveal Megabytes again.' }
+  if ((state.owned?.[kilobytes.id] ?? 0) > 0) return { cue: 'Scale Up', detail: 'Build up Kilobytes, then Scale Up to open Megabytes.' }
+  return { cue: 'Get Kilobytes', detail: 'Let the Foundry supply your first Kilobytes.' }
+}
+
 const secondsToNext = (elapsed, interval) => interval - (elapsed % interval)
 
 // Rule-specific banner readouts (F2 halt, F5 refresh, F9 corruption, F15 drift, F19 phase): text lines only.
@@ -42,7 +57,7 @@ export const getChallengeReadouts = state => {
     case 'writeLock':
       return [(run.haltSeconds ?? 0) > 0 ? `Production halted: ${formatChallengeTime(Math.ceil(run.haltSeconds))} left` : 'Production running']
     case 'hardRefresh':
-      return [`Next refresh in ${formatChallengeTime(secondsToNext(elapsed, HARD_REFRESH_INTERVAL_SECONDS))} · ${run.refreshes ?? 0} survived`]
+      return [`Next refresh in ${formatChallengeTime(Math.ceil(secondsToNext(elapsed, HARD_REFRESH_INTERVAL_SECONDS)))} · ${run.refreshes ?? 0} survived`]
     case 'clockDrift':
       return [`Next tickspeed loss in ${formatChallengeTime(secondsToNext(elapsed, CLOCK_DRIFT_INTERVAL_SECONDS))}`]
     case 'dutyCycle': {

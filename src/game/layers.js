@@ -115,7 +115,7 @@ const RAW_CHALLENGE_DEFINITIONS = [
   tierChallenge(1, 'F2', 'tierAutobuyer', 'Write Lock', 'writeLock', 'Buying Megabytes pauses production briefly.', { scaleUpPower: 0.9 }),
   tierChallenge(2, 'F3', 'tierAutobuyer', 'Cascade Delete', 'cascadeDelete', 'Buying Gigabytes resets lower tiers\' owned counts.', { costMultiplier: 3 }),
   tierChallenge(3, 'F4', 'tierAutobuyer', 'Premium Tier', 'premiumTier', 'Terabytes cost ×1000.', { clockSpeedPower: 0.85 }),
-  tierChallenge(4, 'F5', 'tierAutobuyer', 'Hard Refresh', 'hardRefresh', 'Petabytes owned resets every 5 min.'),
+  tierChallenge(4, 'F5', 'tierAutobuyer', 'Hard Refresh', 'hardRefresh', 'Petabytes owned resets every 10s.'),
   tierChallenge(5, 'F6', 'tierAutobuyer', 'Address Space', 'addressSpace', 'Exabytes is the top tier.', { scaleUpPower: 2, clockSpeedPower: 1.5 }),
   tierChallenge(6, 'F7', 'tierAutobuyer', 'Single Instance', 'singleInstance', 'Scale Up never doubles Zettabytes.', { costMultiplier: 3 }),
   tierChallenge(7, 'F8', 'tierAutobuyer', 'Memory Leak', 'memoryLeak', 'Yottabytes lose 1% owned per second.'),
@@ -144,13 +144,16 @@ const describeLevers = ({ production, clockSpeedPower, scaleUpPower, costMultipl
   clockSpeedPower != null && `Accelerate ^${clockSpeedPower}.`,
   scaleUpPower != null && `Scale Up ^${scaleUpPower}.`,
   costMultiplier != null && `Costs ×${costMultiplier}.`,
-].filter(Boolean).join(' ')
-export const CHALLENGE_DEFINITIONS = RAW_CHALLENGE_DEFINITIONS.map(def => ({ ...def, rule: [def.rule, describeLevers(def.levers)].filter(Boolean).join(' ') }))
+].filter(Boolean)
+export const CHALLENGE_DEFINITIONS = RAW_CHALLENGE_DEFINITIONS.map(def => {
+  const rules = [def.rule, ...describeLevers(def.levers)]
+  return { ...def, rules, rule: rules.join(' ') }
+})
 // Challenge numbers (retuned by #1043 against the maintainer's bands: F1–F10 1–2×, F11–F20 2–10×, F21–F25 10–100×). All rules apply only while their challenge is active.
 export const HALF_DUPLEX_PRODUCTION_MULTIPLIER = 0.5 // F1
 export const WRITE_LOCK_HALT_SECONDS = 10 // F2
 export const PREMIUM_TIER_COST_MULTIPLIER = 1000 // F4
-export const HARD_REFRESH_INTERVAL_SECONDS = 300 // F5
+export const HARD_REFRESH_INTERVAL_SECONDS = 10 // F5
 export const ADDRESS_SPACE_TIER_COUNT = 6 // F6
 export const MEMORY_LEAK_RATE_PER_SECOND = 0.01 // F8
 export const BIT_ROT_GRACE_SECONDS = 120 // F9: no corruption for this long after a cycle starts
@@ -234,6 +237,8 @@ export const REMIND_ME_LATER_PP_GROWTH = 0.1
 // 'Kernel panic': two Reboots within this many seconds of ACTIVE play (activePlaySeconds survives Reboot).
 // Feasibility is settled by the balance sub-issue (#1055); the window is a named constant until then.
 export const KERNEL_PANIC_WINDOW_SECONDS = 3600
+// Two Scale Ups this close together (active play seconds) earn 'Moore's Law'.
+export const MOORES_LAW_WINDOW_SECONDS = 18
 // Compression and Kernel thresholds.
 export const MIDDLE_OUT_COMPRESSION_LEVEL = 5
 export const POPCORN_KERNELS = 100
@@ -403,6 +408,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     condition: { kind: 'tierPurchased', tierId: tier.id },
   })),
   { id: 'quettaSpent', details: 'You must click Restage yourself; Auto Restage does not count. Afterwards Quettabytes arrive 1 every 10 s at 1 completed level, every 5 s at 10, every 3.33 s at 100.', name: 'Quetta broke', group: 'tierLadder', trigger: 'Restage while holding 0 Quettabytes', short: 'Restage at 0 QB', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, shortBonus: 'QB credited without balance', bonus: 'Quettabytes credited regardless of balance', condition: { kind: 'counter', key: 'emptyRestages', min: 1 } },
+  { id: 'mooresLaw', name: "Moore's Law", group: 'earlyFactory', trigger: `Scale Up twice within ${MOORES_LAW_WINDOW_SECONDS} seconds of play`, short: `Scale Up ×2 in ${MOORES_LAW_WINDOW_SECONDS} s`, reveal: { kind: 'anyOf', conditions: [{ kind: 'scaleUpRevealed' }, { kind: 'achievementEarned', id: 'mooresLaw' }] }, condition: { kind: 'counter', key: 'quickScaleUps', min: 1 } },
   { id: 'tickTock', name: 'Tick tock', group: 'earlyFactory', trigger: 'Buy your first Accelerate level', short: 'Accelerate 1', condition: { kind: 'clockSpeedLevel', min: 1 } },
   { id: 'megahertzMyth', name: 'Megahertz myth', group: 'earlyFactory', trigger: 'Reach Accelerate level 10', short: 'Accelerate 10', shortBonus: 'Accelerate starts at 10 B', bonus: 'Accelerate starts at 10 B instead of 1,000 B.', condition: { kind: 'clockSpeedLevel', min: 10 } },
   { id: 'warrantyVoid', name: 'Warranty void', group: 'earlyFactory', trigger: 'Overclock for the first time', short: 'Overclock', reveal: { kind: 'anyOf', conditions: [{ kind: 'tierPurchased', tierId: 'tier10' }, { kind: 'achievementEarned', id: 'tier10Bought' }] }, condition: { kind: 'overclocked' } },
@@ -431,7 +437,10 @@ export const ACHIEVEMENT_DEFINITIONS = [
   // Remind me later, Look ma, no hands, Oh, it's still a clicker game! and Kernel panic are secrets (Dark web); the
   // rewards planned for them moved to Hibernate, DevOps, Press any key and Broadband (#1349).
   { id: 'remindMeLater', name: 'Remind me later', group: 'secrets', secret: true, trigger: 'Leave a Purge pending for over 1 hour of play', short: 'Purge pending >1 h', shortBonus: "A snooze button for your snooze button", condition: { kind: 'purgeWait' } },
-  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away until your Sleep mode cap is full', short: 'Max out a Sleep mode nap', condition: { kind: 'counter', key: 'fullSleeps', min: 1 } },
+  { id: 'nap', name: 'Nap', group: 'firstPurge', trigger: 'Stay away for 4 hours in one go', short: '4 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 4 } },
+  { id: 'siesta', name: 'Siesta', group: 'firstPurge', trigger: 'Stay away for 8 hours in one go', short: '8 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 8 } },
+  { id: 'sweetDreams', name: 'Sweet Dreams', group: 'firstPurge', trigger: 'Stay away for 16 hours in one go', short: '16 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 16 } },
+  { id: 'hibernate', name: 'Hibernate', group: 'firstPurge', trigger: 'Stay away for 24 hours in one go', short: '24 h away', progressLabel: 'Best (h)', condition: { kind: 'counter', key: 'longestSleepHours', min: 24 } },
   { id: 'startAllOver', name: 'Wait, do I start all over?', group: 'firstPurge', trigger: 'Purge for the first time', short: 'Purge', condition: { kind: 'lifetimePurges', min: 1 } },
   { id: 'tenTypes', name: 'There are 10 types of people', group: 'firstPurge', trigger: 'Purge at least 2 times', short: 'Purge ×2', condition: { kind: 'lifetimePurges', min: 2 } },
   { id: 'scriptKiddie', name: 'Script kiddie', group: 'firstPurge', trigger: 'Unlock your first autobuyer', short: 'First autobuyer', condition: { kind: 'autobuyers', mode: 'any' } },
@@ -455,6 +464,14 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'lossless', name: 'Lossless', group: 'latePurge', trigger: 'Buy your first Compression level', short: 'Compression 1', condition: { kind: 'doublePpLevel', min: 1 } },
   { id: 'middleOut', name: 'Middle-out', group: 'latePurge', trigger: `Reach Compression level ${MIDDLE_OUT_COMPRESSION_LEVEL}`, short: `Compression ${MIDDLE_OUT_COMPRESSION_LEVEL}`, condition: { kind: 'doublePpLevel', min: MIDDLE_OUT_COMPRESSION_LEVEL } },
   { id: 'zipBomb', name: 'Zip bomb', group: 'latePurge', trigger: 'Compress until 1 power earns 1 PP', short: '1 power per PP', condition: { kind: 'onePowerPerPp' } },
+  { id: 'howHardCanItBe', name: 'How hard can it be?', group: 'factoryChallenges', trigger: 'Enter your first challenge', short: 'Enter a challenge', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'entered' } },
+  { id: 'altF4', name: 'Alt+F4', group: 'factoryChallenges', trigger: 'Exit a challenge', short: 'Exit a challenge', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'exited' } },
+  { id: 'f1ForHelp', name: 'F1 for help', group: 'factoryChallenges', trigger: 'Complete F1', short: 'Complete F1', condition: { kind: 'challengeMilestone', check: 'completed', id: 'F1' } },
+  { id: 'f5f5f5', name: 'F5 F5 F5', group: 'factoryChallenges', trigger: 'Survive three refreshes in one F5 run', short: '3 refreshes in F5', condition: { kind: 'challengeMilestone', check: 'runRefreshes', min: 3 } },
+  { id: 'outOfMemory', name: 'Out of memory', group: 'factoryChallenges', trigger: 'Complete F8', short: 'Complete F8', condition: { kind: 'challengeMilestone', check: 'completed', id: 'F8' } },
+  { id: 'blueScreen', name: 'Blue Screen', group: 'factoryChallenges', trigger: 'Lose a cycle to Bit Rot in F9', short: 'Bit Rot restart', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'bitRotLoss' } },
+  { id: 'functionRow', name: 'Function row', group: 'factoryChallenges', trigger: 'Complete F1–F12', short: 'Complete F1–F12', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'completedRange', from: 1, to: 12 } },
+  { id: 'f13Exists', name: 'F13 exists, apparently', group: 'factoryChallenges', trigger: 'Complete any challenge past F12', short: 'Complete F13+', shortBonus: 'No points. Still worth a star.', condition: { kind: 'challengeMilestone', check: 'completedAbove', number: 12 } },
   { id: 'brokenPencil', name: 'Broken Pencil', group: 'factoryChallenges', trigger: 'Win a Factory challenge you have already beaten', short: 'Win a repeated Factory challenge', shortBonus: 'No points. Still worth a star.', condition: { kind: 'counter', key: 'factoryChallengeRepeatWin', min: 1 } },
   { id: 'whileTrue', name: 'while (true)', group: 'latePurge', trigger: 'Run Auto-Purge at a 1 second interval', short: 'Auto-Purge 1 s', condition: { kind: 'fastAutoPurge' } },
   { id: 'notABug', name: "It's not a bug, it's a feature", group: 'latePurge', trigger: 'Pass 1 Googol Bytes in Overflow mode', short: 'Googol in Overflow', reveal: { kind: 'fastAutoPurge' }, condition: { kind: 'overflowPastGoogol' } },
@@ -870,9 +887,9 @@ export const COMPUTE_BOOST_PRESETS = {
   standard: { multiplier: 5, durationSeconds: 3600, poolBonusPercent: 50 },
   sustain: { multiplier: 2, durationSeconds: 36000, poolBonusPercent: 10 },
 }
-// Auto Boost's preset: at each login with no Boost running, one token of the highest automated Power tier
-// starts this preset (Eco, 10 hours) — see applyLoginAutoBoost in engine.js.
-export const LOGIN_AUTO_BOOST_PRESET = 'sustain'
+// Fallback for the shared Default Boost (Eco, 10 hours). Login Auto Boost and Sprint
+// overflow use the player's explicit preference when available — see getDefaultComputeBoostType.
+export const DEFAULT_COMPUTE_BOOST_PRESET = 'sustain'
 // A boost's multiplier and duration are the preset's own values whichever compute-ladder tier funds
 // it; the funding tier's index instead sets how many Factory tiers it applies to (engine.js's
 // getComputeBoostCoveredTierCount).
@@ -1036,6 +1053,7 @@ export const BUY_MAX_ITERATION_CAP = 1024
 export const PURCHASE_MILESTONE_MEGA_MULTIPLIER_BASE = 10
 
 // Permanent Speed Bonus in Firmware → Prestige, applied uniformly to Factory tiers.
+export const AUTOBUYER_JUMP_START_COST = 20
 export const SCALE_UP_HEAD_START_BASE_COST = 30
 export const PRESTIGE_SPEED_BONUS_UNLOCK_COST = 1
 export const PRESTIGE_SPEED_BONUS_PER_PURGE = 0.1

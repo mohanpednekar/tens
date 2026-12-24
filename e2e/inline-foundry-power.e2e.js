@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openPrestigeTab } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { POWER_ENTITY_ICONS } from '../src/components/icons.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -96,7 +96,7 @@ for (const width of [320, 430]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await select(page, 'perks')
     await expect(page.getByRole('heading', { name: 'Automation', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+    await openPrestigeTab(page)
     await expect(page.getByRole('heading', { name: 'Prestige', exact: true })).toBeVisible()
   })
 }

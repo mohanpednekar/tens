@@ -400,7 +400,9 @@ gap analysis, or a transient failure the classifier downgrades), the job stays g
 final step emits a `::warning::` plus a job-summary section so the empty run is visible in
 the Actions log without failing. The maintenance prompt also forbids shell loops over
 variables: one `gh` invocation per command (a `for n in …; do gh issue view $n` loop is
-denied before it runs — #799). `ci.yml`, `deploy.yml`, `release.yml`, and
+denied before it runs — #799), and it routes file searches/reads through the Grep, Glob and
+Read tools, since Claude Code 2.1.347 refuses read-only Bash commands with shell syntax
+(`$`, brackets) in GitHub Actions. `ci.yml`, `deploy.yml`, `release.yml`, and
 `automation-self-heal.yml` are all explicitly denied to Claude's Edit/Write
 tools, even during the self-improvement task — only `autonomous-maintenance.yml` may edit itself.
 
@@ -612,43 +614,41 @@ reopen the PR (restoring its branch first if it was deleted). Upgrade PRs only t
 14 MB generated diff can't be reviewed line by line, so the 7-day release cooldown is the real gate before every
 cloud session installs the new version.
 
-### macOS runner retry (`macos-runner-retry.yml`)
+### Shared macOS queue
 
-GitHub-hosted macOS (arm64) runners are capacity-constrained: a `macos-latest` job can wait in the queue
-until GitHub gives up after ~15 min ("The job was not acquired by Runner of type hosted even after
-multiple attempts") and cancels it with no steps run. On 1–2 Dec 2026 this cancelled the iOS job of every
-tag-pushed `Store release` (v0.46.0–v0.48.1) and several `Mobile build` runs while the ubuntu jobs passed.
-Trigger: `workflow_run: [completed]` on `Store release` and `Mobile build`, filtered to
-`conclusion == 'failure'` and `run_attempt < 3`. It re-runs only jobs that are cancelled with no runner,
-no steps and GitHub's "not acquired by Runner" annotation (`gh run rerun --job` for one, `--failed` for
-several), so a job that ran and failed, or a concurrency-group cancel (run conclusion `cancelled`), is
-never retried. At most three attempts per run. The re-run uses `GH_AUTOMATION_PAT` so the retried
-attempt's completion fires this workflow again (falls back to `GITHUB_TOKEN`, which allows one retry).
-Only manual/tag Store release runs are eligible for the runner retry; automatic TestFlight (per-push
-internal, nightly public) waits for the next push or slot instead. Any allowed Store release rerun still respects the environment's reviewers.
+All iOS/Watch work is admitted by the account-wide Linux controller in `mohanpednekar/.github`.
+It holds one entire chain until upload/distribution or validation finishes (or fails), then selects
+the next request. Bounded retry of dropped, unassigned macOS jobs stays on the same workflow run;
+a real failure is terminal. Never directly re-run old Mac jobs: GitHub can retain a prior
+successful admission prerequisite. There is no local retry workflow or direct Mac schedule.
 
 ### Auto-merge
 
-**Only the PR babysitter routine enables GitHub auto-merge** (maintainer standing rule, reversing
-the 2026-11-21 decision in `docs/DESIGN_HISTORY.md`; its own scheduled-task prompt is the authority).
-Processing PRs in ascending PR-number order, it arms auto-merge (merge method `merge`) only on a PR not
-excluded from direct merge — every `CLAUDE.md` "Direct merge" / "PR babysitter" exclusion applies
-(workflow-control fail-closed rule, `revert-deploy/*`, `do-not-merge`/`wip`/`hold`, drafts) — that has
-an adversarial `APPROVE` marker for the current head (for `release/next`: a passing `verify-pr`), no
-conflicts and no unresolved threads. Pending checks do **not** block arming — arming while CI runs is
-the point, and GitHub merges once the required checks pass; it may instead merge directly when every
-check is already green. On its next run it re-checks armed PRs and disarms any whose head lost its
-`APPROVE` (for `release/next`: re-runs `verify-pr` on the new head). Workflows,
-autonomous runs, Devin and dev-team roles never enable it; maintainer-driven interactive sessions
-merge directly (`CLAUDE.md` "Direct merge"). Requires the repo setting **"Allow auto-merge"**
-(Settings → General) to stay on.
+**`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
+the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
+`mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
+and on PR pushes, new labels and draft toggles (`pull_request`), and looks at the PR as it is now: on a maintainer PR
+whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
+head); otherwise it disarms. So a new push disarms it until CI passes again. Only `workflow_run` runs (main's copy of the caller)
+ever arm; the `pull_request` runs use the PR's own copy, so they may only disarm, and a PR can't loosen
+its own exclusions. A no-op `pr-ready.yml` runs when a PR is marked ready or loses a label, and its completion
+gives Auto-merge a main's-copy look, so those changes can arm without another push. (`pull_request_target` is blocked by default in public repos since 2026-12-02; every
+such run failed at startup.) Never armed: drafts, forks,
+outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
+(`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
+`chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
+touches a workflow-control file from `.github/CODEOWNERS` (those still need the maintainer). It uses
+`GH_AUTOMATION_PAT` so the merge starts the push workflows. The PR babysitter routine and interactive
+sessions still merge directly under "Direct merge"; the babysitter's own scheduled-task prompt lives
+outside this repo, so if it still disarms PRs without an `APPROVE` marker, that prompt needs the same
+update. Requires the repo setting **"Allow auto-merge"** (Settings → General) to stay on.
 
 Accepted trade-offs (GitHub auto-merge semantics, not enforced by this repo):
-- it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL,
-  mobile builds) doesn't stop an armed merge, unlike direct merge's "nothing still running";
+- it waits only for **required** checks (`test`), so a failing/pending non-required check (CodeQL)
+  doesn't stop an armed merge (native validation no longer runs on PRs; exact Linux gates precede Dev upload), unlike direct merge's "nothing still running";
 - an armed PR can land **out of PR-number order** when its checks finish first;
-- a push by someone **with write access** (agents pushing with `GH_AUTOMATION_PAT`) does not disarm
-  it, so a new head can merge on green required checks before the next daily run re-reviews it.
+- GitHub itself doesn't disarm on a push by someone with write access; `auto-merge.yml` does, on the
+  push's `synchronize` event, and re-arms once `CI` passes on the new head.
 
 Merge commits only: the Main ruleset's
 `allowed_merge_methods` is `merge` + `rebase`; squash is rejected (issue #343). The former low-risk
@@ -660,7 +660,7 @@ adversarial reviewer on the final head → post the
 `<!-- adversarial-review sha=<headOid> verdict=… -->` marker (via
 `scripts/adversarialReviewMarker.js`'s formatter) → on APPROVE mark ready. `NEEDS_CHANGES`/`BLOCK`:
 fix and re-review. Never merge, enable auto-merge, force-merge, push to `main`, or GitHub-approve
-your own PR (autonomous workflow runs, Devin, dev-team roles).
+your own PR (autonomous workflow runs, Devin, dev-team roles); `auto-merge.yml` is the only workflow that arms auto-merge.
 
 **One-time manual prerequisites** (not settable through tools available to a Claude Code
 session):
@@ -670,27 +670,26 @@ session):
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
 - Branch protection on `main` requiring the `test` check from `ci.yml`.
-- "Allow auto-merge" in Settings → General **on** (the PR babysitter arms auto-merge — see
+- "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
   workflow-control entries (workflows, actions, CODEOWNERS, automation-token scripts, the reviewer agent)
   actually take effect (tracked in issue #62's checklist until confirmed done). The owner can't approve
   their own PR, so with a sole owner the maintainer's own workflow-control PRs need a ruleset bypass.
 
-### Mobile build (`mobile-build.yml`)
+### Mobile build and native daily validation
 
-Deterministic (no agent, no secrets, `contents: read`) — the CI half of the Capacitor native
-apps (#70). Runs on `workflow_dispatch` and on push-to-`main`/PRs whose diff touches `android/**`,
-`ios/**`, `capacitor.config.js`, `viteConfigFactory.js`, `package.json`, `yarn.lock` or the
-workflow itself. `android` (ubuntu, JDK 21) runs `yarn build:capacitor` → `cap sync android` →
-`./gradlew assembleDebug` and uploads the unsigned debug APK. `android-release` generates a
-throwaway upload key in `$RUNNER_TEMP`, builds the R8-minified `bundleRelease` + `assembleRelease`,
-boots the release APK on an API 34 emulator (`reactivecircus/android-emulator-runner`,
-`scripts/android-boot-smoke.sh` — fails on a crash or if the game UI never renders) and uploads the
-CI-signed AAB + R8 mapping (not uploadable to Play: wrong key). `ios` (macos) syncs, runs `yarn
-ios:configure`, then `xcodebuild` builds the `App` scheme for the iOS Simulator with
-`CODE_SIGNING_ALLOWED=NO` and uploads the zipped `App.app`. Its artifacts are never store-uploadable;
-store builds come from `store-release.yml` (below) or a local build with the real upload key.
+`mobile-build.yml` retains both Linux Android builds: unsigned debug APK and minified
+R8 CI-signed APK/AAB boot smoke. They remain post-merge and on demand.
+
+The shared Mac queue calls `native-validation.yml` daily: pin the latest confirmed
+internal Dev receipt, compile the exact iPhone and Watch source in `ios-native-tests.yml`,
+then add exactly that already-uploaded build to Nightly if validation passes. No new
+archive. The native job retains the simulator SDK and both build checks. Watch screenshots
+and simulator-app artifacts are available on demand (manual capture request), not on
+daily uploads. Release candidates require the full native validation and Swift CodeQL
+inside their admitted chain. Weekly Swift CodeQL is separately admitted; PRs and main
+run only Linux CodeQL. No external group or App Store submission is automatic.
 
 ### Store assets (`store-assets.yml`)
 
@@ -720,11 +719,7 @@ Builds the store-signed AAB/IPA and uploads them plus the listing via fastlane (
 `Gemfile` pins fastlane). Manual dispatch (platforms, Play track/status/rollout, iOS
 `testflight`/`submit`/`none`, listing on/off), or a `v*` tag push from `release.yml` when variable
 `STORE_AUTO_RELEASE` is `true` (Play internal only; Play production promotes a tested version code).
-TestFlight Internal Only uploads after each successful CI run on a push to main (that exact SHA; skipped once main moves on);
-the public beta goes nightly at 00:07 UTC with three hourly retries (01:07 to 03:07 UTC) that can claim the day again only while it has no upload,
-independently of release tags. Unchanged SHAs skip the signed runner. Each automatic channel claims
-its upload and records actual uploads separately; a newer internal push replaces an internal build whose distribution never finished.
-No automatic App Store listing or production App Review.
+The shared queue selects the latest unstarted main SHA only after the previous admitted chain finishes. Exact Linux CI/CodeQL success is reused before archive; every accepted Dev upload is Internal Only and records an immutable receipt after verified distribution. Nightly validates an exact delivered Dev receipt and promotes that same build only on success. No automatic App Store listing, public beta upload, or production App Review.
 Store jobs use the `store-release` environment (maintainer can add required reviewers there). **Android is parked:** the
 `android` job runs only while repo variable `STORE_ANDROID_ENABLED` is `true` (maintainer decision,
 2026-12), so until then a run's result is the iOS job's.
@@ -735,23 +730,55 @@ secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`, `TENS_UPLOAD_*`, `PLAY_SERVICE_ACCOUN
 (`yarn store:assets`) and release notes (`yarn store:notes`) are regenerated per run. Full runbook and
 the maintainer's one-time console steps: `docs/STORE_RELEASE.md`.
 
-### CodeQL (`codeql.yml`)
+### CodeQL
 
-Advanced CodeQL setup (replaces GitHub's default setup, which must be **disabled** in Settings → Code
-security for these uploads to be accepted). Push/PR to `main` plus a weekly schedule; matrix of
-`actions`, `java-kotlin`, `javascript-typescript` (all `build-mode: none`) and `swift`. Swift is
-`manual` on `macos-latest`: `setup-node-yarn` → `yarn build:capacitor` → `cap sync ios` (untraced, so
+The active GitHub default-setup workflow is named `CodeQL` (path
+`dynamic/github-code-scanning/codeql`, event `dynamic`); its PR and main results use Linux.
+The shared TestFlight exact gate waits for the normal `CI` push workflow **and** the default
+CodeQL dynamic workflow separately, on the admitted SHA only. The manually disabled Advanced
+`codeql.yml` must not be required as a push workflow while default setup is active. Neither
+a skipped scan nor an earlier successful commit satisfies this gate.
+
+The repository's Advanced workflow still defines the separately admitted Swift-only scan for
+weekly reviews and release candidates. Swift is manual on macOS:
+`setup-node-yarn` → `yarn build:capacitor` → `cap sync ios` (untraced, so
 `CapApp-SPM`'s `node_modules/` plugin paths resolve), then a traced simulator `xcodebuild` with
-`CODE_SIGNING_ALLOWED=NO`. The Swift leg is **post-merge only** (dropped from the matrix on `pull_request` via an
-event-dependent `fromJSON` matrix, since `matrix` isn't available in a job-level `if`; the macOS build slowed every PR); a failure on `main` is handled via a
-follow-up PR or autonomous maintenance (Phase 0 CI/CD failures), not a PR gate. Default setup's Swift autobuild ran a bare `swift build` with no
-`node_modules` and failed once Capacitor plugins were synced in (#915).
+`CODE_SIGNING_ALLOWED=NO`. No PR requires this macOS scan. Default setup's Swift autobuild ran
+a bare `swift build` with no `node_modules` and failed once Capacitor plugins were synced in (#915).
+
+### Label community issues (`label-community-issues.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/label-community-issues.yml@main`):
+an issue opened by anyone outside the owner, members and collaborators (bots excluded) gets the `community`
+label, created if missing. A manual `workflow_dispatch` run labels existing open issues. Token scope is
+`issues: write` only, no secrets, and no issue text is read. It tracks `@main` on purpose, so a change to
+the shared workflow applies to every repo without a PR here; that repo holds only account-wide basics.
+
+### Stale cleanup (`stale.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/stale.yml@main`) every
+Monday 07:47 IST (and on manual dispatch), for pull requests only: a PR untouched for 60 days gets the
+`stale` label and a comment, and closes 30 days later unless someone comments or pushes. Issues are
+switched off (`days-before-issue-stale: -1`): the `claude-task` backlog is worked by priority, not age,
+and the pinned maintainer checklist (#62) is deliberately unlabeled, so no exempt label would protect it.
+Never touched: `community`, `pinned`, `security`, plus `blocked` and `priority:high` here; drafts,
+assigned and milestoned PRs. Token scope is `issues: write` + `pull-requests: write`, plus `actions: write` for the action's resume cache; no secrets.
+
+### Dependency updates (Renovate)
+
+`renovate.json` extends the shared Renovate preset in `mohanpednekar/.github` (`default.json`): one weekly
+PR (Mondays before 9 AM IST) for all minor and patch updates, a PR of its own for each major, only for
+releases at least 7 days old, labeled `dependencies`. Limited to npm (`yarn.lock`) and GitHub Actions, the
+same scope Dependabot version updates had; Dependabot security alerts are unchanged (Phase 0(c)). Needs the
+Renovate GitHub app installed on the repo. `autonomous-maintenance.yml` lists open `renovate/*` PRs with the Dependabot ones as fixes in flight. The graphify stamp stays with `graphify-weekly-upgrade.yml`.
 
 ### Mutation testing (`mutation-testing.yml`, #592)
 
 Weekly (Sun 03:23 UTC) and `workflow_dispatch` job — **not** a PR check and never gates a merge. Runs
 Stryker (`stryker.config.json`, Vitest runner, `perTest` coverage) over `src/game/engine.js` and `src/game/engine/*.js`: each
-mutant reruns only the tests covering it. The initial dry run takes ~1 min; a full engine run has
+mutant reruns only the tests covering it. The initial dry run takes ~4 min (the whole suite under coverage
+instrumentation; `viteConfigFactory.js` raises `testTimeout` to 30 s when `STRYKER_MUTATOR_WORKER` is set,
+since any single slow test failing there aborts the run); a full engine run has
 thousands of mutants, so the job allows up to 330 min. `workflow_dispatch`'s `mutate` input takes a
 Stryker range override (e.g. `src/game/engine.js:100-400`) for a quick check. Read the output in the
 run's **job summary**: *Total score* = (killed+timeout) / (killed+timeout+survived+no-coverage);
@@ -855,8 +882,8 @@ cheap while work is still private to the session, heavier once other reviewers c
    (human, Copilot, other bots) — per `CLAUDE.md`'s existing "keep repeating check → address → push
    until status quo" loop. Don't stop after the first round just because it was addressed; a
    finding that recurs after a fix means dig for the root cause, not declare done.
-4. **Merging.** No workflow merges anything. The babysitter may arm auto-merge under the conditions in
-   "Auto-merge". A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
+4. **Merging.** Only `auto-merge.yml` arms auto-merge, once CI passes, under the conditions in
+   "Auto-merge"; no other workflow merges anything. A maintainer-driven interactive session or the PR babysitter routine merges directly once the PR is mergeable (brought up to date
    with `main`, then re-reviewed for the new head), every required check is complete and passing,
    nothing is still running, no review threads are unresolved, and an adversarial `APPROVE` marker
    exists for the **current head SHA**. Autonomous workflow runs, Devin and
@@ -894,4 +921,5 @@ where available:
 This pass is scoped to the AI-instruction files themselves — it never touches source code,
 `TIER_DEFINITIONS`, or workflow YAML behavior, and it must preserve every documented fact, safety
 rule, and `docs/DESIGN_HISTORY.md` pointer even while shortening the prose around them.
+
 

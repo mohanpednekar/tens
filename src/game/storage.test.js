@@ -13,6 +13,40 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('migrates the old Boost setting without keeping the old default as an explicit Balanced choice', () => {
+  const initial = createInitialGameState()
+  const { computeDefaultBoostType: _notInLegacySave, ...intro } = initial.intro
+  saveGameState({ ...initial, intro: { ...intro, computeAutoBoostType: 'standard' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBeNull()
+  saveGameState({ ...initial, intro: { ...intro, computeAutoBoostType: 'burst' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBe('burst')
+  saveGameState({ ...initial, intro: { ...intro, computeDefaultBoostType: 'standard' } })
+  expect(loadGameState().intro.computeDefaultBoostType).toBe('standard')
+})
+
+it('preserves an owned Autobuyer Jump Start without granting it to old saves', () => {
+  const fresh = createInitialGameState()
+  const { autobuyerJumpStartUnlocked: _absent, ...old } = fresh
+  saveGameState(old)
+  expect(loadGameState().autobuyerJumpStartUnlocked).toBe(false)
+  saveGameState({ ...old, autobuyerJumpStartUnlocked: true })
+  expect(loadGameState().autobuyerJumpStartUnlocked).toBe(true)
+})
+
+it('moves a legacy Hibernate to Nap exactly once and keeps a proven 24-hour Hibernate', () => {
+  const initial = createInitialGameState()
+  saveGameState({ ...initial, achievements: { earned: { hibernate: true, helloWorld: true }, counters: { fullSleeps: 1 } } })
+  const migrated = loadGameState()
+  expect(migrated.achievements.earned).toMatchObject({ nap: true, helloWorld: true })
+  expect(migrated.achievements.earned.hibernate).toBeUndefined()
+  expect(migrated.achievements.counters.longestSleepHours).toBe(4)
+  saveGameState(migrated)
+  expect(loadGameState().achievements.earned).toEqual(migrated.achievements.earned)
+  saveGameState({ ...initial, achievements: { earned: { nap: true, hibernate: true }, counters: { longestSleepHours: 24 } } })
+  expect(loadGameState().achievements.earned).toMatchObject({ nap: true, hibernate: true })
+  expect(loadGameState().achievements.counters.longestSleepHours).toBe(24)
+})
+
 it('loads eligible older saves with the free Dividend, without paying or replacing an owned level', () => {
   const fresh = createInitialGameState()
   const state = { ...fresh, purge: { ...fresh.purge, count: 2, points: 35 },
@@ -24,6 +58,25 @@ it('loads eligible older saves with the free Dividend, without paying or replaci
   expect(rewarded.purge.dividend.pending).toBe(0)
   saveGameState({ ...state, purge: { ...state.purge, dividend: { ...fresh.purge.dividend, level: 4 } } })
   expect(loadGameState().purge.dividend.level).toBe(4)
+})
+
+it('rounds legacy fractional Purge Points down on load, without carrying debt', () => {
+  const fresh = createInitialGameState()
+  saveGameState({ ...fresh, purge: { ...fresh.purge, points: 9.454,
+    dividend: { ...fresh.purge.dividend, level: 1, roundingDebt: -0.001 } } })
+  const loaded = loadGameState()
+  expect(loaded.purge.points).toBe(9)
+  expect(loaded.purge.dividend.roundingDebt).toBeUndefined()
+  saveGameState(loaded)
+  expect(loadGameState().purge.points).toBe(9)
+})
+
+it('keeps a legacy Purge Point balance that float noise left just below a whole number', () => {
+  const fresh = createInitialGameState()
+  saveGameState({ ...fresh, purge: { ...fresh.purge, points: 18.99999999999999 } })
+  expect(loadGameState().purge.points).toBe(19)
+  saveGameState({ ...fresh, purge: { ...fresh.purge, points: 99.99999999999997 } })
+  expect(loadGameState().purge.points).toBe(100)
 })
 
 it('persists and resumes the ordinary Factory after reloading during a Challenge', () => {
@@ -693,7 +746,7 @@ describe('schema merge on load', () => {
         autoMergeNetworksIntoGrid: false, autoMergeGridsIntoFabric: false, autoMergeFabricsIntoCloud: false,
         autoMergeCloudsIntoDatacenter: false, autoMergeDatacentersIntoSupercomputer: false,
         autoMergeSupercomputersIntoMegacomputer: false,
-        computeAutoBoostType: 'standard',
+        computeDefaultBoostType: null,
         computeCoresMergeRemainingSeconds: 0, computeNodesMergeRemainingSeconds: 0,
         computeClustersMergeRemainingSeconds: 0, computeNetworksMergeRemainingSeconds: 0,
         computeGridsMergeRemainingSeconds: 0, computeFabricsMergeRemainingSeconds: 0,
@@ -1601,7 +1654,7 @@ describe('daily Trial state on load', () => {
     const won = { won: true }
     localStorage.setItem('tens_game_state', JSON.stringify({ saveSchemaVersion: 3, daily: { runs: {}, results: { '2026-11-01': { '10m': won, '1h': won, '10h': won } } } }))
     const { daily } = loadGameState()
-    expect(daily).toMatchObject({ streak: 0, checkpoints: 0, streakPaid: 0, rewardChoice: 'ask', repairs: {}, rewardTiers: {} })
+    expect(daily).toMatchObject({ streak: 0, checkpoints: 0, streakPaid: 0, repairs: {}, rewardTiers: {} })
     expect(daily.rewarded).toEqual({ '2026-11-01|10m': true, '2026-11-01|1h': true })
   })
 

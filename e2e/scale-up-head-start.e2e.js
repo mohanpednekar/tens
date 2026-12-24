@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openPrestigeTab } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { createInitialGameState, detectAchievements } from '../src/game/engine.js'
 
@@ -24,14 +24,14 @@ for (const theme of ['light', 'dark']) {
     }, { state, theme })
     await page.goto('')
     await page.getByRole('button', { name: 'open firmware', exact: true }).click()
-    await page.getByRole('button', { name: 'Next screen: Prestige', exact: true }).click()
+    await openPrestigeTab(page)
     const details = page.getByLabel('purge points category', { exact: true }).getByRole('button', { name: / details$/ })
-    const cheapToExpensive = ['Speed bonus', 'Sleep mode', 'Compression', 'Cache Warm', 'Scale Up Head Start', 'Purge Dividend', 'Playtime bonus']
+    const cheapToExpensive = ['Speed bonus', 'Sleep mode', 'Compression', 'Scale Up Tuning', 'Autobuyer Jump Start', 'Cache Warm', 'Scale Up Head Start', 'Overclock Tuning', 'Playtime bonus']
     const expectOrder = names => expect.poll(() => details.evaluateAll(rows =>
       rows.map(row => row.getAttribute('aria-label')))).toEqual(names.map(name => name + ' details'))
     await expectOrder(cheapToExpensive)
     await page.getByRole('button', { name: 'Buy Scale Up Head Start level 1 for 30 Purge Points', exact: true }).click()
-    const repriced = ['Speed bonus', 'Sleep mode', 'Compression', 'Cache Warm', 'Purge Dividend', 'Playtime bonus', 'Scale Up Head Start']
+    const repriced = ['Speed bonus', 'Sleep mode', 'Compression', 'Scale Up Tuning', 'Autobuyer Jump Start', 'Cache Warm', 'Overclock Tuning', 'Playtime bonus', 'Scale Up Head Start']
     await expectOrder(repriced)
     await page.getByRole('button', { name: 'Buy Scale Up Head Start level 2 for 300 Purge Points', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Buy Scale Up Head Start level 3 for 3,000 Purge Points', exact: true })).toBeDisabled()
@@ -43,8 +43,8 @@ for (const theme of ['light', 'dark']) {
     await expectOrder([...repriced.slice(1), 'Speed bonus'])
     await page.getByRole('button', { name: 'open tools', exact: true }).click()
     await page.getByRole('button', { name: /Reset & erase/ }).click()
-    page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Restart current Purge', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Restart current Purge?', exact: true }).getByRole('button', { name: 'Restart Purge', exact: true }).click()
     await expect.poll(async () => (await read()).scaleUpTargetTierIndex).toBe(2)
     const restarted = await read()
     expect(restarted.scaleUpCount).toBe(2)

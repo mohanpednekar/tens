@@ -27,15 +27,27 @@ export const getNotchShoulders = ({ native, insetTop, width = 0, height = 1, scr
   return { height: insetTop, gap: insetTop >= ISLAND_MIN_INSET_PX ? ISLAND_GAP_PX : NOTCH_GAP_PX }
 }
 
-// env() is only readable through layout, so measure a throwaway fixed element sized by it.
-export const readSafeAreaInsetTop = (doc = globalThis.document) => {
-  if (!doc?.body) return 0
+// env() is only readable through layout. Keep a live probe in native views so changes
+// in the WebView's safe area can be detected even when the viewport size is unchanged.
+const mountSafeAreaProbe = doc => {
+  if (!doc?.body) return null
   const probe = doc.createElement('div')
+  probe.setAttribute('aria-hidden', 'true')
   probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top, 0px)'
   doc.body.appendChild(probe)
-  const height = probe.getBoundingClientRect().height
-  probe.remove()
+  return probe
+}
+
+const probeHeight = probe => {
+  const height = probe?.getBoundingClientRect().height
   return Number.isFinite(height) ? height : 0
+}
+
+export const readSafeAreaInsetTop = (doc = globalThis.document) => {
+  const probe = mountSafeAreaProbe(doc)
+  const height = probeHeight(probe)
+  probe?.remove()
+  return height
 }
 
 /** The notch shoulder strip for this device right now (re-measured on rotation/resize), or null. */
@@ -51,8 +63,10 @@ export const useNotchShoulders = ({ native = Capacitor.isNativePlatform(), measu
   const [shoulders, setShoulders] = useState(() => probeViewport(native, measure))
   useEffect(() => {
     if (!native) return undefined
+    const probe = measure === readSafeAreaInsetTop ? mountSafeAreaProbe(document) : null
+    const readInset = probe ? () => probeHeight(probe) : measure
     const apply = () => {
-      const next = probeViewport(native, measure)
+      const next = probeViewport(native, readInset)
       setShoulders(current => (current?.height === next?.height && current?.gap === next?.gap ? current : next))
     }
     // WKWebView can fire resize/orientationchange before env() catches up, so measure again a frame later.
@@ -62,10 +76,16 @@ export const useNotchShoulders = ({ native = Capacitor.isNativePlatform(), measu
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(apply)
     }
+    const observer = probe && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null
+    observer?.observe(probe)
     apply()
     window.addEventListener('resize', update)
     window.addEventListener('orientationchange', update)
+    document.addEventListener('visibilitychange', update)
     return () => {
+      observer?.disconnect()
+      probe?.remove()
+      document.removeEventListener('visibilitychange', update)
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', update)
       window.removeEventListener('orientationchange', update)

@@ -6,9 +6,8 @@ import Button, { ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Butt
 import AutoBoostPresetPicker from 'components/AutoBoostPresetPicker'
 import { SidePanelLayout, useSidePanelItem } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
-import TrialRewardToggle from 'components/TrialRewardToggle'
-import { getRewardChoice } from 'game/dailyChallenges'
-import { getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
+import ItemDetails from 'components/ItemDetails'
+import { floorPurgeDividendPayout, getPurgeDividendNextCost, getPurgeDividendTerms } from 'game/purgeDividend.js'
 import { ChallengeStartDialog } from 'pages/ChallengesPage/FactoryTab'
 import { getChallengeTitle, getChallengeUnlockCondition } from 'game/challengeUi'
 import Switch from 'components/Switch'
@@ -16,6 +15,7 @@ import {
   formatAmount,
   formatOfflineDuration,
   canBuyPurgeDividend,
+  canBuyAutobuyerJumpStart,
   canBuyFactoryTuning,
   getScaleUpTunedBase,
   getOverclockTunedBase,
@@ -64,10 +64,11 @@ import {
   isEonUpgradeMaxed,
   getAutoPurgeSettings,
   isComputeCoreConversionUnlocked,
-  isDailyChallengesAvailable,
+  getDefaultComputeBoostType,
 } from 'game/engine'
 import {
   AUTO_HYPERSCALER_EON_COST,
+  AUTOBUYER_JUMP_START_COST,
   AUTO_PURGE_BEST_MULTIPLIER_OPTIONS,
   AUTO_PURGE_MAX_PP_EXPONENT,
   AUTO_PURGE_MIN_SECONDS_OPTIONS,
@@ -86,7 +87,6 @@ import {
   OFFLINE_PROGRESS_SPEED_MULTIPLIER,
   PLAYTIME_BONUS_PER_HOUR,
   PLAYTIME_BONUS_UNLOCK_COST,
-  SLEEP_MODE_CAP_UPGRADE_COSTS,
   PRESTIGE_SPEED_BONUS_UNLOCK_COST,
   SLEEP_MODE_CAP_STEP_SECONDS,
 } from 'game/layers'
@@ -113,7 +113,7 @@ const RootDiv = styled.main`
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: calc(1.25rem + env(safe-area-inset-top)) 0 calc(1.25rem + env(safe-area-inset-bottom));
+  padding: var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))) 0 calc(1.25rem + env(safe-area-inset-bottom));
   font-variant-numeric: tabular-nums;
   & [data-firmware-screen] > header { margin-bottom: .85rem; }
 `
@@ -199,6 +199,7 @@ const Cell = styled.div`
   flex-direction: column;
   gap: 0.3rem;
   min-width: 0;
+  grid-column: ${props => props.$fullWidth ? '1 / -1' : 'auto'};
   font-size: ${props => (props.$narrow ? '0.88em' : '1em')};
 
   /* Narrow cells use a shorter track, not a scaled-down touch target. */
@@ -252,6 +253,8 @@ const TierTableHead = styled.div`
   letter-spacing: 0.06em;
   padding: 0 0.25rem 0 calc(0.45rem + 3px);
   text-transform: uppercase;
+
+  & > :not(:first-child) { text-align: center; }
 `
 
 // Five-up tile grid (Challenges-style): fully upgraded tier autobuyers and every Compute autobuyer.
@@ -346,13 +349,11 @@ const CellHead = styled.div`
   justify-content: space-between;
   min-height: 1.9rem;
 
-  /* Wide (global) rows: the name takes the slack so the interval, Switch and action columns line up row to row. */
-  ${props => props.$wrap && !props.$narrow && `
+  ${props => props.$wrap && `
+    display: grid;
+    grid-template-columns: ${props.$narrow ? 'minmax(0, 1fr)' : 'minmax(0, 45fr) minmax(0, 55fr)'};
     column-gap: 0.4rem;
-
-    & > span:first-child {
-      flex: 1 1 auto;
-    }
+    ${props.$narrow ? '& > span:first-child { position: absolute; }' : ''}
   `}
 
   & > span:first-child {
@@ -370,7 +371,21 @@ const CellHead = styled.div`
   }
 `
 
-// Current interval (or bulk) inline in a cell's head, between label and Switch — never its own line.
+// Keep the interval (or bulk) directly beside the right-aligned switch or upgrade.
+// Wrap only when the controls genuinely cannot fit in their column.
+const AutomationControls = styled.div`
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+  min-width: 0;
+
+  & > span {
+    margin-inline: 0;
+  }
+`
+
 const InlineMeta = styled.span`
   color: ${props => props.theme.color.textMuted};
   flex-shrink: 0;
@@ -413,7 +428,6 @@ const InlineAction = styled.span`
 
   ${props => props.$narrow && `
     flex-shrink: 0;
-    margin-left: auto;
     /* Common minimum so a wide cost (1,000 PP) doesn't shift its row's interval/Switch columns. */
     min-width: 4.4rem;
 
@@ -501,14 +515,11 @@ const NameButton = styled.button`
 `
 
 // Expanded upgrade description: full row width under the label/action pair.
-const Details = styled.p`
-  color: ${props => props.theme.color.textMuted};
-  font-size: 0.82em;
+const Details = styled.div`
   grid-column: 1 / -1;
   justify-self: stretch;
-  line-height: 1.35;
+  min-width: 0;
   margin: 0.3rem 0 0;
-  padding-left: calc(1.5em / 0.82 + 0.45rem);
 `
 
 const RowControls = styled.div`
@@ -624,39 +635,45 @@ const AutomationSwitch = styled(Switch)`
 // there's something left to buy: the full-width `ownedAction` (⏫ speed upgrade) or `lockedAction`
 // (🔓 PP unlock) — or, with `inlineAction` (wide global cells), the same button at the end of the head
 // line — one line whenever it fits (the head wraps rather than ellipsizing the name). Capped → head only.
-const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction = false, icon, name, label = name, owned, enabled = true, onToggle, toggleLabel, statusTitle, title, subText, lockedBadge, lockedAction, ownedBadge, ownedAction }) => {
+const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction = false, upgrades = false, icon, name, label = name, owned, enabled = true, onToggle, toggleLabel, statusTitle, title, subText, lockedBadge, lockedAction, ownedBadge, ownedAction }) => {
   const status = `${name} ${enabled ? 'active' : 'paused'}`
-  const action = owned ? ownedAction : lockedAction
+  const action = upgrades || !inlineAction ? (owned ? ownedAction : lockedAction) : null
+  const toggle = upgrades ? null : onToggle
+  const controls = (
+    <>
+      {owned && subText && <InlineMeta $wide={!narrow}>{subText}</InlineMeta>}
+      {/* Action remains to the left of the Switch. */}
+      {inlineAction && action && <InlineAction $narrow={narrow}>{action}</InlineAction>}
+      {owned && toggle && (
+        <AutomationSwitch
+          $on={enabled}
+          aria-label={toggleLabel}
+          aria-pressed={enabled}
+          onClick={toggle}
+          title={`${enabled ? 'Pause' : 'Resume'} ${toggleLabel}`}
+        />
+      )}
+      {owned && !toggle && ownedBadge}
+      {upgrades && !owned && lockedBadge}
+    </>
+  )
   return (
     <Cell $bare={bare} $narrow={narrow} aria-label={ariaLabel} title={title}>
       <CellHead $narrow={narrow} $wrap={inlineAction}>
         <RowLabel>
           {/* Icon-less cells (tier/Flops lists, whose category heading names the kind) keep the
               status for assistive tech only — the Switch already shows it visually. */}
-          {owned && onToggle && !icon && (
+          {owned && toggle && !icon && (
             <VisuallyHidden role="img" aria-label={status}>{enabled ? 'active ' : 'paused '}</VisuallyHidden>
           )}
-          {icon && (owned && onToggle ? (
+          {icon && (owned && toggle ? (
             <StatusIcon $dimmed={!enabled} role="img" aria-label={status} title={statusTitle}>{icon}</StatusIcon>
           ) : (
             <RowIcon>{icon}</RowIcon>
           ))}
           {label}
         </RowLabel>
-        {owned && subText && <InlineMeta $wide={!narrow}>{subText}</InlineMeta>}
-        {/* Action (challenge / upgrade) sits left of the permanent Switch, which stays flush right. */}
-        {inlineAction && (action || (!narrow && owned && onToggle)) && <InlineAction $narrow={narrow}>{action}</InlineAction>}
-        {owned && onToggle && (
-          <AutomationSwitch
-            $on={enabled}
-            aria-label={toggleLabel}
-            aria-pressed={enabled}
-            onClick={onToggle}
-            title={`${enabled ? 'Pause' : 'Resume'} ${toggleLabel}`}
-          />
-        )}
-        {owned && !onToggle && ownedBadge}
-        {!owned && lockedBadge}
+        {inlineAction ? <AutomationControls data-automation-controls>{controls}</AutomationControls> : controls}
       </CellHead>
       {!inlineAction && action && <CellAction $narrow={narrow}>{action}</CellAction>}
     </Cell>
@@ -664,7 +681,8 @@ const AutomationRow = ({ ariaLabel, narrow = false, bare = false, inlineAction =
 }
 
 export const PERKS_TABS = [
-  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Automation — unlock, pause/resume and speed up every automation' },
+  { id: 'automation', icon: '🤖', label: 'Automation', ariaLabel: 'open automation', title: 'Pause or resume owned automations' },
+  { id: 'upgrades', icon: '⏫', label: 'Upgrades', ariaLabel: 'open upgrade controls', title: 'Unlock and upgrade automations' },
   { id: 'prestige', icon: '✦', label: 'Prestige', ariaLabel: 'open prestige', title: 'Prestige — Speed bonus, Sleep mode, Compression, playtime bonus, Overflow mode and Buy max' },
 ]
 
@@ -724,7 +742,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="hyperscaler upgrade"
-        details={`Each hyperscaler adds ${pctPerSecond(rateAt(efficiencyLevel))} per second to every Factory tier's Flops boost until the next Purge, Scale Up or Overclock. Hyperscalers are permanent and survive Purge and Reboot; the boost they have built resets with it.`}
+        details={{ stats: [['Flops per second', pctPerSecond(rateAt(efficiencyLevel)), 'Per hyperscaler']], note: 'Hyperscalers survive Purge and Reboot. Their built-up boost resets on Purge, Scale Up or Overclock.' }}
         icon="☁"
         name="Hyperscaler"
         value={`${hyperscalers} owned · +${pctPerSecond(rateAt(efficiencyLevel))} each`}
@@ -734,7 +752,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="hyperscaler efficiency upgrade"
-        details={`Each level adds ${pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL)} per second to every hyperscaler. Level ${efficiencyLevel} of ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}.`}
+        details={{ stats: [['Per level', pctPerSecond(HYPERSCALER_EFFICIENCY_RATE_BONUS_PER_LEVEL), 'Flops per second'], ['Level', `${efficiencyLevel} / ${EON_UPGRADE_BY_ID.hyperscalerEfficiency.maxLevel}`]] }}
         icon="⚙"
         name="Hyperscaler efficiency"
         value={efficiencyMaxed ? `Level ${efficiencyLevel} (max)` : `+${pctPerSecond(rateAt(efficiencyLevel))} → +${pctPerSecond(rateAt(efficiencyLevel + 1))} each`}
@@ -744,7 +762,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="kernel amplifier upgrade"
-        details={`Each level multiplies the Kernels a Reboot awards by 10. Level ${amplifierLevel} of ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}.`}
+        details={{ stats: [['Per level', '×10', 'Kernels per Reboot'], ['Level', `${amplifierLevel} / ${EON_UPGRADE_BY_ID.eonAmplifier.maxLevel}`]] }}
         icon="🔆"
         name="Kernel amplifier"
         value={amplifierMaxed ? `${formatAmount(getEonsAwarded(state))} Kernels per Reboot (max)` : `${formatAmount(getEonsAwarded(state))} → ${formatAmount(getEonsAwarded({ ...state, eonsUpgrades: { ...state.eonsUpgrades, eonAmplifierLevel: amplifierLevel + 1 } }))} Kernels per Reboot`}
@@ -754,7 +772,7 @@ export function KernelUpgrades({ game }) {
       <UpgradeRow
         onOpen={actions?.recordTitleDescriptionOpened}
         ariaLabel="auto hyperscaler upgrade"
-        details="Buys a hyperscaler automatically whenever you can afford one. Pause it to keep Kernels for other upgrades. One-time purchase, permanent."
+        details={{ stats: [['Auto-buy', 'When affordable'], ['Purchase', 'Permanent']], note: 'Pause to save Kernels for other upgrades.' }}
         icon="🤖"
         name="Auto Hyperscaler"
         value={autoUnlocked ? null : 'Buys hyperscalers for you'}
@@ -779,13 +797,12 @@ const formatIntervalShort = ms => (ms >= 1000 ? `${Number((ms / 1000).toFixed(ms
 
 const formatMultiplier = value => String(Number(value.toFixed(2)))
 const formatHours = seconds => `${Number((seconds / 3600).toFixed(1))}h`
-// Compression in digits past 1 Googol (one power of ten = one more digit): "1 PP per 64 → 32 extra digits",
-// then "2 → 4 PP per extra digit".
+// Compression uses all powers of ten in the balance, not just those above Googol.
 const compressionStep = level => {
   const nextPpPerPower = getPrestigePpPerPower(level + 1)
-  if (nextPpPerPower > 1) return `${formatAmount(getPrestigePpPerPower(level))} → ${formatAmount(nextPpPerPower)} PP per extra digit`
+  if (nextPpPerPower > 1) return `${formatAmount(getPrestigePpPerPower(level))} → ${formatAmount(nextPpPerPower)} PP per digit`
   const [now, next] = [getPrestigePowersPerPp(level), getPrestigePowersPerPp(level + 1)]
-  return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} extra digit${next === 1 ? '' : 's'}`
+  return `1 PP per ${formatAmount(now)} → ${formatAmount(next)} digit${next === 1 ? '' : 's'}`
 }
 
 // One upgrade: the name (the only toggle) opens its details; the line under it is one short, plain
@@ -811,9 +828,9 @@ const UpgradeRow = ({ ariaLabel, icon, name, value, details, onOpen, children })
       {item.render(item.wide ? (
         <PanelBody aria-label={`${name} description`}>
           {value && <PanelSummary>{value}</PanelSummary>}
-          <PanelText>{details}</PanelText>
+          <ItemDetails {...details} />
         </PanelBody>
-      ) : <Details aria-label={`${name} description`}>{details}</Details>)}
+      ) : <Details aria-label={`${name} description`}><ItemDetails {...details} /></Details>)}
     </Row>
   )
 }
@@ -829,12 +846,6 @@ const PanelSummary = styled.p`
   font-weight: 600;
   margin: 0;
 `
-const PanelText = styled.p`
-  color: ${props => props.theme.color.textMuted};
-  line-height: 1.45;
-  margin: 0;
-`
-
 const GLOBAL_AUTOMATIONS = [
   { key: 'speedUp', name: 'Auto Accelerate', icon: '🌐', owned: s => s.autoGlobalTickspeed ?? false, enabled: s => s.autoGlobalTickspeedEnabled ?? true, setEnabled: 'setAutoGlobalTickspeedEnabled' },
   { key: 'scaleUp', name: 'Auto Scale Up', icon: '⏩', owned: s => s.autoScaleUp ?? false, enabled: s => s.autoScaleUpEnabled ?? true, setEnabled: 'setAutoScaleUpEnabled', statusTitle: enabled => (enabled ? "Scale Up triggers automatically the instant it's eligible" : 'Auto Scale Up is paused — it will not trigger until resumed') },
@@ -879,7 +890,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const { amount: dividendAmount, interval: dividendInterval } = getPurgeDividendTerms(purge.dividend, Math.max(1, dividendLevel))
   const percentFor = level => Math.round(level * 100 / PURGE_DIVIDEND_MAX_LEVEL)
   const dividendStatus = activeChallenge ? 'Paused in Challenge' : dividendInterval > 0
-    ? `+${formatAmount(dividendAmount)} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
+    ? `+${formatAmount(floorPurgeDividendPayout(dividendAmount))} PP every ${dividendInterval < 60 ? `${formatAmount(dividendInterval)}s` : formatOfflineDuration(dividendInterval)}`
     : 'Complete a timed Purge'
 
   const playtimeMultiplierIfOwned = getPlaytimeProductionMultiplier({ ...state, playtimeBonusUnlocked: true })
@@ -906,7 +917,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   const hasPurged = purgeCount >= 1 || eraCount >= 1
   const buyMaxOwned = isBuyMaxUnlocked(state)
   const tabs = [
-    ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : hasPurged || buyMaxOwned)),
+    ...PERKS_TABS.filter(item => (item.id === 'automation' ? hasPurged || isAnyAutoChargeUnlocked : item.id === 'upgrades' ? hasPurged : hasPurged || buyMaxOwned)),
   ]
   const tab = tabs.some(item => item.id === tabChoice) ? tabChoice : tabs[0]?.id
   useEffect(() => { onTabChange?.(tab); return () => onTabChange?.(null) }, [onTabChange, tab])
@@ -922,7 +933,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
   }))
 
   const tabDots = {
-    automation: hasAffordableAutomationPerk(state) && 'automation perk available',
+    upgrades: hasAffordableAutomationPerk(state) && 'automation upgrade available',
     prestige: hasAffordablePrestigePerk(state) && 'prestige perk available',
   }
 
@@ -972,18 +983,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     return def && !isChallengeCompleted(state, def.id) ? def : null
   }
 
-  // Once every tier's tickspeed autobuyer and autobuyer is owned and fully upgraded (no gate challenge
-  // left), the tier table collapses to a Challenges-style tile grid of pause toggles.
-  const tierAutomationFullyUpgraded = TIER_DEFINITIONS.every(tier => {
-    const level = state.autobuyerIntervalLevels?.[tier.id] ?? 0
-    const tickLevel = state.tierTickspeedIntervalLevels?.[tier.id] ?? 0
-    return (state.autobuyers[tier.id] ?? null) !== null
-      && Boolean(state.tierTickspeedAutobuyer?.[tier.id])
-      && level >= getAutobuyerSpeedUpgradeMaxLevel(tier.id)
-      && tickLevel >= getTierTickspeedIntervalMaxLevel()
-      && !gateChallengeFor('tierTickspeed', tier.id)
-      && !gateChallengeFor('tierAutobuyer', tier.id)
-  })
+  // When both automations are owned for every tier, Automation can use a compact tile grid.
+  // Upgrades remains the detailed view of each current interval and any remaining purchases.
+  const allTierAutomationsOwned = TIER_DEFINITIONS.every(tier =>
+    (state.autobuyers[tier.id] ?? null) !== null && Boolean(state.tierTickspeedAutobuyer?.[tier.id]))
 
   // Auto Purge conditions (optional; every one narrows WHEN it fires after Money reaches the Purge goal).
   const renderAutoPurgeConditions = () => {
@@ -995,9 +998,9 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     const formatSeconds = seconds => (seconds === 0 ? 'Off' : seconds >= 3600 ? `${seconds / 3600} h` : seconds >= 60 ? `${seconds / 60} min` : `${seconds} s`)
     const ppOptions = Array.from({ length: AUTO_PURGE_MAX_PP_EXPONENT + 1 }, (_, i) => i)
     const rows = [
-      { key: 'targetPpExponent', icon: '✦', name: 'Purge at PP', options: ppOptions, label: v => (v === 0 ? 'Off' : `10^${v} PP`), details: 'Auto Purge waits until a Purge would award at least this many PP. Needs Overflow mode (production must keep running past 1 Googol Bytes); the manual Purge always works.' },
-      { key: 'minSeconds', icon: '⏳', name: 'Minimum time', options: AUTO_PURGE_MIN_SECONDS_OPTIONS, label: formatSeconds, details: 'Auto Purge waits until this much time has passed since the last Purge, or Googol Bytes is reached, whichever is later.' },
-      { key: 'bestMultiplier', icon: '📈', name: 'Best PP multiple', options: AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, label: v => (v === 0 ? 'Off' : `×${v}`), details: 'Auto Purge waits until a Purge would award at least this multiple of your best Purge award since the last Reboot. Needs Overflow mode.' },
+      { key: 'targetPpExponent', icon: '✦', name: 'Purge at PP', options: ppOptions, label: v => (v === 0 ? 'Off' : `10^${v} PP`), details: { stats: [['Trigger', 'Reach the selected PP'], ['Needs', 'Overflow']], note: 'Manual Purge still works.' } },
+      { key: 'minSeconds', icon: '⏳', name: 'Minimum time', options: AUTO_PURGE_MIN_SECONDS_OPTIONS, label: formatSeconds, details: { stats: [['Trigger', 'Selected time since last Purge'], ['Also needs', '1 Googol Bytes']] } },
+      { key: 'bestMultiplier', icon: '📈', name: 'Best PP multiple', options: AUTO_PURGE_BEST_MULTIPLIER_OPTIONS, label: v => (v === 0 ? 'Off' : `×${v}`), details: { stats: [['Trigger', 'Selected multiple of best PP'], ['Needs', 'Overflow']], note: 'Only Purges since the last Reboot count toward the record.' } },
     ]
     return (
       <>
@@ -1019,14 +1022,14 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
     )
   }
 
-  const renderAutomation = () => (
-    <List aria-label="automation firmware page">
+  const renderAutomation = (upgrades = false) => (
+    <List aria-label={upgrades ? 'upgrades firmware page' : 'automation firmware page'}>
       {hasPurged && (
       <Category aria-label="global automation category">
         <CategoryHeading>Global Automation</CategoryHeading>
         <CellGrid>
         {/* Owned rows + the next one, in prerequisite order; the engine re-checks every gate. */}
-        {visibleGlobalAutomations.map(auto => {
+        {visibleGlobalAutomations.filter(auto => upgrades || auto.owned(state)).map(auto => {
           const owned = auto.owned(state)
           const enabled = auto.enabled(state)
           const chainUnlocked = isAutomationIntervalChainUnlocked(state, auto.key)
@@ -1042,6 +1045,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               enabled={enabled}
               icon={auto.icon}
               inlineAction
+              upgrades={upgrades}
               // The category heading already says "Automation", so the visible name drops "Auto";
               // every accessible name (status, Switch, buttons) keeps the full "Auto <feature>".
               label={auto.name.replace(/^Auto /, '')}
@@ -1066,21 +1070,21 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                 title: "Spend Purge Points to shorten this automation's interval by 10% (floor 10 ms); cost doubles each level",
               })) : null}
               statusTitle={auto.statusTitle?.(enabled)}
-              subText={chainUnlocked && !maxed ? formatIntervalShort(getAutomationIntervalSeconds(state, auto.key) * 1000) : null}
+              subText={owned ? formatIntervalShort(getAutomationIntervalSeconds(state, auto.key) * 1000) : null}
               title={chainUnlocked && maxed ? `${auto.name}: every ${formatInterval(getAutomationIntervalSeconds(state, auto.key) * 1000)} (max)` : undefined}
               toggleLabel={`${auto.name} automation`}
             />
           )
         })}
         </CellGrid>
-        {state.autoPurge != null && renderAutoPurgeConditions()}
+        {!upgrades && state.autoPurge != null && renderAutoPurgeConditions()}
       </Category>
       )}
 
       {hasPurged && (
       <Category aria-label="tier autobuyers category">
         <CategoryHeading>Tier Autobuyers</CategoryHeading>
-        {tierAutomationFullyUpgraded ? (
+        {!upgrades && allTierAutomationsOwned ? (
           <TileGrid $paired aria-label="tier autobuyer tiles" role="group">
             {TIER_DEFINITIONS.map((tier, tierIndex) => {
               const enabled = state.autobuyersEnabled?.[tier.id] ?? true
@@ -1088,7 +1092,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               const tickName = `${tier.name}'s tickspeed autobuyer`
               const unitName = `${tier.name}'s autobuyer`
               return (
-                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer fully upgraded`}>
+                <Tile $on={enabled && tickEnabled} aria-label={`${tier.name} automation`} key={tier.id} title={`${tier.name}: tickspeed autobuyer and autobuyer controls`}>
                   <TileSymbol $color={theme.tierAccents[tierIndex % theme.tierAccents.length]}>
                     <TierSymbol tier={tier} />
                   </TileSymbol>
@@ -1127,10 +1131,12 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           const tickCost = getTierTickspeedIntervalUpgradeCost(tickLevel, tier.id)
           const tickChallenge = gateChallengeFor('tierTickspeed', tier.id)
           const unitChallenge = gateChallengeFor('tierAutobuyer', tier.id)
+          if (!upgrades && !tickOwned && !owned) return null
           return (
             <TierPair key={tier.id} $accent={theme.tierAccents[tierIndex % theme.tierAccents.length]} aria-label={`${tier.name} automation`}>
                 <TierSymbol tier={tier} />
-                <AutomationRow
+                {upgrades || tickOwned ? <AutomationRow
+                  upgrades={upgrades}
                   ariaLabel={`${tier.name} tickspeed autobuyer`}
                   enabled={tickEnabled}
                   bare
@@ -1157,11 +1163,12 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                     progressLabel: `${tier.name} tickspeed autobuyer speed PP progress`,
                     title: "Spend Purge Points to shorten this tier's tickspeed autobuyer interval by 10% (floor 10 ms); cost doubles each level",
                   })}
-                  subText={tickOwned && !tickMaxed ? formatIntervalShort(getTierTickspeedIntervalSeconds(state, tier.id) * 1000) : null}
+                  subText={tickOwned ? formatIntervalShort(getTierTickspeedIntervalSeconds(state, tier.id) * 1000) : null}
                   title={tickOwned && tickMaxed ? `${tier.name} tickspeed autobuyer: every ${formatInterval(getTierTickspeedIntervalSeconds(state, tier.id) * 1000)} (max)` : undefined}
                   toggleLabel={`${tier.name}'s tickspeed autobuyer`}
-                />
-                <AutomationRow
+                /> : <span />}
+                {upgrades || owned ? <AutomationRow
+                  upgrades={upgrades}
                   ariaLabel={`${tier.name} autobuyer`}
                   enabled={enabled}
                   bare
@@ -1196,10 +1203,10 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
                       : "Spend Purge Points to shorten this autobuyer's purchase interval by 10% (floor 10 ms); past the floor, levels double how many levels it buys per attempt",
                   })}
                   // At the 10 ms floor the interval never changes, so only the bulk (×N) is worth the space.
-                  subText={owned && !maxed ? (bulkLevels > 1 ? `×${bulkLevels}` : formatIntervalShort(getAutobuyerIntervalSeconds(state, tier.id) * 1000)) : null}
+                  subText={owned ? formatIntervalShort(getAutobuyerIntervalSeconds(state, tier.id) * 1000) + (bulkLevels > 1 ? ` · ×${bulkLevels}` : '') : null}
                   title={owned && maxed ? `${tier.name} autobuyer: every ${formatInterval(getAutobuyerIntervalSeconds(state, tier.id) * 1000)} · ${bulkLevels}/buy (max)` : undefined}
                   toggleLabel={`${tier.name}'s autobuyer`}
-                />
+                /> : <span />}
             </TierPair>
           )
         })}
@@ -1208,9 +1215,9 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
       </Category>
       )}
 
-      {isAnyAutoChargeUnlocked && (
+      {!upgrades && (isAnyAutoChargeUnlocked || isComputeCoreConversionUnlocked(state)) && (
         <Category aria-label="power automation category">
-          <CategoryHeading>Power Automation</CategoryHeading>
+          <CategoryHeading>{isAnyAutoChargeUnlocked ? 'Power Automation' : 'Power'}</CategoryHeading>
           <CellGrid>
           {isAnyAutoChargeUnlocked && (
             <AutomationRow
@@ -1227,7 +1234,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               toggleLabel="Auto-charge"
             />
           )}
-          <AutomationRow
+          {isAnyAutoChargeUnlocked && <AutomationRow
             ariaLabel="auto boost row"
             enabled={autoBoostEnabled}
             icon="🤖"
@@ -1236,17 +1243,17 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             name="Auto Boost"
             onToggle={() => actions.setComputeAutoBoostEnabled(!autoBoostEnabled)}
             owned
-            statusTitle={autoBoostEnabled ? 'Each time you log in with no Boost running, Auto Boost starts a 10-hour Eco Boost from your highest automated Power tier' : 'Auto Boost is paused'}
+            statusTitle={autoBoostEnabled ? 'If no Boost is running at login, use the default preset from your highest automated Power tier' : 'Auto Boost is paused'}
             title="Automatic once any tier's Auto-charge is bought on Power; pause it here"
             toggleLabel="Auto Boost"
-          />
-          <Cell aria-label="compute auto boost" style={{ gridColumn: '1 / -1' }}>
+          />}
+          <Cell aria-label="default boost" $fullWidth>
               <CellHead>
-                <RowLabel>Preset for spent Sprint rewards</RowLabel>
+                <RowLabel>Default Boost</RowLabel>
               </CellHead>
               <AutoBoostPresetPicker
-                onChange={actions.setComputeAutoBoostType}
-                value={state.intro.computeAutoBoostType ?? 'standard'}
+                onChange={actions.setDefaultComputeBoostType}
+                value={getDefaultComputeBoostType(state)}
               />
             </Cell>
           </CellGrid>
@@ -1259,6 +1266,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
           <TileGrid aria-label="compute autobuyer tiles" role="group">
           {COMPUTE_FLOPS_TIER_DEFINITIONS.map(flopTier => {
             const owned = (state.computeFlopsAutobuyers?.[flopTier.id] ?? null) !== null
+            if (upgrades === owned) return null
             const enabled = state.computeFlopsAutobuyersEnabled?.[flopTier.id] ?? true
             const name = `${flopTier.name} (${flopTier.outputLabel}) autobuyer`
             const milestone = getFlopsAutobuyerUnlockEra(flopTier.id)
@@ -1303,7 +1311,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="speed"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="speed bonus upgrade"
-              details="Adds 10% of base Factory production per completed Purge: ×1.1 after one, ×2 after ten, ×11 after 100. One-time purchase."
+              details={{ stats: [['Base production', '+10% per Purge'], ['Purchase', 'Permanent']] }}
               icon="🚀"
               name="Speed bonus"
               value={state.prestigeSpeedBonusUnlocked ? `Production ×${formatMultiplier(speedBonusMultiplier)}` : `Production ×1 → ×${formatMultiplier(speedBonusMultiplier)}`}
@@ -1329,7 +1337,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="sleep"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="sleep mode upgrade"
-              details={`Longest time away simulated when you come back (at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed past ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min). Each level adds ${sleepCapStepLabel}: ${SLEEP_MODE_CAP_UPGRADE_COSTS.map(cost => formatAmount(cost)).join(' / ')} PP, up to ${formatHours(MAX_OFFLINE_SECONDS)}.`}
+              details={{ stats: [['Per level', `+${sleepCapStepLabel} away`], ['Cap', formatHours(MAX_OFFLINE_SECONDS)]], note: `Offline progress runs at ${OFFLINE_PROGRESS_SPEED_MULTIPLIER * 100}% speed after ${OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS / 60} min.` }}
               icon="😴"
               name="Sleep mode"
               value={sleepCapCost === null ? `Time away: up to ${sleepCapLabel}` : `Time away: up to ${sleepCapLabel} → ${sleepCapNextLabel}`}
@@ -1355,7 +1363,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="compression"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="compression upgrade"
-              details={`Past 1 Googol Bytes, each extra digit of your balance earns more Purge Points. Each level halves the digits needed per PP until 1, then doubles PP per digit. Costs 10, 100, 1,000… PP.`}
+              details={{ stats: [['Until 1 digit per PP', '½ digits needed'], ['After that', '×2 PP per digit']], note: 'Counts all powers of ten. Claim at 1 Googol Bytes.' }}
               icon="✦"
               name="Compression"
               value={compressionStep(doublePpLevel)}
@@ -1374,8 +1382,8 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             </UpgradeRow>
           )],
           ...[
-            ['scaleUp', 'Scale Up Tuning', '↗', getScaleUpTunedBase, 'Adds ×0.5 to production per Scale Up, up to ×5.'],
-            ['overclock', 'Overclock Tuning', '⚡', getOverclockTunedBase, '+1% per Overclock level per upgrade, up to +20%. Makes Accelerate stronger.'],
+            ['scaleUp', 'Scale Up Tuning', '↗', getScaleUpTunedBase, [['Per upgrade', '+0.5× per Scale Up'], ['Cap', '×5']]],
+            ['overclock', 'Overclock Tuning', '⚡', getOverclockTunedBase, [['Per upgrade', '+1% per Overclock level'], ['Cap', '+20%'], ['Effect', 'Stronger Accelerate']]],
           ].map(([key, name, icon, getBase, details]) => {
             const level = getFactoryTuningLevel(state, key)
             const cost = getFactoryTuningCost(state, key)
@@ -1384,7 +1392,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             return [cost, (
               <UpgradeRow key={key} onOpen={actions?.recordTitleDescriptionOpened}
                 ariaLabel={`${name} upgrade`} icon={icon} name={name} value={value}
-                details={`${details} Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.`}>
+                details={{ stats: details, note: `Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.` }}>
                 {cost === null ? <UnlockedBadge icon={icon} name={name} title={`${name} at its maximum`} /> : (
                   <PpPurchaseButton
                     ariaLabel={`Buy ${name} level ${level + 1} for ${formatAmount(cost)} Purge Points`}
@@ -1399,7 +1407,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="head-start"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="scale up head start upgrade"
-              details={`Start the next normal Factory run with your first Scale Ups already completed, including their production bonuses. Applies after Purge, Restart, Overclock or Reboot. Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}. Each level adds one, up to ten.`}
+              details={{ stats: [['Per level', '1 Scale Up done'], ['Cap', '10 Scale Ups']], note: `Includes production bonuses. Applies after Purge, Restart, Overclock or Reboot. Not in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.` }}
               icon="⏩"
               name="Scale Up Head Start"
               value={headStartLevel ? `${headStartLevel} completed at start` : 'Skip the first Scale Up'}
@@ -1425,7 +1433,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="dividend"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="purge dividend upgrade"
-              details="Level 1 is free at 16 lifetime Purges. Earn a share of your best Purge PP per second. Each credit covers the time of your shortest Purge, and repeats at that interval. Each upgrade adds 10 percentage points, up to 100%. Normal manual, automatic, and offline-assisted Purges set both records. Challenge and event runs do not count."
+              details={{ stats: [['Free first level', '16 lifetime Purges'], ['Per level', '+10 percentage points', 'Up to 100%'], ['Payday', 'Every shortest Purge interval']], note: 'Pays whole PP only, rounded down each interval. Manual, automatic and offline-assisted Purges count; Challenges and events do not.' }}
               icon="📈"
               name="Purge Dividend"
               value={`${percentFor(Math.max(1, dividendLevel))}% · ${dividendStatus}`}
@@ -1447,11 +1455,37 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
               )}
             </UpgradeRow>
           )],
+          [state.autobuyerJumpStartUnlocked ? null : AUTOBUYER_JUMP_START_COST, (
+            <UpgradeRow key="jump-start"
+              onOpen={actions?.recordTitleDescriptionOpened}
+              ariaLabel="autobuyer jump start upgrade"
+              details={{ stats: [['First generator', 'No autobuyer wait'], ['Later buys', 'Normal interval']], note: `Requires an active autobuyer, an untouched tier, and enough Bytes. Does not apply in Challenges${SPRINTS_ENABLED ? ' or Sprints' : ''}.` }}
+              icon="⚡"
+              name="Autobuyer Jump Start"
+              value="Instant first autobuy"
+            >
+              {state.autobuyerJumpStartUnlocked ? (
+                <UnlockedBadge icon="⚡" name="Autobuyer Jump Start" />
+              ) : (
+                <PpPurchaseButton
+                  ariaLabel={`Unlock Autobuyer Jump Start for ${AUTOBUYER_JUMP_START_COST} Purge Points`}
+                  color={theme.mode === 'dark' ? '#fbbf24' : '#b45309'}
+                  cost={AUTOBUYER_JUMP_START_COST}
+                  disabled={!canBuyAutobuyerJumpStart(state)}
+                  icon="🔓"
+                  label={`${AUTOBUYER_JUMP_START_COST} PP`}
+                  onClick={actions.buyAutobuyerJumpStart}
+                  points={points}
+                  progressLabel="Autobuyer Jump Start PP progress"
+                />
+              )}
+            </UpgradeRow>
+          )],
           [state.cacheWarmUnlocked ? null : CACHE_WARM_UNLOCK_COST, (
             <UpgradeRow key="cache"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="cache warm upgrade"
-              details={`Every Purge, Scale Up, Overclock, challenge exit and Reboot starts with level 1 already complete, free, for the tier of your highest unlocked Storage pool, disks or not (now ${cacheWarmTier.name}). One-time purchase, permanent. Not applied inside challenges.`}
+              details={{ stats: [['Starts at level 1', cacheWarmTier.name], ['Purchase', 'Permanent']], note: 'Uses your highest unlocked Storage pool, even without disks. Applies after Purge, Scale Up, Overclock, challenge exit or Reboot, not inside Challenges.' }}
               icon="🔥"
               name="Cache Warm"
               value={state.cacheWarmUnlocked ? `Runs start with ${cacheWarmTier.symbol} level 1 done` : `Start runs with ${cacheWarmTier.symbol} level 1 done`}
@@ -1477,7 +1511,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
             <UpgradeRow key="playtime"
               onOpen={actions?.recordTitleDescriptionOpened}
               ariaLabel="playtime bonus upgrade"
-              details={`+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour of active play. Offline, hidden-tab and background time don't count. One-time purchase, permanent.`}
+              details={{ stats: [['Production', `+${PLAYTIME_BONUS_PER_HOUR * 100}% per active hour`], ['Purchase', 'Permanent']], note: 'Offline, background and hidden-tab time do not count.' }}
               icon="⏱"
               name="Playtime bonus"
               value={state.playtimeBonusUnlocked ? `Production ×${formatMultiplier(playtimeMultiplierIfOwned)}` : `+${PLAYTIME_BONUS_PER_HOUR * 100}% production per hour played`}
@@ -1504,7 +1538,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="overflow mode unlock"
-          details={`Keep earning past 1 Googol Bytes without freezing; Purge whenever you choose to claim PP. Unlocks when Auto Purge's interval reaches ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS} s or less.`}
+          details={{ stats: [['Production', 'Continues past 1 Googol Bytes'], ['Unlock', `Auto Purge ≤ ${OVERFLOW_MODE_MAX_INTERVAL_SECONDS}s`]], note: 'Purge manually whenever you want to claim PP.' }}
           icon="♾"
           name="Overflow mode"
           value={isOverflowModeUnlocked(state) ? null : 'Keep producing past 1 Googol Bytes'}
@@ -1525,7 +1559,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="buy mode toggle"
-          details="Bytes (default): each Factory Buy fills as many units as you can afford, up to the end of the current level. Bits: each Buy purchases exactly one unit (it overrides Buy max for the Buy button). Autobuyers follow the mode at the same interval, so in Bits they buy one unit per attempt — a level takes several times longer. The choice is per device."
+          details={{ stats: [['Bytes', 'Buy up to the end of this level', 'Default'], ['Bits', 'Buy 1 unit at a time', 'Overrides Buy Max']], note: 'Autobuyers follow this mode without changing their interval. Set per device.' }}
           icon="🛒"
           name="Buy mode"
         >
@@ -1535,7 +1569,7 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         <UpgradeRow
           onOpen={actions?.recordTitleDescriptionOpened}
           ariaLabel="buy max toggle"
-          details="When on, each purchase buys as many levels as you can afford. Factory tiers buy full levels only — a partly bought level takes its own click. Unlocked by the Click fast, buy max achievement; the switch is per device."
+          details={{ stats: [['Per purchase', 'Max affordable levels'], ['Setting', 'Per device']], note: 'Factory buys full levels; finish any partial level separately. Unlock with Click fast, buy max.' }}
           icon="⏭"
           name="Buy max"
           value={isBuyMaxUnlocked(state) ? null : 'Locked: earn the Click fast, buy max achievement'}
@@ -1544,29 +1578,17 @@ const PerksPage = ({ game, ref, onTabChange, tabletSinglePage = false, fullScree
         </UpgradeRow>
         )}
       </Category>
-      {SPRINTS_ENABLED && isComputeCoreConversionUnlocked(state) && isDailyChallengesAvailable(state) && (
-        <Category aria-label="sprint rewards category">
-          <CategoryHeading>Sprints</CategoryHeading>
-          <UpgradeRow
-            onOpen={actions?.recordTitleDescriptionOpened}
-            ariaLabel="sprint reward choice row"
-            details="What a booster reward from a Daily or Weekly Sprint does when its tier has room: Ask each time, Store it as a unit, or Spend it at once as a boost on your Auto Boost preset. A full tier always spends it."
-            icon="🎁"
-            name="Rewards"
-          >
-            <TrialRewardToggle onChange={actions.setTrialRewardChoice} value={getRewardChoice(state)} />
-          </UpgradeRow>
-        </Category>
-      )}
+
     </List>
   )
 
   // The side panel only shows on tabs made of upgrade rows. Automation stays full width for its cell grid
   // and tier table (its few Auto Purge condition rows open in place). Turning it off keeps the page mounted.
-  const tabHasDetails = tab !== 'automation'
+  const tabHasDetails = tab === 'prestige'
 
   const renderTab = view => ({
-    automation: renderAutomation,
+    automation: () => renderAutomation(false),
+    upgrades: () => renderAutomation(true),
     prestige: renderPrestige,
   }[view]?.())
 

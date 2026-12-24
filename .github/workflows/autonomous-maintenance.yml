@@ -145,7 +145,7 @@ jobs:
           1. Review every open non-draft claude/auto-* and devin/auto-* PR that has no
              `<!-- adversarial-review sha=<current head> ... -->` marker comment, using the
              code-reviewer agent's method (verify against checked-out code, cite file:line); post the
-             marker comment (never enable auto-merge or merge — the PR babysitter routine processes PRs in PR order and may arm auto-merge).
+             marker comment (never enable auto-merge or merge — the PR babysitter routine processes PRs in PR order; auto-merge.yml arms auto-merge only on maintainer PRs, never on claude/auto-*).
           2. If no PR needs review, QA main: run `yarn test` and `yarn build`, probe recently merged
              changes (git log -15) for untested edge cases, and file a `claude-task` + `bug` issue
              (with Impact line) for each genuine defect, or open one test-only PR.
@@ -481,11 +481,11 @@ jobs:
             echo "DEPALERT_EOF"
           } >> "$GITHUB_OUTPUT"
 
-          # Open Dependabot dependency-update PRs (separate from the claude/auto-* list
-          # above), so the prompt can tell whether an alert above already has a fix in
-          # flight before deciding to act on it directly.
+          # Open dependency-update PRs, Dependabot security updates and Renovate (separate
+          # from the claude/auto-* list above), so the prompt can tell whether an alert above
+          # already has a fix in flight before deciding to act on it directly.
           dependabot_prs=$(gh pr list --state open --limit 100 --json number,headRefName,title \
-            --jq '[.[] | select(.headRefName | startswith("dependabot/"))]
+            --jq '[.[] | select(.headRefName | startswith("dependabot/") or startswith("renovate/"))]
                   | .[] | "- #\(.number) (\(.headRefName)): \(.title)"')
           {
             echo "dependabot_prs<<DEPPR_EOF"
@@ -862,7 +862,7 @@ jobs:
           then medium, then low):
           $DEPENDABOT_ALERTS
 
-          Currently-open Dependabot dependency-update PRs (branch: title) — cross-check these
+          Currently-open dependency-update PRs, Dependabot and Renovate (branch: title) — cross-check these
           against the alerts above before deciding an alert needs a fix of your own; a fix
           already in flight there means Phase 0(b) above (or the daily PR babysitter routine,
           once its checks pass) already has it covered:
@@ -975,6 +975,10 @@ jobs:
               push your own commits to a `dependabot/*` branch). If the branch is NOT behind
               main, the failure is a real issue with the bump itself — leave it for a human, do
               not attempt a code fix.
+            - For a Renovate PR (branch starts with `renovate/`): never push to the branch
+              (Renovate stops updating a branch someone else edited). If it is behind main,
+              Renovate rebases it on its own next run; otherwise the failure is a real issue
+              with the bump — leave it for a human, do not attempt a code fix.
             - For any other non-`claude/auto-*` PR, only act if you can identify a genuine,
               small, confidently-correct fix; otherwise leave it for a human rather than guessing.
             - After handling one PR this way, end the run — do not also attempt Phase A or B.
@@ -983,9 +987,10 @@ jobs:
             before high; lowest alert number breaks a tie) — a real, disclosed vulnerability
             outranks the feature/maintenance backlog the same way a broken main outranks
             everything else:
-            - First check whether "Currently-open Dependabot dependency-update PRs" already
+            - First check whether "Currently-open dependency-update PRs" already
               has an entry for the same package (match by package name against the PR title
-              or branch). If so, a fix is already in flight — Phase 0(b) above (if it's
+              or branch; for a grouped Renovate PR such as `renovate/minor-patch`, check its
+              body's update table with `gh pr view <number> --json body`). If so, a fix is already in flight — Phase 0(b) above (if it's
               failing) or the daily PR babysitter routine (once its checks pass) already has it covered, so
               skip straight to whichever of (a)/(b) actually applies instead of duplicating
               that work here.
@@ -1155,7 +1160,7 @@ jobs:
              instructions (the ~50%-of-window soft target and its self-scoping fallback behavior),
              the settings.permissions.deny list protecting the other workflow files, the requirement
              that you never merge, enable auto-merge on, or push your own PR to main (the PR
-             babysitter routine processes PRs in PR-number order and may arm auto-merge — see CLAUDE.md), the requirement to always
+             babysitter routine processes PRs in PR-number order; only auto-merge.yml arms auto-merge, never on claude/auto-* — see CLAUDE.md), the requirement to always
              open a PR for human review instead of pushing straight to main, or the rule that the
              Phase A task backlog always takes priority over this menu.
           6. Gap analysis — survey the repo for a gap not already covered by an open issue or PR:
@@ -1230,9 +1235,9 @@ jobs:
           - Never change the dev/test server host binding away from 127.0.0.1.
           - Never use `--no-verify`, never skip or delete a failing test to make it pass, never
             force-push, and never push directly to main.
-          - Never push your own commits to a `dependabot/*` branch — Dependabot owns that
-            branch's content; the only allowed interaction is the `@dependabot rebase` comment
-            described in Phase 0(b).
+          - Never push your own commits to a `dependabot/*` or `renovate/*` branch — the bot owns
+            that branch's content; the only allowed interaction is the `@dependabot rebase`
+            comment described in Phase 0(b).
           - Never call the Dependabot alerts API to dismiss an alert directly — an alert closes
             automatically once the vulnerable version is gone from a merged fix; only Phase
             0(c)'s actual dependency bump (or a human) may resolve one.
@@ -1246,6 +1251,10 @@ jobs:
             ("A variable in this command can't be checked before it runs") and burns a turn.
             Write the issue or PR number literally in that single `gh` command. To read
             several issues, run a separate `gh issue view <number>` for each one.
+          - Search and read files with the Grep, Glob and Read tools, not Bash `grep`/`cat`/
+            `find`/`head`. Since Claude Code 2.1.347, a read-only Bash command that uses shell
+            syntax (`$`, brackets, globs) is no longer auto-allowed in GitHub Actions; it is
+            refused and burns a turn.
 
           If, after all three phases, there is nothing safe and meaningful to do this run (no CI/CD
           failure, no eligible task issue, and no menu task worth doing), make no changes and end
@@ -1273,7 +1282,7 @@ jobs:
           (`<!-- adversarial-review sha=<headOid> verdict=APPROVE|NEEDS_CHANGES|BLOCK -->`), and
           when the verdict is APPROVE mark the PR ready. Never enable auto-merge, never merge,
           never push to main, never submit a GitHub approval on your own PR — the PR babysitter
-          routine processes PRs in PR-number order and may arm auto-merge. See CLAUDE.md "After the final commit".
+          routine processes PRs in PR-number order; only auto-merge.yml arms auto-merge, never on claude/auto-*. See CLAUDE.md "After the final commit".
           Run that reviewer in the FOREGROUND (Agent tool `run_in_background: false`) and never
           end your turn while any subagent or background command is still running: this is a
           headless run, so the session exits the moment you stop and anything still running is

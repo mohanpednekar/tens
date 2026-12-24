@@ -39,7 +39,7 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    "Charge up"/"Auto-charge"; ⚡ Charge button = 1 unit/s top→bottom row then instant 8→1, `startComputeCharge`/`tickComputeCharges`) behind a later one-time `intro.computeMergePageUnlocked` reveal. "Compute" names the
    page/feature only — entities drop the word in player-visible labels. Terse (icon-only controls,
    full sentence in `title`/`aria-label`; mechanic prose in the Manual). Top card = Boost timer bars per running multiplier lane
-   (`intro.computeBoosts`: different multipliers run in parallel and add up; same multiplier queues behind the running boost, waiting ones strongest-tier-first; one row per same-tier group, Pop-or-Forfeit on the lane's last row, Stack on its first, per `boostType`, enforced in the engine too) (Auto Boost runs at login: with no Boost running, one token of the highest automated tier starts a 10-hour Eco boost, `applyLoginAutoBoost`; its Switch + the spent-Sprint-reward preset, like Auto-charge's pause Switch `computeAutoChargeEnabled`, live on Firmware → Automation → Power Automation);
+   (`intro.computeBoosts`: different multipliers run in parallel and add up; same multiplier queues behind the running boost, waiting ones strongest-tier-first; one row per same-tier group, Pop-or-Forfeit on the lane's last row, Stack on its first, per `boostType`, enforced in the engine too) (Auto Boost runs at login: with no Boost running, one token of the highest automated tier starts the shared Default Boost, `applyLoginAutoBoost`; the preset defaults to Eco and also applies when a Sprint reward's storage is full. The preset and Auto Boost/Auto-charge switches live on Firmware → Automation);
    then per-tier rows — the ONE selected tier shows the 3 Boost presets inline. Constants: `COMPUTE_ENTITY_CAP` 10,
    `COMPUTE_MERGE_RATIO` 8, `COMPUTE_MERGE_RESERVE_CAP` 8. A boundary's first 10 manual charges build its Charger
    (`intro.chargerUnlockProgress`, `getChargerUnlockProgress`) instead of the next tier; the 10th unlocks Auto-charge
@@ -63,7 +63,9 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
    import) — the **only** in-app version surface. Reached via AppNav → Manual.
 6. **`MilestonesPage/index.jsx`** — Milestones / Reboot status screen (autobuyer unlock
    milestones live once, on Firmware → Automation — not repeated here). A timeline with no version numbers:
-   The Last Bit (only if played), First Compile, Byte Factory unlocked, Power unlocked, Go Googol, First Purge, Open Compute, DeGoogoled, First Reboot — reached ones plus the next; the Reboots · Kernels line only once Reboot is near (Overflow mode, eligibility or a Reboot). Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
+   Compile, Storage Pools, Factory, Data Lake, Power, Purge, Compute, DeGoogoled, Reboot. Only reached entries
+   are named, with one exception: the revealed Purge row is muted until performed. A fading dotted rail
+   shows that undiscovered milestones remain. Reboots · Kernels appears only after a Reboot. Reached via AppNav → Progress → Milestones subtab (`page = 'milestones'`; Progress opens on Achievements); always
    reachable, including during the Foundry gate. `{ game }`. Pure renderer.
 7. **`SettingsPage/index.jsx`** — always-reachable utilities via the Settings destination in AppNav (`page = 'settings'`), laid out as a
     grouped list (`SettingsGroup`/`SettingsItem` in `index.jsx`: Saved Progress / Display / Feedback / Game Tools / Purchases / About, then Reset & erase; each `SettingsItem` row shows its
@@ -83,10 +85,12 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, direct AppNav destination, gate-exempt), `{ game }`. Pure renderer of
    `game/stats.js`: `getStatsOverview(state)` (4 hero tiles) and `getStatsSections(state)` (ordered cards `{ id, name, icon, tone,
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
-   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
+   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. The Reset trends card (`ResetTrends.jsx`, after Factory once
+   there is history) renders `getResetTrends(state)`: Restages grouped by Scale Up, Scale Ups by Overclock, Overclocks by Purge, from
+   `era.resetTrends` (`game/resetTrends.js`, recorded by `withResetTrend` in `engine.js`). Layout and rules:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
 7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game, tabletSinglePage }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
-   ✦ Prestige / ⏻ Kernels tabs, one row per automation (unlock → pause → speed). An upgrade's name opens its details in place (in the `SidePanel`
+   ⏫ Upgrades / ✦ Prestige / ⏻ Kernels tabs. Automation shows owned controls and current intervals; Upgrades shows unlock requirements and speed purchases. An upgrade's name opens its details in place (in the `SidePanel`
    on a wide landscape iPad, on the Prestige and Kernels tabs only). Gates: root `CLAUDE.md` "Project".
 7c. **`ChallengesPage/`** (`'challenges'`, `FactoryTab.jsx`) and **`ArenaPage/`** (`'arena'`, `SprintsTab.jsx`) — `{ game }`;
    🏁 Factory challenges and 🏆 Sprints ("Challenge mode"/"Daily challenges" below). Further types join as `PageTabs`.
@@ -133,6 +137,14 @@ any player-facing text (trigger/bonus strings, Manual, toasts, changelog). Full 
 anatomy, Reclamation/Bitrate gain/Level power/Overclock step rewards, secrets and their counters, effect kinds,
 toasts, old-save load fixes): `docs/ECONOMY_REFERENCE.md` "Achievements" — read it before touching achievement code or UI.
 
+### Screen density
+
+Avoid large unused areas across TENS. Size short guides and confirmations to their actual
+content; keep the surrounding game visible when it provides context. Give extra room to useful
+game visuals, information or controls, not filler, redundant copy or oversized spacing.
+Review changes on a narrow/short phone, a tall phone and a tablet. Preserve safe areas,
+readable type, touch targets and space intentional to the gameplay.
+
 ### Guide screens (#1228)
 
 `game/guides.js` shares `game/manualReveals.js` trigger conditions with the Manual. `App.jsx` queues
@@ -142,10 +154,12 @@ in each save; copy changes don't replay acknowledged IDs. A fresh game starts wi
 openingPrelude (shown before Ping). The one-bit reveal then hands off directly to the Foundry mission:
 collect eight bits, Compile the generator, then grow the Data Stream. The previous multi-scene Last Bit
 and the old Compile dialogs remain Dev Mode previews only;
-existing story acknowledgments are kept as history. The Factory, Power, Purge, and Reboot guides
-use full-screen presentation. Their first-use controls wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides stay in sheets. Old skips
-are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
-Dev Mode can preview a guide without recording an acknowledgment. Ongoing help lives in the Manual.
+existing story acknowledgments are kept as history. Power, Purge, and Reboot use full-screen
+presentation. The Factory uses a content-sized dialog over the Foundry. These first-use controls
+wait while a toast or Sleep notice has priority; the simulation is unchanged. Other live guides
+stay in sheets. Old skips are ignored and legacy device marks are folded into older saves. Replay is not offered to players.
+The Factory handoff shows only the disk route and offers one live KB purchase at its normal cost, or opens Factory without spending. The full disk/cache diagram remains in the Manual.
+Dev Mode can preview a guide without recording an acknowledgment or spending. Ongoing help lives in the Manual.
 
 ### Daily challenges (epic #1062)
 
@@ -218,7 +232,7 @@ upgrades (`prestigeDoublePpLevel` — each halves powers-per-PP until 1, then do
 the exact `formatCurrency` amount (absolutely positioned in the existing gap — adds no height; hidden while `balancesCompressed`). Every other `formatCurrency` call
 (costs, production) keeps reading in Bits.
 
-**Challenge mode (epic #1037; engine #1038 + UI #1039: Challenges page 🏁 Factory tab, inline start on Global Automation rows, `ChallengeBanner` atop Factory):** state `challenges` (`active`, `activeSeconds`, `completed`, `bestSeconds`, `enteredCount`, `exitedCount`); registry `CHALLENGE_DEFINITIONS` + the `LIVE_CHALLENGE_IDS` rollout Set (F1–F25 live; tier rules are `effect`-keyed with run-scoped `challenges.run`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits`/`autoCompleteChallenges` in `engine.js` gate the three speed-upgrade buyers on completion. A challenge unlocks at `CHALLENGE_UNLOCK_PURGE_MULTIPLIER` (5) × its automation's unlock Purge (`getChallengeUnlockPurges`); tier autobuyers unlock at Purge n, tier tickspeed autobuyers at n + 10. Definitions may also carry run-wide `levers` (`production`, `clockSpeedPower`, `scaleUpPower`, `costMultiplier`; read via `getChallengeLever`, active only inside the challenge); F9 Bit Rot's corruption also falls with unlocked Foundry disk sizes (unadvertised). Balance bands + per-challenge values: `docs/ECONOMY_REFERENCE.md` "Challenge mode"; sim: `scripts/simulate-challenges.mjs`.
+**Challenge mode (epic #1037; engine #1038 + UI #1039: Challenges page 🏁 Factory tab, inline start on Global Automation rows, `ChallengeBanner` atop Factory):** state `challenges` (`active`, `activeSeconds`, `completed`, `bestSeconds`, `enteredCount`, `exitedCount`); registry `CHALLENGE_DEFINITIONS` + the `LIVE_CHALLENGE_IDS` rollout Set (F1–F25 live; tier rules are `effect`-keyed with run-scoped `challenges.run`) in `layers.js`; `enterChallenge`/`exitChallenge`/`getPurgeGoalBits`/`autoCompleteChallenges` in `engine.js` gate the three speed-upgrade buyers on completion. A challenge unlocks at `CHALLENGE_UNLOCK_PURGE_MULTIPLIER` (5) × its automation's unlock Purge (`getChallengeUnlockPurges`); tier autobuyers unlock at Purge n, tier tickspeed autobuyers at n + 10. Definitions may also carry run-wide `levers` (`production`, `clockSpeedPower`, `scaleUpPower`, `costMultiplier`; read via `getChallengeLever`, active only inside the challenge); F5 Hard Refresh clears owned Petabytes every 10 seconds of challenge time; F9 Bit Rot's corruption also falls with unlocked Foundry disk sizes (unadvertised). Balance bands + per-challenge values: `docs/ECONOMY_REFERENCE.md` "Challenge mode"; sim: `scripts/simulate-challenges.mjs`.
 
 Factory Challenge unlock notice: compares live available IDs against the pre-catch-up baseline for the loaded save. Newly available challenges are grouped into a non-modal, dismissible notice; View Challenges opens the list, not a run. Existing unlocks do not backfill on launch.
 
@@ -320,6 +334,8 @@ new file per run** onto the stable orphan branch `ideal-run-strategy` via
 `publish-strategy.sh` (`runs/<UTC-stamp>-<sha>.md` + `README.md` index) — never merge that branch
 into `main`, and do not rename it with an agent/session suffix.
 
+**Autobuyer Jump Start** (Firmware → Prestige, 20 PP): an enabled autobuyer on a tier with zero purchases buys one generator at its normal price on the first affordable update, even in level or bulk mode. The next buy starts a full normal interval. The unlock survives resets and saves, does not change production ticks, and is ignored in isolated runs.
+
 **Scale Up Head Start** (Firmware → Prestige, 30 PP, ×10 per level, up to 30 billion PP, ten levels): `scaleUpHeadStartLevel` preserves the purchase across resets and reloads. Starts the next normal Factory ladder with that many Scale Ups already complete, advancing bonuses, tier records and the next target without simulated purchases. Applies after Purge, Overclock, Restart and Reboot; never inside challenges or when resuming a paused cycle. See `docs/ECONOMY_REFERENCE.md`.
 
 **Cache Warm** (`CACHE_WARM_UNLOCK_COST` 20 PP, `cacheWarmUnlocked`): `applyCacheWarm` completes level 1 of `getCacheWarmTier` (tier of the highest Storage pool being filled — highest pool live by Capacity, `getVisibleStoragePoolCount`, disks or not; pool N ↔ tier N) free after every Purge/Scale Up/Overclock/Restart current Purge/Reboot, but not while restoring a paused Factory cycle (`ECONOMY_REFERENCE`). **Firmware → Prestige rows** are `UpgradeRow`s: name toggles the description, one short plain value line, usually `now → after` (`MAINPAGE_REFERENCE`).
@@ -354,19 +370,20 @@ Per-file roles under `src/` (root `CLAUDE.md` "Repo layout" is orientation only)
 game/
   layers.js             ← TIER_DEFINITIONS + all game constants (single source of truth)
   engine.js             ← pure state functions (no React, no side effects); being split one domain per PR into
-                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters) that
+                          `engine/*.js` leaf modules (`core.js` primitives, `challenges.js` Challenge-rule helpers, `format.js` number/currency formatters, `tierCost.js` tier-cost primitives, `metaProgression.js` PP Flops / Era / Kernel shop) that
                           never import engine.js; engine.js re-exports their public names, so importers don't change
   navAttention.js       ← pure selectors for AppNav dots (green = routine, orange = real blocker; distinct pending manual actions count up to four;
                           enabled automation, queued work and Reformat replay stay quiet; Storage cues fold into Foundry)
   purgeDividend.js      ← pure Purge Dividend (Firmware, 10 levels; level 1 free at 16 lifetime Purges): shortest-Purge record and PP payout per interval ("Purge Dividend" in ECONOMY_REFERENCE)
-  iCloudSyncCheckpoint.js ← device-local, per-slot iCloud sync opt-in checkpoint (`tens_icloud_sync_v1_<slot>`); never in exports (docs/ICLOUD_BACKUP.md)
+  iCloudSyncCheckpoint.js ← legacy shared iCloud opt-in, read only for migration by always-on device backup (docs/ICLOUD_BACKUP.md)
   dailyChallenges.js    ← Sprints (Daily/Weekly/Monthly) logic ("Daily challenges")
   hackathon.js          ← Hackathon ladder engine (movement, rivals, ranking, weekly settlement, problem runs; "Hackathon")
   manualAssistant.js    ← Ask AI harness: reviewed Manual excerpt catalog, reveal-gated selection, bounded answers (docs/MANUAL_ASSISTANT.md)
   sandboxStorage.js     ← per-slot Sandbox fork persistence (localStorage; native `SandboxFile` plugin)
   guideDeviceStorage.js ← read the old device-guide record once when upgrading older save data
   guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog, openingScene? }`
-  stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
+  stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getResetTrends`/`getProductionBonusFactors`), pure
+  resetTrends.js        ← run history of Restage / Scale Up / Overclock (`recordReset`, `normalizeResetTrends`, `compareGroups`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner
   gameSession.js        ← React-free session helpers for the hook: `computeInitialGame`, `computeOfflineCatchUp`, `computeSandboxCatchUp`, `autobuyerBatchFor`, `BUY_QUANTITY`, `BACKGROUND_TICK_GAP_THRESHOLD_SECONDS`, `catchUpTrials`, `prepareLoadedTrialClock`
@@ -378,6 +395,8 @@ game/
                           Owns Dev Mode's isolated `'dev'` slot and test Supporter entitlement ("Dev Mode").
   save-migration/       ← `adaptSaveForCurrentSchema(raw)` → current-compatible state or failure; runs on every
                           load (DESIGN_HISTORY.md "Save persistence")
+watch/                  ← Apple Watch Min It engine: `minuteWatch.js` facade over game/minute*.js, `host.js` (global `TensMinute`
+                          for QuickJS), `numberFormat.js` (en-US `Intl.NumberFormat` stand-in); bundled by scripts/build-watch-engine.mjs
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
   AppNav                ← compact bar with fixed Data / Systems / Arena / Progress / Tools labels and icons; reselect cycles unlocked views.
                           Per-page rail on wide screens. Attention dots via navAttention.js.
@@ -419,7 +438,7 @@ services/               ← config.js (feature flags, AdMob/RevenueCat ids, `IAP
                           `getMonetizationService()`), timeSync/ (`syncTime`: the host's `Date` header via an uncached HEAD — via `SITE_URL` through CapacitorHttp on supported native apps for Hackathon starts), gameServices/ (`reportHackathon`/`ensureArenaAccount`/`showHackathonLeaderboard` over the in-app `TensGameServices` plugin; no-op unless `GAME_SERVICES_ENABLED`), cloudSave/ (Firebase Auth email/password + Firestore `saves/{uid}`,
                           `deleteAccountAndData`: reauth → data → user), nativeShell.js (hide splash, init monetization),
                           themeShop.js (`THEMES_FOR_SALE` = native IAP builds only; `isThemeStyleUnlocked`, `resolveAppliedThemeStyle`);
-                          iCloudBackup.js/useICloudSync.js/reconcileICloudSync.js/startupICloudSync.js (iOS iCloud backup and sync; docs/ICLOUD_BACKUP.md)
+                          iCloudBackup.js/useICloudDeviceBackup.js (always-on, independent iOS/iPadOS backups; manual source copy only; docs/ICLOUD_BACKUP.md)
 App.jsx                 ← root; owns the single `useIncrementalGame()` call, wraps <ThemeProvider><GlobalStyle/>,
                           switches pages via local `page` useState (Firmware/Arena/Manual/Settings/Milestones/Stats/Achievements/Challenges are `React.lazy` chunks under one `Suspense`; default `'game'`; legacy `'storage'` →
                           `'foundry'`) — not a router — plus shared `AppNav` and `AppMenu`. AppLayout renders the optional companion.

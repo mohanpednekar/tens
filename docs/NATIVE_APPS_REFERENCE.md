@@ -4,7 +4,7 @@ Moved verbatim from `CLAUDE.md` (cost hygiene). `CLAUDE.md` keeps a short summar
 
 ## Native apps (Capacitor — #70)
 
-Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-signed):
+Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-signed):
 
 - `@capacitor/core`/`android`/`ios` + `@capacitor/cli`; `capacitor.config.js` names the app **Tens**
   (`appId: com.mohanpednekar.tens`, `webDir: dist`). It is ESM loaded by the CLI via `require(esm)`
@@ -46,7 +46,7 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   `UIStatusBarHidden` (hidden from launch), `LSApplicationCategoryType = public.app-category.games` and
   `GCSupportsGameMode` (iOS Game Mode); the manifest sets `android:appCategory="game"`. The App Store and Play
   listing categories are chosen separately in App Store Connect / Play Console.
-- **Release:** compile/target SDK 36; `android/app/build.gradle` signs release from
+- **Release:** compile/target SDK 37; `android/app/build.gradle` signs release from
   `TENS_UPLOAD_*` Gradle props/env/`android/keystore.properties` (gitignored; release tasks fail if
   unset), runs R8 (`minifyEnabled` + `shrinkResources`), reads versionName/versionCode (`YYDDDHHMM`) from
   `package.json`, and fails if Play Billing < 8 resolves. Manifest declares only `INTERNET`.
@@ -104,7 +104,21 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
   to Sentry (release `tens@<package.json version>`, environment `production`/`native`/`dev-build`/
   `development`), and the `tens-sentry-csp` Vite plugin appends the DSN's ingest origin to index.html's
   CSP `connect-src` (`tens-dev-server-csp` likewise adds `ws: wss:` for HMR on `vite serve` only — shipped
-  builds allow no WebSockets). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
+  builds allow no WebSockets). Each report carries one user field, an anonymous per-install player ID
+  (`errorReporting/index.js` `getOrCreatePlayerId`: 128 random bits in `localStorage` key `tens_error_reporting_player_id`,
+  created only in builds that report errors, never part of a save; clearing site data, or reinstalling
+  without restoring a device backup, makes a new one), so Sentry counts the players an error hits. Builds with a DSN **and** the
+  `SENTRY_AUTH_TOKEN` secret (deploy.yml, store-release.yml's Android and iOS TestFlight builds) also run
+  `@sentry/bundler-plugins` (`sentrySourceMapOptions` in `viteConfigFactory.js`, org `mohan-pednekar`,
+  project `tens`, overridable with `SENTRY_ORG`/`SENTRY_PROJECT`): hidden source maps with debug IDs,
+  uploaded to release `tens@<version>` and left out of `dist/` (`delete: true`; Workbox
+  `sourcemap: false` keeps service worker maps out too). Without the token the plugin is not added; a
+  failed upload only warns, and `SENTRY_CLI_NO_TELEMETRY` keeps the uploading CLI from sending telemetry.
+  The token is a Sentry organization auth token (`org:ci` scope) stored as a **repository** secret
+  (`docs/STORE_RELEASE.md` secrets table), since `deploy.yml` can't read `store-release` environment
+  secrets; the production iOS Release Candidate never receives it. If `VITE_SENTRY_DSN_IOS_TESTFLIGHT`
+  points at a separate Sentry project, set repo variable `SENTRY_PROJECT_IOS_TESTFLIGHT` to its slug so
+  the iOS maps upload there (debug IDs are looked up per project). With no DSN the Sentry SDK is not bundled (only the small `errorReporting/index.js` wrapper ships)
   and the root keeps React's default handlers. Public web deploys retain their independent repository opt-in,
   `VITE_SENTRY_DSN`. For signed iOS TestFlight, configure `VITE_SENTRY_DSN_IOS_TESTFLIGHT` in the
   protected GitHub Actions `store-release` environment. A separate Sentry project is optional; this
@@ -135,6 +149,43 @@ Android and iOS apps wrap the same web build via Capacitor 8 (not yet store-sign
 
 
 **Hackathon time sync (native).** Before every Hackathon start, `services/timeSync` calls `CapacitorHttp.request` (from `@capacitor/core`, imported only in native builds) for a HEAD of `SITE_URL`. It reads the GitHub Pages `Date` header, which a cross-origin WebView fetch can't see. The CapacitorHttp `fetch` patch is not enabled (`capacitor.config.js` is unchanged), so no other request changes.
+
+### Apple Watch — Min It
+
+`ios/App/TensWatch` is a watchOS 11 SwiftUI app (bundle `com.mohanpednekar.tens.watchkitapp`) that
+ships inside the iPhone app: same App Store record, installed from the iPhone, no listing of its own.
+It plays Min It's free round and bot duels. Game Center rooms aren't available on watchOS.
+
+- **Rules:** the watch runs the phone's own rules code. `scripts/build-watch-engine.mjs` (part of
+  `yarn build:capacitor`) bundles `src/watch/host.js` → `ios/App/TensWatch/Generated/minute-engine.js`
+  (generated, not committed), and the app runs it in QuickJS-ng v0.18.0, vendored under
+  `ios/App/TensWatch/QuickJS` (MIT, see its LICENSE) behind the small C wrapper `TensQuickJS.c`.
+  QuickJS has no `Intl`, so `src/watch/numberFormat.js` installs an en-US `Intl.NumberFormat` stand-in
+  there; `numberFormat.test.js` checks it against the real one and `bundle.test.js` plays whole rounds
+  through the bundle with `Intl` removed and compares every frame with the phone's facade.
+  `WATCH_MINUTE_API_VERSION` (`src/watch/minuteWatch.js`) must match `JSMinuteEngine.apiVersion`.
+- **State:** the watch keeps its own free-round flag (`tens_min_it_intro`) and attempt bank
+  (`AttemptBank.swift`, a twin of `services/minuteMatch/attempts.js`: same key, limit, hourly refill
+  and spend-at-start rule). Nothing syncs with the phone.
+- **Haptics:** both devices play `getMinuteClockPulse` and `getMinuteResultPulse`
+  (`src/game/minuteHaptics.js`): a start buzz, a soft tick each second, an alternating stronger
+  pair in the last ten seconds, and a win, loss or tie buzz at the end (on the phone,
+  `useMinuteResultBuzz` plays it once per finish). The watch maps them to the
+  closest `WKHapticType`.
+- **Builds:** the committed project leaves the watch app out of the iPhone build, so simulator and
+  unsigned builds are unchanged; CI builds the `TensWatch` scheme for the watchOS Simulator on its own
+  and uploads screenshots (`-TensWatchShowcaseMs`, Debug only). An internal-only TestFlight archive embeds it
+  (`scripts/prepare-ios-watch.mjs`) and signs it only when the `IOS_WATCH_APP_STORE_PROFILE_BASE64`
+  secret holds an App Store profile for the watch bundle made with the same distribution
+  certificate. External TestFlight and production archives leave it out, because external builds
+  can be sent for App Review by the `submit` lane.
+- **One-time Apple setup (owner):** register the App ID `com.mohanpednekar.tens.watchkitapp`, create
+  an App Store distribution profile for it with the existing Apple Distribution certificate, and save
+  it base64-encoded (one line) as the Actions secret `IOS_WATCH_APP_STORE_PROFILE_BASE64`, on the
+  repo or the `store-release` environment. Dependabot or Codespaces secrets and Actions variables are
+  invisible to the release job. The archive step logs "No Apple Watch App Store profile" when the
+  secret is missing, and only a green push to `main` (the internal lane) can test it, because a
+  manual dispatch makes an external build, which never embeds the watch app.
 
 ### Factory orientation easter egg
 

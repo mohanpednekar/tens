@@ -309,15 +309,11 @@ Styled `<button type="button">` on/off switch (pill track + sliding knob; `$on` 
 `aria-pressed` and an `aria-label` for the accessible name. Used by `BuyMaxToggle` and every owned Firmware →
 Automation row.
 
-**`AutoBoostPresetPicker`** (`{ value, onChange }`): the Turbo / Balanced / Eco preset for Sprint rewards spent at once (`aria-label="auto boost preference"`), used on Firmware → Automation.
+**`AutoBoostPresetPicker`** (`{ value, onChange }`): the shared Turbo / Balanced / Eco setting for automatic boost spending (`aria-label="default boost preference"`), used on Firmware → Automation.
 
-**Segmented choices (UI convention).** A pick-one control (e.g. Firmware's Auto Boost preset: Turbo / Balanced /
-Eco) is full width, one equal-width button per option with a text label beside its icon (`🍃 Eco`) — never a row of
+**Segmented choices (UI convention).** A pick-one control (e.g. Firmware’s Default Boost: Turbo / Balanced /
+Eco) is full width, one equal-width button per option with a text label with its icon (`🍃 Eco`) — never a row of
 small icon-only squares — and the selected option is identified by styling alone (no tick): `prestige` variant plus a tinted fill, 2px border and bold label.
-
-## `TrialRewardToggle/index.jsx`
-
-`{ value, onChange }`: full-width segmented Ask / Save / Spend (`aria-label` `sprint rewards: <id>`, `aria-pressed`), Firmware → Prestige → Sprints; chooses what a booster Sprint reward does when its tier has room.
 
 ## `BuyModeToggle/index.jsx`
 
@@ -424,6 +420,13 @@ payload predates the current schema (`getSaveIncompatibilityReason` in `storage.
 scrim (`role="dialog"`, `aria-modal="true"`, `aria-labelledby` on the **Save not
 compatible** heading), explanatory copy, and a single **Start fresh** button
 (`aria-label="Start fresh with a new save"`). Rendered once at the `App.jsx` root (not per-page).
+
+## `ItemDetails/index.jsx`
+
+Compact stat-tile grid for expanded item details (Factory tier rows, Firmware `UpgradeRow`s). Props:
+`stats` — `[label, value, hint?][]`, one `<dt>`/`<dd>` tile each (`key` = label, so labels must be unique);
+`note` — optional muted line under the grid (falsy hides it). Auto-fit columns (`minmax(min(100%, 7.5rem), 1fr)`),
+theme tokens only (`border`, `surfaceSunken`, `text`, `textMuted`).
 
 ## `StatCard/index.js`
 

@@ -74,3 +74,24 @@ test('labelled bots use the same ten-action rules, regardless of host tick batch
   expect(getMinuteResults(caughtUp).rows.find(row => row.id === 'robot')).toMatchObject({ bot: true, name: 'Bot 1' })
   expect(minuteMatchAction(make(), 'robot', { seq: 1, id: 'accelerate' }, 3_000)).toEqual(make())
 })
+
+test('live frames show all seats, with only the receiver marked as self', () => {
+  const game = start('group', 4)
+  const totals = [40, 25, 15, 40]
+  for (const [index, player] of [...game.players.values()].entries()) player.run.score = totals[index]
+
+  expect(getMinuteMatchFrame(game, 'alice', 1_999).liveScores).toBeNull()
+  expect(getMinuteMatchFrame(game, 'alice', 2_000).liveScores).toEqual([
+    { seat: 0, name: 'alice', self: true, score: 40 },
+    { seat: 1, name: 'bob', self: false, score: 25 },
+    { seat: 2, name: 'chris', self: false, score: 15 },
+    { seat: 3, name: 'dev', self: false, score: 40 },
+  ])
+  expect(getMinuteMatchFrame(game, 'bob', 2_000)).toMatchObject({ score: 25, opponentScore: 40 })
+  expect(getMinuteMatchFrame(game, 'alice', 2_000)).toMatchObject({ score: 40, opponentScore: 40 })
+  const three = leaveMinuteMatch(game, 'dev')
+  expect(getMinuteMatchFrame(three, 'alice', 2_000)).toMatchObject({ score: 40, opponentScore: 25 })
+  expect(getMinuteMatchFrame(three, 'alice', 2_000).liveScores[3]).toMatchObject({ name: 'dev', score: null })
+  const alone = leaveMinuteMatch(leaveMinuteMatch(three, 'bob'), 'chris')
+  expect(getMinuteMatchFrame(alone, 'alice', 2_000).opponentScore).toBeNull()
+})

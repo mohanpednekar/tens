@@ -45,6 +45,34 @@ describe('useNotchShoulders', () => {
   }
   afterEach(() => setViewport(1024, 768))
 
+  test('re-reads the probe when the native inset arrives without a resize', () => {
+    setViewport(393, 852)
+    let inset = 0
+    let onResize
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) { onResize = callback }
+      observe() {}
+      disconnect() { disconnect() }
+    })
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ height: inset }))
+    try {
+      const { result, unmount } = renderHook(() => useNotchShoulders({ native: true }))
+      expect(result.current).toBeNull()
+      inset = 59
+      act(() => onResize())
+      expect(result.current).toEqual({ height: 59, gap: ISLAND_GAP_PX })
+      inset = 0
+      act(() => onResize())
+      expect(result.current).toBeNull()
+      unmount()
+      expect(disconnect).toHaveBeenCalledOnce()
+    } finally {
+      rect.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   test('follows the inset across a rotation', () => {
     setViewport(393, 852)
     let inset = 59

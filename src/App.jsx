@@ -7,26 +7,20 @@ import { MANUAL_FEEDBACK } from 'game/manualFeedback'
 import GuideSheet from 'components/GuideSheet'
 import { useGuideBlocker } from 'components/GuideSheet/useGuideBlocker'
 import { GUIDE_BY_ID, getGuidePresentation, getPendingGuides, isAwaitingOpeningPing, isGuideSeen, OPENING_PRELUDE_ID } from 'game/guides'
-import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, ICLOUD_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
+import { CLOUD_SAVE_ENABLED, DARK_WEB_ENABLED, DEV_MODE_ENABLED, MIN_IT_ENABLED, MULTIPLAYER_PLATFORM, SPRINTS_ENABLED } from 'services/config'
 import { minuteFriendsAvailable } from 'services/minuteMatch'
 import { getErrorReporter } from 'services/errorReporting'
 import { getMonetizationService } from 'services/monetization'
-import { clearICloudRecoveryRequest, hasICloudRecoveryRequest, openICloudRecoveryAtLaunch } from 'services/iCloudRecovery'
-import { useICloudPresence } from 'services/useICloudPresence'
-import { useICloudSync } from 'services/useICloudSync'
-import { prepareStartupICloudSync, startupICloudCandidate, STARTUP_ICLOUD_WAIT_MS } from 'services/startupICloudSync'
-import ICloudLiveMirror from 'components/ICloudLiveMirror'
-import StartupICloudRecovery from 'components/StartupICloudRecovery'
-import StartupSplash from 'components/StartupSplash'
-import { loadICloudSyncCheckpoint } from 'game/iCloudSyncCheckpoint'
+import { useICloudDeviceBackup } from 'services/useICloudDeviceBackup'
 import { useEntitlements } from 'services/monetization/useEntitlements'
 import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS } from 'game/layers'
-import ConfirmDialog, { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
+import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
+import { useResetConfirmation } from 'components/ResetConfirmation'
+import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
 import AppNav from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
@@ -45,10 +39,10 @@ import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import { getActiveChallenge, getLifetimePurges, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
+import { formatBitsInNearestUnit, getActiveChallenge, getLifetimePurges, getTierCost, getTierSpendableAmount, isTierUnlocked, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
-import { buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, buildRestartPurgeConfirmMessage, getActiveSlotId, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
+import { buildResetActiveSlotConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
 import { GlobalStyle, ThemeProvider, breakpoints, resolveThemeMode, useViewportLayout } from 'theme'
 import { withDarkWebColors } from 'theme/darkWeb'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -93,9 +87,13 @@ const useMaskedHinge = bookFold => {
 export const RELOAD_FLAG = 'tens_chunk_reload'
 
 // Wraps a dynamic page import: a deploy can delete an old tab's hashed chunks, so on a failed load
-// reload once (sessionStorage-guarded) to pick up the new build. A successful load clears the guard
-// so a later deploy in the same tab is also recoverable.
-export const loadWithReload = loader =>
+// reload once to pick up the new build. The guard holds the time of that reload, so a second failure
+// right after it surfaces the error instead of looping, while a later deploy in the same tab can
+// still recover even if no lazy page loaded in between (a sticky flag blocked that: Sentry TENS-1).
+// A successful load clears the guard.
+export const RELOAD_WINDOW_MS = 60_000
+
+export const loadWithReload = (loader, reload = () => window.location.reload(), now = Date.now) =>
   loader().then(
     module => {
       try { sessionStorage.removeItem(RELOAD_FLAG) } catch { /* storage unavailable */ }
@@ -103,9 +101,13 @@ export const loadWithReload = loader =>
     },
     error => {
       try {
-        if (!sessionStorage.getItem(RELOAD_FLAG)) {
-          sessionStorage.setItem(RELOAD_FLAG, '1')
-          window.location.reload()
+        const at = now()
+        const last = Number(sessionStorage.getItem(RELOAD_FLAG))
+        const age = at - last
+        // A guard time in the future (the clock moved back) counts as stale, not as recent.
+        if (!(last > 0 && age >= 0 && age < RELOAD_WINDOW_MS)) {
+          sessionStorage.setItem(RELOAD_FLAG, String(at))
+          reload()
           return new Promise(() => {})
         }
       } catch {
@@ -217,15 +219,13 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function RunningGame({ iCloudStartupProof }) {
+function App() {
   const game = useIncrementalGame()
   // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
-  const iCloudSync = useICloudSync(game, iCloudStartupProof)
+  const iCloudSync = useICloudDeviceBackup(game)
   const [minuteRoundActive, setMinuteRoundActive] = useState(false)
-  const [dismissedICloudSlot, setDismissedICloudSlot] = useState(null)
-  const iCloudSlot = game.savesMeta?.activeSlotId ?? '0'
   const haptics = useGameHaptics(game.tierBalanceFeedback)
   const { intro, guides, achievements } = game.state
   const returningThoughtSession = useReturningThoughtSession(Boolean(intro.byteCreated || intro.mainGameUnlocked))
@@ -495,18 +495,35 @@ function RunningGame({ iCloudStartupProof }) {
     setPage('game')
   }
 
+  const { requestReset: requestSettingsReset, dialog: settingsResetDialog } = useResetConfirmation(
+    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.state.era?.count,
+      game.state.purge.count, game.state.scaleUpCount, game.state.overclockLastClaimCompletedLevels,
+      getActiveChallenge(game.state)?.id, isProductionFrozen(game.state)].join(':'),
+  )
   const handleRestartPurge = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildRestartPurgeConfirmMessage(game.sandboxActive))) return
-    game.restartPurge()
+    requestSettingsReset({
+      key: 'restart', title: 'Restart current Purge?', confirmLabel: 'Restart Purge',
+      gain: ['Fresh Factory run', 'No PP'],
+      lose: ['Factory balance', 'Tier levels', 'Accelerate', 'Scale Up', 'Overclock', 'Active Power Boosts'],
+      note: 'A running Challenge restarts.',
+      keep: ['Foundry', 'Existing PP', 'Purge count', 'Permanent upgrades', 'Reboot progress'],
+      run: game.restartPurge,
+    })
   }
 
   const handleResetByteFoundry = () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetByteFoundryConfirmMessage(game.sandboxActive))) return
-    game.resetByteFoundry()
-    // Flops Compute reveal is PP-based — Byte Foundry reset does not hide it.
-    if (page === 'boosters') setPage('foundry')
+    requestSettingsReset({
+      key: 'reformat', prestige: true, icon: '💿', title: 'Reformat Byte Foundry?', confirmLabel: 'Reformat',
+      gain: 'Fresh Foundry',
+      lose: ['Live Foundry balances', 'Disks', 'Pool compactions', 'Lake contents', 'Automated Power units'],
+      keep: ['Factory', 'PP', 'Permanent upgrades', 'Power tiers without Auto-charge', 'Data Stream and disk rebuild milestones'],
+      run: () => {
+        game.resetByteFoundry()
+        if (page === 'boosters') setPage('foundry')
+      },
+    })
   }
 
   // Click-fast achievement: every real click on a button, on any screen after the Foundry gate, feeds the same-button counter. Autobuyers and
@@ -635,13 +652,33 @@ function RunningGame({ iCloudStartupProof }) {
     }
   }, [alreadyOpen, guideToOpen, guideEpoch, guidePage, preview])
 
+  const isGuidePreview = alreadyOpen ? openGuide.preview : Boolean(preview)
   const acknowledgeGuide = () => {
-    if (!(alreadyOpen ? openGuide.preview : preview)) {
+    if (!isGuidePreview) {
       game.actions.markGuideSeen(visibleGuide.id)
       if (visibleGuide.layout === 'factoryChain' && currentPage !== 'game') navigate('game')
     }
     setOpenGuide(null)
     setGuidePreview(null)
+  }
+
+  // The first-run handoff uses a single normal purchase, never a grant or a preview mutation.
+  const firstTier = TIER_DEFINITIONS[0]
+  let factoryPurchase
+  if (visibleGuide?.layout === 'factoryChain' && !isGuidePreview && !factoryChallenge) {
+    const state = game.state
+    const cost = getTierCost(firstTier, state.purchaseLevels?.[firstTier.id] ?? 1)
+    const canBuy = isTierUnlocked(state)(firstTier) && !isProductionFrozen(state) &&
+      getTierSpendableAmount(state, firstTier) >= cost
+    factoryPurchase = {
+      canBuy,
+      cost: formatBitsInNearestUnit(cost),
+      onBuy: () => {
+        if (!canBuy) return
+        game.actions.buySingleTierUnit(firstTier.id)
+        acknowledgeGuide()
+      },
+    }
   }
 
   const renderPage = (id, primary, swipePreview = false) => {
@@ -654,7 +691,10 @@ function RunningGame({ iCloudStartupProof }) {
       activate: factoryInversion.toggle,
     } : undefined
     let content
-    if (needsFullGuide && (id === 'game' || id === 'boosters')) {
+    if (id === 'game' && primary && !swipePreview && !isGuidePreview && visibleGuide?.id === 'factory') {
+      // Keep the Foundry visible beneath the handoff. Its controls stay inert until the guide closes.
+      content = <div inert>{renderPage('foundry', false)}</div>
+    } else if (needsFullGuide && (id === 'game' || id === 'boosters')) {
       content = (
         <>
           {id === 'game' && primary && !swipePreview && (
@@ -747,7 +787,7 @@ function RunningGame({ iCloudStartupProof }) {
         )
         break
       default:
-        content = <MainPage game={game} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <MainPage game={game} resetPreview={swipePreview} hasNotchBalances={showNotchBalances} onOpenHyperscale={!swipePreview && showHyperscale && isEraEligible(game.state) ? () => navigate('hyperscale') : undefined} factoryTitleAction={factoryTitleAction} showMission={primary && !swipePreview} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
     }
 
     const view = <Suspense fallback={null}>{content}{swipePreview && <span hidden data-swipe-preview-ready />}</Suspense>
@@ -771,7 +811,8 @@ function RunningGame({ iCloudStartupProof }) {
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
-      <GlobalStyle $darkWeb={currentPage === 'darkweb'} $foldSingle={foldSingle} $maskedHinge={maskedHinge} />
+      <GlobalStyle $darkWeb={currentPage === 'darkweb'} $iPhone={Capacitor.getPlatform() === 'ios' && !iPad}
+        $foldSingle={foldSingle} $maskedHinge={maskedHinge} />
       {!game.restoringSandbox && <>
         {preludePending ? (
           <GuideSheet key="opening-prelude" guide={GUIDE_BY_ID[OPENING_PRELUDE_ID]} onAcknowledge={finishPrelude} />
@@ -854,6 +895,7 @@ function RunningGame({ iCloudStartupProof }) {
           <GuideSheet
             key={`${guideEpoch}:${visibleGuide.id}`}
             guide={getGuidePresentation(game.state, visibleGuide)}
+            factoryPurchase={factoryPurchase}
             onAcknowledge={acknowledgeGuide}
           />
         )}
@@ -895,122 +937,11 @@ function RunningGame({ iCloudStartupProof }) {
             onBeforeSeed={showingFoundry && page !== 'foundry' ? () => setPage('foundry') : undefined}
             onOpenDevPage={() => navigate('dev')} />
         )}
-        <ConfirmDialog
-          open={iCloudSync.status === 'conflict' && dismissedICloudSlot !== iCloudSlot &&
-            !visibleGuide && !preludePending && !game.incompatibleSaveReason}
-          title="Different progress on your devices"
-          confirmLabel="Review snapshots"
-          cancelLabel="Not now"
-          onCancel={() => setDismissedICloudSlot(iCloudSlot)}
-          onConfirm={() => {
-            try { openICloudRecoveryAtLaunch(iCloudSlot) }
-            catch { window.location.reload() }
-          }}
-        >
-          <p>Both devices made progress. Neither copy has been replaced.</p>
-          <p>You can review them now or later in Settings → iCloud Sync → Snapshots.</p>
-        </ConfirmDialog>
+        {settingsResetDialog}
         <AchievementToasts paused={preludePending || Boolean(visibleGuide)} gestures={achievementGestures} baseline={game.achievementBaseline} state={game.state} durationSeconds={achievementNotificationSeconds} />
       </>}
     </ThemeProvider>
   )
-}
-
-const SyncBeforeStart = ({ children, onPlayOffline, onRetry }) =>
-  <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}>
-    <StartupSplash message={children} onPlayOffline={onPlayOffline} onRetry={onRetry} />
-  </ThemeProvider>
-
-function App() {
-  return ICLOUD_ENABLED ? <ICloudApp /> : <RunningGame />
-}
-
-function ICloudApp() {
-  const [initialCandidate] = useState(startupICloudCandidate)
-  const presence = useICloudPresence(Boolean(initialCandidate))
-  if (presence.blocked) return <ICloudLiveMirror />
-  if (presence.sleeping || !presence.ready) return <SyncBeforeStart>Checking iCloud progress…</SyncBeforeStart>
-  return <ICloudStartupGame key={presence.resumeEpoch} />
-}
-
-function ICloudStartupGame() {
-  // No engine/offline timer mounts until the already-paired Apple slot is
-  // checked, or the player explicitly chooses local play while it is unavailable.
-  const [candidate] = useState(startupICloudCandidate)
-  const [waiting, setWaiting] = useState(Boolean(candidate))
-  const [iCloudStartupProof, setICloudStartupProof] = useState(null)
-  const [reviewSlot] = useState(() => getActiveSlotId())
-  const [reviewRequested] = useState(() => Boolean(loadICloudSyncCheckpoint(reviewSlot) &&
-    hasICloudRecoveryRequest(reviewSlot)))
-  const [resolution, setResolution] = useState(reviewRequested ? 'requested' : null)
-  const [resolving, setResolving] = useState(null)
-  const [waitReason, setWaitReason] = useState(null)
-  const [attempt, setAttempt] = useState(0)
-  const cancelCheck = useRef(null)
-  useEffect(() => {
-    if (!candidate) return undefined
-    let current = true
-    let timer
-    const stop = () => { current = false; window.clearTimeout(timer) }
-    cancelCheck.current = stop
-    const acceptedStatuses = ['unchanged', 'downloaded', 'aligned', 'local_ahead', 'resolved_local', 'resolved_cloud']
-    const finish = (status = null) => {
-      if (!current) return
-      stop()
-      const accepted = status === 'unchanged' ? candidate.checkpoint
-        : acceptedStatuses.includes(status) ? loadICloudSyncCheckpoint(candidate.slotId) : null
-      if (accepted) setICloudStartupProof({ slotId: candidate.slotId, raw: accepted.raw })
-      if (!reviewRequested && (status === 'resolved_local' || status === 'resolved_cloud')) setResolution(status)
-      if (!reviewRequested && status === 'conflict') setResolution('unresolved')
-      setWaiting(false)
-    }
-    const unavailable = () => {
-      if (!current) return
-      if (navigator.onLine === false || reviewRequested) finish()
-      else {
-        stop()
-        setWaitReason('failed')
-      }
-    }
-    if (navigator.onLine === false) {
-      finish()
-      return stop
-    }
-    const wentOffline = () => finish()
-    window.addEventListener('offline', wentOffline)
-    // A slow request is not evidence that the latest shared save is unavailable.
-    // Keep the engine stopped but let the player deliberately choose offline play.
-    timer = window.setTimeout(() => {
-      if (navigator.onLine === false) finish()
-      else if (current) setWaitReason('slow')
-    }, STARTUP_ICLOUD_WAIT_MS)
-    void prepareStartupICloudSync(candidate, () => current && document.visibilityState !== 'hidden', kind => {
-      if (current) setResolving(kind === 'force_download' ? 'Loading shared progress…' : 'Keeping both saves safe…')
-    }).then(status => {
-      if (acceptedStatuses.includes(status) || status === 'conflict' || status === 'not_configured') finish(status)
-      else unavailable()
-    }, unavailable)
-    return () => { stop(); window.removeEventListener('offline', wentOffline) }
-  }, [candidate, reviewRequested, attempt])
-  if (waiting) return <SyncBeforeStart
-    onPlayOffline={waitReason ? () => {
-      cancelCheck.current?.()
-      setWaiting(false)
-    } : undefined}
-    onRetry={waitReason === 'failed' ? () => {
-      setWaitReason(null)
-      setResolving(null)
-      setAttempt(n => n + 1)
-    } : undefined}
-  >{waitReason === 'failed' ? 'Couldn’t check iCloud progress.'
-      : resolving ?? (waitReason === 'slow' ? 'iCloud is taking longer than usual…' : 'Checking iCloud progress…')}</SyncBeforeStart>
-  if (resolution) return <ThemeProvider mode={resolveInitialThemeMode()} themeStyle={loadThemeStyle()}><StartupICloudRecovery slotId={candidate?.slotId ?? reviewSlot} resolution={resolution}
-    onContinue={proof => {
-      clearICloudRecoveryRequest()
-      if (proof) setICloudStartupProof(proof)
-      setResolution(null)
-    }} /></ThemeProvider>
-  return <RunningGame iCloudStartupProof={iCloudStartupProof} />
 }
 
 export default App

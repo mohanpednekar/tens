@@ -9822,6 +9822,7 @@ direct-merge exclusions apply) with a current-head `APPROVE` (or passing `verify
 still never do. Accepted trade-offs, documented in `docs/AUTOMATION.md` "Auto-merge": only required
 checks gate it, PRs can land out of PR-number order, and a write-access push doesn't disarm it before
 the next daily run. "Allow auto-merge" must stay on (it was previously described as best turned off).
+Superseded 2026-12-21 by "Auto-merge armed by a workflow once CI passes" at the end of this file.
 
 ## engine.js split: barrel + one leaf domain per PR (2026-11, #1212)
 
@@ -9840,6 +9841,14 @@ Slice 2 (#1274) targeted the Data Lake cluster, but its dependency map showed 12
 Storage-pool and Reclamation code that stays in `engine.js` (moving it would need an import cycle). The
 number/currency formatters (`formatAmount`, `formatCurrency`, `formatBytes`, `formatMoneyBalance`, 0 outbound
 edges) moved to `engine/format.js` instead. The Data Lake cluster waits until the Storage-pool getters are extracted.
+
+Slice 3 (#1493) moved the tier-cost primitives (`getCostEpochExponent`, `getPurchaseBlockSize`, `getTierCostExponent`,
+`getTierCost`, `getTierBulkQuantity`) to `engine/tierCost.js` and the PP Flops / Era / Kernel-shop cluster to
+`engine/metaProgression.js`; `getLastTierId` and `TICK_ACCUMULATION_EPSILON` went to `core.js` (still unexported from
+the barrel). The re-run map found `buildEraIntroReset` (a Foundry-intro helper that sits inside the Era section) had
+gained edges into `getUnlockedDiskSteps`/`captureFoundryUpgradeCaps`/`mergeFoundryUpgradeCaps`, so it stayed behind in
+`engine.js`; the private `tickComputeFlopsAutobuyers` is exported from the module for `engine.js` but not re-exported
+from the barrel.
 
 ## Progressive Foundry fill speed and cooldown achievements (#1261)
 
@@ -9984,9 +9993,19 @@ game, switching saves, or returning to a visible game after a background gap), i
 running, one token of the highest automated tier that holds one starts a 10-hour Eco boost
 (`applyLoginAutoBoost`). A first-login-of-the-day variant was considered and dropped in favour of any
 login, since the "nothing running" check already stops repeat logins from stacking boosts. Manual
-Boosts are unchanged. The preset picker now only sets the boost used for Sprint rewards spent at once.
+Boosts are unchanged. At the time, the preset picker only set the boost used for Sprint rewards spent at once.
 Side effect: a login spend can take a full input back below the auto-charge cap, so that tier's next
 automated charge waits for one more unit.
+
+### One default Boost and storage-first Sprint rewards (2026-12-18)
+
+The maintainer replaced the Sprint-only Ask/Store/Spend preference with one shared Default Boost.
+Daily and Weekly rewards always store first; a full storage tier spends using the selected default.
+When both storage and that Boost lane are full, the fixed-tier reward remains pending and retries.
+Eco is the default when available; login Auto Boost uses the same player-selected preset. Explicitly
+tapped manual Boosts remain unchanged. Preserve recognizable legacy Turbo/Eco selections, but migrate
+the formerly implicit Balanced value to Eco; a subsequent explicit Balanced selection persists.
+No tier costs, Boost strengths, durations, or unlock thresholds change.
 
 ## Per-level multiplier starts at 1.1 (2026-12-12)
 
@@ -10000,3 +10019,22 @@ automated charge waits for one more unit.
 - Why Kilo-what?: it was the first Factory achievement and had no reward, and buying the first Kilobytes always comes before any level completes. So the reward is worded as the starting multiplier (×1.0 → ×1.1); the maintainer asked for "+10%" wording only if the achievement could come after the first level.
 - Existing saves already hold Kilo-what?, so nothing changes for them. Sprint and Hackathon problems for six dates across every format came out identical to the flat 1.1, so `DAILY_GENERATOR_VERSION` stays 12.
 - Fresh-save time to first Purge (`simulate-run-times --career 0 1 5 10`): base 1.0 1d 4h 43m, flat 1.1 18h 19m, Kilo-what? 18h 19m (same as flat 1.1; Foundry 3m 54s in all three).
+
+### Firmware: operation and upgrades (2026-12-21)
+
+Separate the owned automation switches and current speeds (Automation) from acquisition milestones and speed purchases (Upgrades). Keep locked requirements centered and show current intervals on both surfaces when owned. Factory tier controls collapse into compact tiles once all tier automations are owned (even if their speed can still be upgraded); Upgrades retains each current speed and purchase multiple even at max. This changes navigation, not unlock thresholds, PP costs, or automation rules.
+
+## Auto-merge armed by a workflow once CI passes (2026-12-21)
+
+Supersedes "PR babysitter may enable auto-merge (2026-11)" above. The maintainer chose a shared
+`auto-merge.yml` (reusable workflow in `mohanpednekar/.github`) over the babysitter-only rule: it arms
+auto-merge (merge commit) on the maintainer's PRs once `CI` succeeds on the head commit, with no
+adversarial `APPROVE` marker, and disarms on a new push, a CI failure or a hold label. Rejected
+alternative: keeping the babysitter as the only arming path, which held merges for up to a day and
+tied them to the review marker. Kept from the old rule: drafts, hold labels, `revert-deploy/*`,
+`release/next`, workflow-control files, and every branch that workflows or agents open stay excluded,
+so autonomous runs keep their never-self-merge rule. Only the `CI` completion (`workflow_run`, main's
+copy) arms, so a PR can't loosen its own exclusions; PR events disarm. 2026-12-23: those PR events moved
+from `pull_request_target`, which GitHub now blocks in public repos (every run failed at startup), to
+`pull_request`, which the shared workflow treats as disarm-only; a no-op `pr-ready.yml` on ready/unlabeled
+feeds `workflow_run`, so those changes get a main's-copy re-check.
