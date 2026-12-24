@@ -19,6 +19,8 @@ const Screen = styled.section`
   text-align: center;
   color: ${p => p.theme.color.text};
   h1 { margin: 0; font-size: 1.25rem; }
+  /* Programmatic focus announces the heading; interactive controls retain their themed focus rings. */
+  h1:focus { outline: none; }
   p { max-width: 30rem; margin: 0; color: ${p => p.theme.color.textMuted}; }
   ${p => p.$retained && `
     position: fixed;
@@ -299,18 +301,18 @@ const OnlineSaveGate = ({
       </Screen>
     )
   }
-  const retry = <Button onClick={() => void reopen()}>Reconnect</Button>
+  const retry = <Button variant="primary" onClick={() => void reopen()}>Reconnect</Button>
   let gate
   if (connectionError) {
     gate = renderPanel('Online progress unavailable', explanation[connectionError] ?? 'Could not connect to the online save.',
-      <Button onClick={startConnection}>Reconnect</Button>)
+      <Button variant="primary" onClick={startConnection}>Reconnect</Button>)
   } else if (migrationError || offerError) {
     const code = migrationError ?? offerError
     gate = renderPanel('Could not load online progress', explanation[code] ?? 'No progress was replaced.', retry)
   } else if (view.status === 'migration_required') {
     gate = renderPanel('Existing progress', 'Choose the existing progress to migrate to your signed-in Apple account. Other saves are not deleted.',
       migration?.map(candidate => (
-        <Button key={candidate.id} onClick={() => void selectMigration(candidate)}>
+        <Button variant="primary" key={candidate.id} onClick={() => void selectMigration(candidate)}>
           {candidate.label}{candidate.detail ? ` · ${candidate.detail}` : ''}
         </Button>
       )) ?? <p role="status">Checking previous progress…</p>)
@@ -333,11 +335,11 @@ const OnlineSaveGate = ({
     }
   } else if (view.status === 'another_device_active') {
     gate = renderPanel('Playing on another device', 'Continue here to switch devices. Confirmed progress is preserved.',
-      <Button onClick={() => void session.continueHere().catch(() => {})}>Continue here</Button>)
+      <Button variant="primary" onClick={() => void session.continueHere().catch(() => {})}>Continue here</Button>)
   } else if (view.status === 'blocked') {
     const superseded = view.blockedCode === 'pending_operation_superseded'
     gate = renderPanel('Online progress paused', explanation[view.blockedCode] ?? 'Waiting for your online save.',
-      superseded ? <Button onClick={() => void session.recoverSuperseded().catch(() => {})}>Use confirmed online progress</Button> : retry)
+      superseded ? <Button variant="primary" onClick={() => void session.recoverSuperseded().catch(() => {})}>Use confirmed online progress</Button> : retry)
   } else if (view.status === 'suspended') {
     gate = renderPanel('Online progress paused', 'Reconnect to resume from your last confirmed online save.', retry)
   }
