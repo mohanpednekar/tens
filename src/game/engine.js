@@ -1150,13 +1150,16 @@ const COMPUTE_LADDER_FIELDS = ['computeCores', 'computeNodes', 'computeClusters'
 export const getLifetimePurges = state => Math.max(state.achievements?.counters?.purges ?? 0, state.purge?.count ?? 0)
 
 // The main save's first Factory run: the Factory opened by a built disk, before any Scale Up, Overclock, Purge or
-// Reboot. Sprints, Challenges, tournaments and daily runs are never it. Derived, so nothing new is saved.
-export const isFirstFactoryRun = state => Boolean(
-  state.intro?.mainGameUnlocked
-  && (getUnlockedDiskSteps(state.intro) > 1 || Object.values(state.intro.disksBuiltTotal ?? {}).some(count => count > 0))
-  && !isIsolatedFactoryRun(state)
-  && !(state.scaleUpCount > 0) && !(state.overclockCount > 0)
-  && !getLifetimePurges(state) && !(state.era?.count > 0))
+// Reboot. Challenges, tournaments and daily runs are never it. Derived, so nothing new is saved: missionUses and the
+// Reformat caps are what outlive an Overclock, a restarted Purge and a Reformat.
+export const isFirstFactoryRun = state => {
+  if (!state.intro?.mainGameUnlocked || isIsolatedFactoryRun(state)) return false
+  if (state.scaleUpCount > 0 || getOverclockLevel(state) !== null || getMissionUses(state, 'scaleUp') || getMissionUses(state, 'overclock')) return false
+  if (getLifetimePurges(state) || state.era?.count > 0) return false
+  return getUnlockedDiskSteps(state.intro) > 1
+    || [state.intro.disksBuiltTotal, state.intro.foundryResetCaps?.disksBuiltTotal]
+      .some(counts => Object.values(counts ?? {}).some(count => count > 0))
+}
 
 export const getFirstRunMultiplier = (state, tierId) =>
   tierId === TIER_DEFINITIONS[0].id && isFirstFactoryRun(state) ? FIRST_RUN_PRODUCTION_MULTIPLIER : 1

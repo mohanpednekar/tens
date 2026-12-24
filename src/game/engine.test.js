@@ -4,6 +4,7 @@ import * as boostEngine from 'game/engine'
 import {
   getMoneyPerSecond,
   isCapacityUpgradeHeldForBitrate,
+  restartPurge,
   isFirstFactoryRun,
   activateComputeBoost,
   detectAchievements,
@@ -13944,7 +13945,9 @@ describe('first Factory run boost', () => {
     expect(isFirstFactoryRun(firstRun())).toBe(true)
     const later = [
       firstRun({ scaleUpCount: 1 }),
-      firstRun({ overclockCount: 1 }),
+      firstRun({ overclockLastClaimCompletedLevels: 5 }),
+      firstRun({ guides: { missionUses: { scaleUp: 1 } } }),
+      firstRun({ guides: { missionUses: { overclock: 1 } } }),
       firstRun({ purge: { ...createInitialGameState().purge, count: 1 } }),
       firstRun({ era: { ...createInitialGameState().era, count: 1 } }),
       firstRun({ runLevers: { production: 1 } }),
@@ -13952,6 +13955,15 @@ describe('first Factory run boost', () => {
     later.forEach(state => expect(isFirstFactoryRun(state)).toBe(false))
     expect(isFirstFactoryRun(createInitialGameState())).toBe(false)
     expect(getMoneyPerSecond(firstRun())).toBe(10 * getMoneyPerSecond(firstRun({ scaleUpCount: 1 })) / getTierScaleUpMultiplier(firstRun({ scaleUpCount: 1 }), 'tier01'))
+  })
+
+  it('stays over after an Overclock or a restarted Purge, and survives a Reformat', () => {
+    const base = firstRun()
+    const scaled = scaleUpGame({ ...base, purchaseLevels: { ...base.purchaseLevels, tier01: 4 } })
+    expect(scaled.scaleUpCount).toBe(1)
+    expect(isFirstFactoryRun(restartPurge(scaled))).toBe(false)
+    const reformatted = firstRun({ intro: { ...base.intro, disksBuiltTotal: {}, foundryResetCaps: { disksBuiltTotal: { 8000: 1 } } } })
+    expect(isFirstFactoryRun(reformatted)).toBe(true)
   })
 
   it('credits the boosted amount on a tick', () => {

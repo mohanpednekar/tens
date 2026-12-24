@@ -800,7 +800,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       )}
 
       {isFirstFactoryRun(state) && (
-        <FirstRunNote>🚀 First run: Kilobytes make ×{FIRST_RUN_PRODUCTION_MULTIPLIER} until your first Scale Up.</FirstRunNote>
+        <FirstRunNote>🚀 First run: Kilobytes make ×{FIRST_RUN_PRODUCTION_MULTIPLIER} until your first Scale Up, which doubles the normal rate.</FirstRunNote>
       )}
 
       {/* Names the two buttons on every tier row below. */}
