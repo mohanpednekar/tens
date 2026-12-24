@@ -51,7 +51,8 @@ export const PageTitle = styled.h1`
 const TitleRow = styled.div`
   align-items: center;
   display: grid;
-  grid-template-columns: ${p => p.$wide ? '76px minmax(0, 1fr) 76px' : '44px minmax(0, 1fr) 44px'};
+  /* With both a neighbor and "?" on the right, the sides flex so a phone-width title stays on one line. */
+  grid-template-columns: ${p => p.$wide ? 'minmax(44px, 1fr) auto minmax(76px, 1fr)' : '44px minmax(0, 1fr) 44px'};
   width: 100%;
 
   > h1 { grid-column: 2; grid-row: 1; }
