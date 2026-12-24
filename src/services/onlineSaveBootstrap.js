@@ -6,7 +6,7 @@ import { loadBuyUnitPreference, parseImportedGame,
   readOnlineLegacyMeta, readOnlineLegacyProgress, SAVE_SCHEMA_VERSION, serializeSaveForExport } from 'game/storage'
 import { authenticateOnlinePlayer } from 'services/gameServices'
 import { loadICloudBackup } from 'services/iCloudBackup'
-import { OnlineSaveError } from './onlineSaveProtocol.js'
+import { isOnlineMigrationProof, OnlineSaveError } from './onlineSaveProtocol.js'
 import { createOnlineSaveClient } from './onlineSaveClient.js'
 import { createOnlineOperationJournal, createOnlineSaveSession } from './onlineSaveSession.js'
 
@@ -37,6 +37,16 @@ const requireLegacyBinding = (scope, slotId, { bind = false } = {}) => {
   } catch (error) { fail(error?.code ?? 'storage_error') }
 }
 
+const claimSelectedSource = async (backend, scope, slotId, sourceId, rawPayload, sourceVersion) => {
+  if (!backend.claimOnlineMigration) fail('migration_unavailable')
+  const proof = await backend.claimOnlineMigration({
+    slotId, accountToken: scope.accountToken, playerToken: scope.playerToken,
+    sourceId, rawPayload, ...(sourceVersion === undefined ? {} : { sourceVersion }),
+  })
+  if (!isOnlineMigrationProof(proof) || proof.sourceId !== (sourceId === 'local' ? scope.writer : sourceId)) fail('invalid_backup')
+  return { sourceId: proof.sourceId, fingerprint: proof.fingerprint }
+}
+
 // Existing backup records are read-only, listed only after a verified missing
 // canonical record. One-time migration is not an opt-in to online sync; the
 // native account is already authenticated and canonical writes are mandatory.
@@ -59,8 +69,11 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
         ensurePlayerSlot(slotId)
         if (readOnlineLegacyProgress(slotId) !== local) fail('save_changed')
         const selected = normalizedMigration(local, loadBuyUnitPreference())
+        const migrationProof = await claimSelectedSource(backend, scope, slotId, 'local', local)
         requireLegacyBinding(scope, slotId, { bind: true })
-        return selected
+        ensurePlayerSlot(slotId)
+        if (readOnlineLegacyProgress(slotId) !== local) fail('save_changed')
+        return { ...selected, migrationProof }
       },
     })
   }
@@ -75,8 +88,10 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
         ensurePlayerSlot(slotId)
         if (typeof reply?.payload !== 'string') fail('invalid_backup')
         const selected = normalizedMigration(reply.payload)
+        const migrationProof = await claimSelectedSource(backend, scope, slotId, source.id, reply.payload, source.version)
         requireLegacyBinding(scope, slotId, { bind: true })
-        return selected
+        ensurePlayerSlot(slotId)
+        return { ...selected, migrationProof }
       },
     })
   }

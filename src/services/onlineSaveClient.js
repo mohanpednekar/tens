@@ -44,7 +44,7 @@ export const createOnlineSaveClient = ({ backend, slotId, schemaVersion }) => {
       // not advanced. Never auto-recompute, overwrite or grant twice.
       if (error?.code === 'account_changed' || error?.code === 'another_device_active' ||
           error?.code === 'invalid_backup' || error?.code === 'incompatible_backup' ||
-          error?.code === 'too_large' || error?.code === 'no_account') throw error
+          error?.code === 'too_large' || error?.code === 'no_account' || error?.code === 'migration_claimed') throw error
       let current
       try { current = await read(parent) }
       catch (readError) { throw new OnlineSaveError(readError?.code === 'account_changed' ? 'account_changed' : 'commit_unconfirmed') }

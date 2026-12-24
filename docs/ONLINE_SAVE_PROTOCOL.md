@@ -52,9 +52,17 @@ under a new identity-scoped record name that cannot collide with existing saves.
   bytes, never the Dev flag or Sandbox state; it leaves both untouched and enforces normal schema
   compatibility regardless of the old Dev setting. The selected legacy source is bound locally
   to the Apple/Game Center pair before it can become a canonical proposal; ambiguous commits
-  cannot re-import it under a different identity on this installation. This does not prove
-  historical source ownership across installations: the server-side migration/slot catalog,
-  additional slot entitlements and Sandbox/Dev isolation are still rollout prerequisites.
+  cannot re-import it under a different identity on this installation. The native migration
+  claim then reserves both the old per-device/shared-backup lineage and the exact source SHA-256 in
+  the private Apple account database, with immutable Game Center ownership. For a named backup
+  it rechecks the selected record tag and bytes. Both claims precede canonical initialization:
+  partial reservations stay bound to the same player for safe retry; an existing binding is
+  never overwritten. The initialization records that provenance and validates both native
+  claims; subsequent revisions cannot remove it. This prevents another installation from
+  importing the same old lineage or identical payload as another player, without changing
+  old saves. It cannot prove ownership of independently edited legacy local saves created
+  before the migration system: explicit source selection and no modified-client guarantees.
+  Additional slot entitlements, catalog and Sandbox/Dev isolation remain rollout prerequisites.
   Gated integration must preserve existing save slots, Dev and Sandbox
   isolation and handle the app lifecycle, not merely put a visual overlay over live state.
 

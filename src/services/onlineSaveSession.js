@@ -203,7 +203,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
       journal.markSeen(current)
       return acquire(current, false, requireCurrent)
     }),
-    initialize: ({ progress, buyUnitMode }) => guarded(async requireCurrent => {
+    initialize: ({ progress, buyUnitMode, migrationProof }) => guarded(async requireCurrent => {
       if (status !== 'migration_required' || current?.version !== null) fail('migration_not_approved')
       publish('starting')
       // The caller supplies an explicitly validated same-identity legacy or
@@ -215,7 +215,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
         current = remote
         return acquire(remote, false, requireCurrent)
       }
-      await commit(remote, initializeOnlineEnvelope({ progress, buyUnitMode, operationId: makeId() }))
+      await commit(remote, initializeOnlineEnvelope({ progress, buyUnitMode, migrationProof, operationId: makeId() }))
       requireCurrent()
       return acquire(current, false, requireCurrent)
     }),

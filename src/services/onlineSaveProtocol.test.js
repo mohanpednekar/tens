@@ -12,6 +12,18 @@ const claim = (value, options = {}) => prepareOnlineOfflineClaim(value, {
 })
 
 describe('canonical online save protocol', () => {
+  it('preserves the immutable legacy provenance and requires it to match a recovered receipt', () => {
+    const proof = { sourceId: 'legacy', fingerprint: 'a'.repeat(64) }
+    const migrated = snapshot(initializeOnlineEnvelope({ progress: 'legacy', operationId: 'migrated', migrationProof: proof }), 1000)
+    const phone = owned(migrated)
+    const operation = claim(phone)
+    expect(operation.migrationProof).toEqual(proof)
+    const remote = snapshot(operation, 13000)
+    expect(reconcileOnlineOperation(remote, operation)).toBe('committed')
+    expect(reconcileOnlineOperation(snapshot({ ...operation, migrationProof: null }, 13000), operation)).toBe('superseded')
+    expect(() => initializeOnlineEnvelope({ progress: 'bad', operationId: 'invalid', migrationProof: { sourceId: 'dev', fingerprint: 'a' } })).toThrow('invalid_online_save')
+  })
+
   it('never uses a local timestamp and preserves the canonical cursor across handoff', () => {
     const phone = owned()
     expect(onlineCursor(phone)).toBe(1000)

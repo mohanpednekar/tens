@@ -12,6 +12,10 @@ const isSafeInt = n => Number.isSafeInteger(n) && n >= 0
 const isId = s => typeof s === 'string' && s.length > 0 && s.length <= 128
 const isTimestamp = t => Number.isSafeInteger(t) && t > 0
 const isProgress = payload => typeof payload === 'string' && payload.length > 0
+const sourcePattern = /^(legacy|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
+export const isOnlineMigrationProof = proof => Boolean(proof && typeof proof.sourceId === 'string' && sourcePattern.test(proof.sourceId) &&
+  typeof proof.fingerprint === 'string' && /^[0-9a-f]{64}$/.test(proof.fingerprint))
+const sameProof = (a, b) => !a && !b || Boolean(a && b && a.sourceId === b.sourceId && a.fingerprint === b.fingerprint)
 const kinds = new Set(['initialize', 'acquire', 'checkpoint', 'offlineClaim', 'release'])
 
 export class OnlineSaveError extends Error {
@@ -25,6 +29,7 @@ export const validateOnlineEnvelope = value => {
     isSafeInt(value.epoch) && (value.writer === null || isId(value.writer)) &&
     (value.cursorMs === null || isTimestamp(value.cursorMs)) && isProgress(value.progress) && typeof value.buyUnitMode === 'boolean' &&
     isId(value.operationId) && kinds.has(value.operationKind))
+  invariant(value.migrationProof == null || isOnlineMigrationProof(value.migrationProof))
   if (value.operationKind === 'offlineClaim') {
     invariant(value.claim && isTimestamp(value.claim.fromMs) && isTimestamp(value.claim.toMs) &&
       value.claim.toMs >= value.claim.fromMs && [50, 100].includes(value.claim.percent))
@@ -44,9 +49,9 @@ export const onlineCursor = snapshot => {
   return envelope.cursorMs ?? snapshot.savedAtMs
 }
 
-export const initializeOnlineEnvelope = ({ progress, operationId, buyUnitMode = false }) => validateOnlineEnvelope({
+export const initializeOnlineEnvelope = ({ progress, operationId, buyUnitMode = false, migrationProof = null }) => validateOnlineEnvelope({
   format: ONLINE_SAVE_FORMAT, revision: 0, epoch: 0, writer: null,
-  cursorMs: null, progress, buyUnitMode, operationId, operationKind: 'initialize', claim: null,
+  cursorMs: null, progress, buyUnitMode, operationId, operationKind: 'initialize', claim: null, migrationProof,
 })
 
 const nextRevision = previous => {
@@ -131,7 +136,7 @@ export const reconcileOnlineOperation = (current, expected) => {
       remote.epoch === operation.epoch && remote.operationKind === operation.operationKind &&
       remote.writer === operation.writer && remote.progress === operation.progress &&
       remote.buyUnitMode === operation.buyUnitMode &&
-      remote.cursorMs === operation.cursorMs &&
+      remote.cursorMs === operation.cursorMs && sameProof(remote.migrationProof, operation.migrationProof) &&
       JSON.stringify(remote.claim) === JSON.stringify(operation.claim)) return 'committed'
   return remote.revision < operation.revision ? 'retry_same_operation' : 'superseded'
 }

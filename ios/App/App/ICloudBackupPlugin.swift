@@ -13,6 +13,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "onlineRead", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "onlineCommit", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "claimOnlineMigration", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceAccount", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceRename", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceList", returnType: CAPPluginReturnPromise),
@@ -61,6 +62,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         case tooLarge = "too_large"
         case server = "server_error"
         case anotherDevice = "another_device_active"
+        case migrationClaimed = "migration_claimed"
     }
 
     private var configured: Bool {
@@ -825,6 +827,16 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         let percent: Int
     }
 
+    private struct OnlineMigrationProof: Codable, Equatable {
+        let sourceId: String
+        let fingerprint: String
+    }
+
+    private struct OnlineMigrationBinding: Codable {
+        let format: Int
+        let playerToken: String
+    }
+
     private struct OnlineEnvelope: Codable {
         let format: Int
         let revision: Int64
@@ -836,6 +848,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         let operationId: String
         let operationKind: String
         let claim: OnlineClaim?
+        let migrationProof: OnlineMigrationProof?
     }
 
     private let maxOnlineInteger: Int64 = 9_007_199_254_740_991
@@ -865,6 +878,107 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         return Int64(milliseconds.rounded(.down))
     }
 
+    private func validMigrationProof(_ proof: OnlineMigrationProof) -> Bool {
+        (proof.sourceId == "legacy" || validInstallation(proof.sourceId)) &&
+            proof.fingerprint.count == 64 &&
+            proof.fingerprint.allSatisfy({ "0123456789abcdef".contains($0) })
+    }
+
+    private func onlineMigrationIDs(_ proof: OnlineMigrationProof, account: String, slot: String) throws -> [CKRecord.ID] {
+        guard validMigrationProof(proof) else { throw BackupError.invalid }
+        // Intentionally exclude Game Center identity from the names: devices
+        // sharing an Apple account must agree which player owns each old lineage
+        // and each exact legacy payload. This is separate from the game record.
+        return [
+            CKRecord.ID(recordName: "tens-online-migration-source-v1-\(account)-slot-\(slot)-\(proof.sourceId)"),
+            CKRecord.ID(recordName: "tens-online-migration-content-v1-\(account)-slot-\(slot)-\(proof.fingerprint)")
+        ]
+    }
+
+    private func verifyMigrationOwner(_ item: CKRecord, player: String) throws {
+        guard let schema = (item["schemaVersion"] as? NSNumber)?.intValue, schema == 1,
+              let binding = try? JSONDecoder().decode(OnlineMigrationBinding.self, from: Data(snapshotData(item).utf8)),
+              binding.format == 1 else { throw BackupError.invalid }
+        guard binding.playerToken == player else { throw BackupError.migrationClaimed }
+    }
+
+    private func ensureMigrationOwner(_ id: CKRecord.ID, player: String, account: String,
+                                      cloud: CKContainer) async throws {
+        try await requireOnlineIdentity(account, player, in: cloud)
+        let database = cloud.privateCloudDatabase
+        if let item = try await record(in: database, id: id, includeAsset: true) {
+            try verifyMigrationOwner(item, player: player)
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-migration-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let bytes = try JSONEncoder().encode(OnlineMigrationBinding(format: 1, playerToken: player))
+        try bytes.write(to: file, options: [.atomic, .completeFileProtection])
+        let item = CKRecord(recordType: recordType, recordID: id)
+        item["progress"] = CKAsset(fileURL: file)
+        item["schemaVersion"] = NSNumber(value: 1)
+        do {
+            let results = try await database.modifyRecords(saving: [item], deleting: [],
+                                                            savePolicy: .ifServerRecordUnchanged, atomically: true)
+            guard let result = results.saveResults[id] else { throw BackupError.server }
+            _ = try result.get()
+        } catch {
+            // A network failure or another installation racing the claim is
+            // not permission to overwrite. Resolve only from a confirmed read.
+            try await requireOnlineIdentity(account, player, in: cloud)
+            guard let found = try await record(in: database, id: id, includeAsset: true) else { throw error }
+            try verifyMigrationOwner(found, player: player)
+            return
+        }
+        try await requireOnlineIdentity(account, player, in: cloud)
+        guard let acknowledged = try await record(in: database, id: id, includeAsset: true) else {
+            throw BackupError.server
+        }
+        try verifyMigrationOwner(acknowledged, player: player)
+    }
+
+    @objc func claimOnlineMigration(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard let account = call.getString("accountToken"), let player = call.getString("playerToken"),
+                      let selectedSource = call.getString("sourceId"), let raw = call.getString("rawPayload"),
+                      !raw.isEmpty, raw.utf8.count <= maxBackupBytes else { throw BackupError.invalid }
+                let cloud = try container()
+                try await requireOnlineIdentity(account, player, in: cloud)
+                let source: String
+                if selectedSource == "local" {
+                    source = try installationID()
+                } else {
+                    guard selectedSource == "legacy" || validInstallation(selectedSource),
+                          let version = call.getString("sourceVersion") else { throw BackupError.invalid }
+                    source = selectedSource
+                    let legacyScope = source == "legacy" ? slot : deviceScope(slot, source)
+                    let id = recordID(slotID: legacyScope, account: account)
+                    guard let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true),
+                          item.recordChangeTag == version, try snapshotData(item) == raw else { throw BackupError.backupChanged }
+                }
+                let fingerprint = SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
+                let proof = OnlineMigrationProof(sourceId: source, fingerprint: fingerprint)
+                let ids = try onlineMigrationIDs(proof, account: account, slot: slot)
+                // Check BOTH existing immutable claims before reserving either.
+                for id in ids {
+                    if let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true) {
+                        try verifyMigrationOwner(item, player: player)
+                    }
+                }
+                // These claims precede canonical initialization. A partial
+                // reservation can only be reused by the same player, never
+                // stolen by another scope after a timeout. No legacy record is changed.
+                for id in ids {
+                    try await ensureMigrationOwner(id, player: player, account: account, cloud: cloud)
+                }
+                try await requireOnlineIdentity(account, player, in: cloud)
+                call.resolve(["sourceId": proof.sourceId, "fingerprint": proof.fingerprint])
+            } catch { reject(call, error) }
+        }
+    }
+
     private func onlineEnvelope(_ payload: String) throws -> OnlineEnvelope {
         guard !payload.isEmpty, payload.utf8.count <= maxBackupBytes else { throw BackupError.tooLarge }
         let envelope: OnlineEnvelope
@@ -877,6 +991,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
               !envelope.progress.isEmpty, !envelope.operationId.isEmpty, envelope.operationId.count <= 128,
               ["initialize", "acquire", "checkpoint", "offlineClaim", "release"].contains(envelope.operationKind)
               else { throw BackupError.invalid }
+        if let proof = envelope.migrationProof, !validMigrationProof(proof) {
+            throw BackupError.invalid
+        }
         if envelope.operationKind == "offlineClaim" {
             guard let claim = envelope.claim, claim.fromMs > 0, claim.toMs >= claim.fromMs,
                   claim.toMs <= maxOnlineInteger, [50, 100].contains(claim.percent) else { throw BackupError.invalid }
@@ -897,7 +1014,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         guard old.revision < maxOnlineInteger, next.revision == old.revision + 1,
-              next.operationId != old.operationId else { throw BackupError.backupChanged }
+              next.operationId != old.operationId, next.migrationProof == old.migrationProof else { throw BackupError.backupChanged }
         let serverDate = try onlineDate(record)
         let cursor = old.cursorMs ?? serverDate
         switch next.operationKind {
@@ -988,6 +1105,14 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let old = try existing.map { try onlineEnvelope(snapshotData($0)) }
                 try validateOnlineTransition(next, previous: old, record: existing, writer: writer,
                                              allowTakeover: call.getBool("allowTakeover") == true)
+                if old == nil, let proof = next.migrationProof {
+                    for claimID in try onlineMigrationIDs(proof, account: account, slot: slot) {
+                        guard let binding = try await record(in: database, id: claimID, includeAsset: true) else {
+                            throw BackupError.invalid
+                        }
+                        try verifyMigrationOwner(binding, player: player)
+                    }
+                }
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-online-\(UUID().uuidString).json")
                 defer { try? FileManager.default.removeItem(at: file) }
                 try Data(payload.utf8).write(to: file, options: [.atomic, .completeFileProtection])
@@ -1011,7 +1136,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func status(_ call: CAPPluginCall) {
         // No CloudKit or account access until a player opens a backup action.
-        call.resolve(["configured": configured, "forceReconciliation": configured, "deviceSaves": configured, "onlineSaves": configured])
+        call.resolve(["configured": configured, "forceReconciliation": configured, "deviceSaves": configured, "onlineSaves": configured, "onlineMigrationClaims": configured])
     }
 
     @objc func fingerprint(_ call: CAPPluginCall) {

@@ -20,6 +20,7 @@ export const loadICloudBackup = async () => {
         onlineRead: request => bridge.onlineRead(request),
         onlineCommit: request => bridge.onlineCommit(request),
       } : {}),
+      ...(status.onlineMigrationClaims ? { claimOnlineMigration: request => bridge.claimOnlineMigration(request) } : {}),
       ...(status.deviceSaves ? {
         deviceAccount: () => bridge.deviceAccount(),
         deviceRename: request => bridge.deviceRename(request),
