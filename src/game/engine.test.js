@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import * as boostEngine from 'game/engine'
-import {
+import { getMaxUpgradeSpeedBasisBits,
   getMoneyPerSecond,
   isCapacityUpgradeHeldForBitrate,
   restartPurge,
@@ -2507,7 +2507,7 @@ describe('resetByteFoundry', () => {
     expect(after.intro.foundryResetCaps).toEqual({
       lakes: {},
       byteCreated: true,
-      speedCapacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      speedCapacity: getMaxUpgradeSpeedBasisBits(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY),
       disksBuiltTotal: { [String(diskSize)]: 5 },
       diskProvisionPasses: {},
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
@@ -10427,7 +10427,7 @@ describe('eraGame', () => {
     })
     const reboot = eraGame(state)
     expect(reboot.intro.foundryResetCaps).toEqual({
-      byteCreated: true, capacity: 2 ** 16, speedCapacity: 2 ** 16,
+      byteCreated: true, capacity: 2 ** 16, speedCapacity: 2 ** 15, // the most that Capacity can buy
       disksBuiltTotal: { [size]: 3 }, diskProvisionPasses: { [size]: 2 },
       lakes: { 1: { capacityLevel: 2, purchased: 5 } },
     })

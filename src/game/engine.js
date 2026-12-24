@@ -3050,13 +3050,19 @@ export const getDataStreamSpeedBytesPerSecond = (basisBits, exponent = DATA_STRE
 export const isBitrateSyncedToCapacity = intro =>
   RECLAMATION_LEVEL_REWARDS.slice(0, getReclamationLevel(intro)).some(reward => reward.syncedBitrate)
 
-// The highest binary Bitrate basis a Capacity covers: the last step (×4) whose SI counterpart fits (1 KiB under 1 KB).
-export const getMaxSpeedBasisBits = capacityBits => {
+// The highest basis the given ladder step reaches under a Capacity: the last one whose SI counterpart fits.
+const getTopSpeedBasisBits = (capacityBits, step) => {
   if (!(capacityBits >= BITS_PER_BYTE) || !Number.isFinite(capacityBits)) return Math.max(0, capacityBits)
   let basis = BITS_PER_BYTE
-  while (getSiCleanEquivalentBits(basis * INTRO_BITRATE_BASIS_STEP) <= capacityBits) basis *= INTRO_BITRATE_BASIS_STEP
+  while (getSiCleanEquivalentBits(basis * step) <= capacityBits) basis *= step
   return basis
 }
+
+// Synced Bitrate (Reclamation V) buys no steps, so it follows the finest binary basis (1 KiB under 1 KB).
+export const getMaxSpeedBasisBits = capacityBits => getTopSpeedBasisBits(capacityBits, 2)
+
+// The most Upgrade Bitrate (×4 steps) can buy under a Capacity.
+export const getMaxUpgradeSpeedBasisBits = capacityBits => getTopSpeedBasisBits(capacityBits, INTRO_BITRATE_BASIS_STEP)
 
 // Saves from the ×2 basis ladder move up to the next step (1, 4, 16 … Bytes), never down.
 export const snapBitrateBasisBits = bits => {
@@ -3542,7 +3548,7 @@ export const getProjectedPoolBandwidth = (state, poolIndex) => {
   // the real rebuild pace than the Data Stream's current Speed.
   const capacity = Math.max(state.intro?.capacity ?? 0, getPoolCapacityUnlockThresholdBits(poolIndex))
   // Speed's own basis trails Capacity by at most one step, so project it too (a real post-reset save always has speedCapacity set).
-  const speedCapacity = Math.max(state.intro?.speedCapacity ?? state.intro?.capacity ?? 0, getMaxSpeedBasisBits(capacity) / INTRO_BITRATE_BASIS_STEP)
+  const speedCapacity = Math.max(state.intro?.speedCapacity ?? state.intro?.capacity ?? 0, getMaxUpgradeSpeedBasisBits(capacity) / INTRO_BITRATE_BASIS_STEP)
   const atThreshold = getStoragePoolBandwidth({ ...state, intro: { ...state.intro, capacity, speedCapacity } }, poolIndex)
   if (atThreshold > 0) return atThreshold
   return getBinaryCleanEquivalentBits(getIntroProductionRate(state.intro ?? {}))
@@ -4320,15 +4326,12 @@ export const isMemoryCapacityUpgradeArmable = state => {
   return !isMemoryCapacityAtCap(state)
 }
 
-// Upgrade Speed costs the current Speed basis (bits): exactly the Capacity at which this Speed would
-// be the cap (Speed = Capacity^exponent), so it matches the Capacity upgrade's cost
-// when Speed is at its cap.
-// Priced on the 125 series at twice the basis: about two of the earlier ×1.41 upgrades for one ×2.
+// Upgrade Bitrate is priced on the 125 series at twice the basis: about two of the earlier ×1.41 upgrades for one ×2.
 export const getSpeedUpgradeCostBits = intro => getSiCleanEquivalentBits(getSpeedBasisBits(intro) * 2)
 
 export const getNextSpeedBasisBits = intro => getSpeedBasisBits(intro) * INTRO_BITRATE_BASIS_STEP
 
-// Base Speed can never exceed Capacity^exponent, i.e. the doubled basis must still
+// Base Speed can never exceed Capacity^exponent, i.e. the next basis (×4) must still
 // fit within Capacity.
 export const isSpeedUpgradeArmable = state => {
   const intro = state.intro ?? {}
@@ -8041,14 +8044,17 @@ export const mergeFoundryUpgradeCaps = (a, b) => {
       purchased: Math.max(left.lakes?.[tierKey]?.purchased ?? 0, right.lakes?.[tierKey]?.purchased ?? 0),
     }
   }
+  const capacity = Math.max(left.capacity ?? INTRO_STARTING_CAPACITY, right.capacity ?? INTRO_STARTING_CAPACITY)
   return {
     lakes,
     byteCreated: left.byteCreated || right.byteCreated,
     disksBuiltTotal: diskCaps,
     diskProvisionPasses: diskProvisionPassCaps,
-    capacity: Math.max(left.capacity ?? INTRO_STARTING_CAPACITY, right.capacity ?? INTRO_STARTING_CAPACITY),
-    // Before the split, one capacity cap covered both Capacity and Bitrate.
-    speedCapacity: Math.max(left.speedCapacity ?? left.capacity ?? INTRO_STARTING_CAPACITY, right.speedCapacity ?? right.capacity ?? INTRO_STARTING_CAPACITY),
+    capacity,
+    // Before the split, one capacity cap covered both Capacity and Bitrate. A migrated basis can sit above what
+    // its Capacity can buy, so the target is held to what the replay can reach.
+    speedCapacity: Math.min(getMaxUpgradeSpeedBasisBits(capacity),
+      Math.max(left.speedCapacity ?? left.capacity ?? INTRO_STARTING_CAPACITY, right.speedCapacity ?? right.capacity ?? INTRO_STARTING_CAPACITY)),
   }
 }
 
@@ -8131,8 +8137,8 @@ export const tickFoundryResetConvenience = state => {
   // Capacity and Speed upgrades replay up to their prior highs through the ordinary progress-bar mechanism
   // (queueIntroCapacityUpgrade / queueIntroSpeedUpgrade), one at a time, so tickCapacityUpgradeDrain /
   // tickSpeedUpgradeDrain pay for them from the Data Stream exactly like a manual click. Speed is
-  // PRIORITISED: while a pending Speed upgrade is armable (the doubled basis still fits within Capacity — which
-  // also makes it the cheaper of the two, its cost being the basis) it goes first; Capacity is only chosen once
+  // PRIORITISED: while a pending Speed upgrade is armable (the next basis still fits within Capacity — which
+  // also makes it the cheaper of the two, its cost being under the next basis) it goes first; Capacity is only chosen once
   // Speed has reached the "needs Capacity" state (or has nothing pending), so increasing-cost order holds.
   if (!next.intro?.capacityUpgradeQueued && !next.intro?.speedUpgradeQueued) {
     const speedPending = !isBitrateSyncedToCapacity(next.intro) &&

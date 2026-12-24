@@ -3751,7 +3751,7 @@ test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade')
   expect(upgradeButton).not.toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 10 KB · holds ×10 · 📶 ×4`)
+  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 10 KB · holds ×10 · 📶 ×2.83`)
   expect(upgradeButton).toHaveAccessibleDescription('Costs 10 KB; capacity 100 KB and bitrate 256 B/s after upgrading')
 })
 

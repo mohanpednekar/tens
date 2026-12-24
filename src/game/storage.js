@@ -1,7 +1,7 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
 import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
-import { snapBitrateBasisBits, getMaxSpeedBasisBits, snapCapacityBits, applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
+import { snapBitrateBasisBits, getMaxUpgradeSpeedBasisBits, snapCapacityBits, applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -606,7 +606,7 @@ const snapSavedCapacity = intro => {
     // The replay target stays reachable under its Capacity. A record from before Bitrate was split keeps its old
     // Capacity as the Bitrate it replays to.
     const basis = foundryResetCaps.speedCapacity ?? (target !== foundryResetCaps.capacity ? foundryResetCaps.capacity : undefined)
-    if (Number.isFinite(basis)) snapped.foundryResetCaps.speedCapacity = Math.min(snapBitrateBasisBits(basis), getMaxSpeedBasisBits(target))
+    if (Number.isFinite(basis)) snapped.foundryResetCaps.speedCapacity = Math.min(snapBitrateBasisBits(basis), getMaxUpgradeSpeedBasisBits(target))
   }
   return snapped
 }

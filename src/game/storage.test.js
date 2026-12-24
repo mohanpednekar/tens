@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createInitialGameState, enterChallenge, eraGame, exitChallenge, getUnlockedStoragePoolCount } from './engine'
+import { captureFoundryUpgradeCaps, mergeFoundryUpgradeCaps, createInitialGameState, enterChallenge, eraGame, exitChallenge, getUnlockedStoragePoolCount } from './engine'
 import { BYTES_ID, ERA_ELIGIBILITY_PP, INTRO_CAPACITY_CAP_BITS, MONEY_ID, MONEY_STARTING_AMOUNT, COMPUTE_FLOPS_TIER_DEFINITIONS, TIER_DEFINITIONS } from './layers'
 import { adaptSaveForLoad, applyDevGameStateJson, importSaveJson, parseImportedGame, serializeSaveForExport, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isSupporterUnlocked, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, loadThemePreference, loadThemeStyle, saveThemeStyle, THEME_STYLE_KEY, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, saveThemePreference, setActiveSaveSlot, setDevModeActive, SAVE_SCHEMA_VERSION, THEME_PREFERENCE_KEY, buildClearSlotConfirmMessage, buildEraseAllSavesConfirmMessage, buildResetActiveSlotConfirmMessage, buildResetByteFoundryConfirmMessage, FREE_SLOT_COUNT, SUPPORTER_SLOT_COUNT, SUPPORTER_UNLOCK_CODE } from './storage'
 
@@ -166,6 +166,14 @@ describe('loadGameState', () => {
     const { intro } = loadGameState()
     expect(intro.speedCapacity).toBe(128) // 8 B -> 16 B, never down
     expect(intro.foundryResetCaps.speedCapacity).toBe(32) // 4 B: the most 10 B of Capacity can buy
+  })
+
+  it('holds the replay target to what Capacity can buy when a migrated save resets', () => {
+    const fresh = createInitialGameState()
+    saveGameState({ ...fresh, intro: { ...fresh.intro, byteCreated: true, capacity: 80_000, speedCapacity: 2 ** 16 } })
+    const { intro } = loadGameState()
+    expect(intro.speedCapacity).toBe(2 ** 17) // 16 KiB, above the 4 KiB that 10 KB of Capacity can buy
+    expect(mergeFoundryUpgradeCaps(null, captureFoundryUpgradeCaps(intro)).speedCapacity).toBe(2 ** 15)
   })
 
   it('returns null when nothing is saved', () => {
