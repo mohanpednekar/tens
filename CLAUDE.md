@@ -462,7 +462,7 @@ Strict three-layer separation:
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, prepareManualBackup, prepareCloudRestore, prepareCloudUpload, prepareICloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, skipDevTime, applyDevStateJson, resetDevState,
-   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive, onlineAuthoritative, onlineTimeMs }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive, onlineAuthoritative, onlineSandboxAvailable, inspectOnlineSandbox, sandboxSaveError, onlineTimeMs }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
    Mode and Dev Mode below). The internal-only dormant online path delegates state to the acknowledged canonical
    session, not the legacy local persistence effect (docs/ONLINE_SAVE_PROTOCOL.md). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from

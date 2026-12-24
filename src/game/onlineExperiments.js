@@ -92,19 +92,32 @@ export const createOnlineExperiments = ({ session, storage, ready, encode, decod
   // One detached record for the only entitled numbered slot. Native writes
   // are serialized and acknowledged before display; no payload is passed to
   // the canonical setter. On a new authority epoch, discard in-memory access.
+  // A short ordinary heartbeat may be settling while a visible Settings
+  // entry or confirmed native entitlement lookup completes. Wait only for
+  // that same live scope, never through disconnection, reset, or takeover.
+  const awaitMain = async (expectedGeneration, scope = session.scope(), waitLoading = false) => {
+    const until = performance.now() + 3000
+    while (ready() && !active && expectedGeneration === generation && sameScope(scope, session.scope())) {
+      if (validMain(expectedGeneration) && (!waitLoading || !sandboxLoading)) return true
+      if (!['ready', 'settling'].includes(session.view().status) || performance.now() >= until) break
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+    return false
+  }
   const loadEntitledSandbox = async expectedGeneration => {
-    if (!sandboxStore || !validMain(expectedGeneration) || sandboxLoading) return failure('online_busy')
+    if (!sandboxStore || !await awaitMain(expectedGeneration, session.scope(), true)) return failure('online_busy')
     const scope = currentScope()
+    if (!scope || sandboxLoading) return failure('online_busy')
     sandboxLoading = true
     try {
       if (!await sandboxStore.entitled()) {
         if (validMain(expectedGeneration) && sameScope(scope, currentScope())) revokeSandbox()
         return failure('purchase_required')
       }
-      if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+      if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
       if (sandbox && sameScope(scope, sandbox.scope)) return { ok: true, exists: true }
       const raw = await sandboxStore.read(scope)
-      if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+      if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
       sandbox = readRecord(raw, scope)
       return { ok: true, exists: Boolean(sandbox) }
     } catch {
@@ -118,7 +131,7 @@ export const createOnlineExperiments = ({ session, storage, ready, encode, decod
     const scope = currentScope()
     try {
       const legacy = await sandboxStore.legacy()
-      if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+      if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
       return { ...result, legacy: Boolean(legacy) }
     } catch { return result }
   }
@@ -128,15 +141,15 @@ export const createOnlineExperiments = ({ session, storage, ready, encode, decod
     try {
       const loaded = await loadEntitledSandbox(expectedGeneration)
       if (!loaded.ok) return loaded
-      const scope = currentScope()
-      if (!validMain(expectedGeneration) || !scope) return failure('online_busy')
+      const scope = session.scope()
+      if (!await awaitMain(expectedGeneration, scope)) return failure('online_busy')
       if (action === 'resume') {
         if (!sandbox) return failure('missing_sandbox')
         await sandbox.tail
-        if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+        if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
         if (sandbox.error) {
           const raw = await sandboxStore.read(scope)
-          if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+          if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
           const restored = readRecord(raw, scope)
           if (!restored) return failure('missing_sandbox')
           sandbox = restored
@@ -149,15 +162,15 @@ export const createOnlineExperiments = ({ session, storage, ready, encode, decod
         if (previous) await previous.tail
         const old = action === 'legacy' ? await sandboxStore.legacy() : null
         const source = action === 'legacy' ? old?.state : fork()
-        if (!source || !validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+        if (!source || !await awaitMain(expectedGeneration, scope)) return failure('save_changed')
         const state = decode(encode(source))
         if (!state) return failure('invalid_experiment')
         const record = sandboxRecord(scope, state, old ?? preferences)
         await sandboxStore.write(scope, encodeRecord(record.state, record.preferences))
-        if (!validMain(expectedGeneration) || !sameScope(scope, currentScope())) return failure('save_changed')
+        if (!await awaitMain(expectedGeneration, scope)) return failure('save_changed')
         sandbox = record
       } else return failure('experiment_unavailable')
-      if (!sandbox || !sameScope(sandbox.scope, currentScope()) || !validMain(expectedGeneration)) return failure('save_changed')
+      if (!sandbox || !await awaitMain(expectedGeneration, sandbox.scope)) return failure('save_changed')
       active = sandbox
       markReturn(scope)
       generation += 1
