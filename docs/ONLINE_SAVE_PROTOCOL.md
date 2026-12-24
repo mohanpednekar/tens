@@ -39,6 +39,13 @@ under a new identity-scoped record name that cannot collide with existing saves.
   longer gap reacquires and reconciles the canonical away interval. The UI uses acknowledged
   state only. Native write frequency, transition latency, quota/thermal cost and real-device
   responsiveness are still rollout gates.
+- Solo Sprints use the confirmed server UTC date, week and month for display, admission,
+  restart, play, settlement and streak repair. Start/restart require the displayed period
+  and wait in the last 5 seconds of a period rather than trusting a stale clock. Existing
+  auto-pause is preserved, and each reward is settled in the same acknowledged progress
+  revision. CloudKit does not guarantee an atomic real-time deadline predicate; a commit
+  stalled across a boundary remains a signed-device regression case. Hackathon/Min It
+  still require separate competitive admission and score validation.
 - A failed or stale write cannot authorize further mutations. Account changes quarantine local
   data; retain legacy records until verified migration and never restore a backup over the
   canonical ledger. Gated integration must preserve existing save slots, Dev and Sandbox

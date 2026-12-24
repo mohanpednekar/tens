@@ -1,3 +1,4 @@
+import { canStartOnlineSprint } from 'game/onlineSprint'
 import Button from 'components/Button'
 import ConfirmDialog from 'components/ConfirmDialog'
 import StatCard from 'components/StatCard'
@@ -549,7 +550,7 @@ const TrialResult = ({ result }) => (
 const getRemaining = run => formatDuration(run.def.limitSeconds - run.simSeconds)
 const getPercent = run => Math.round(getRunProgress(run) * 100)
 
-const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
+const TrialDetails = ({ format, def, period, current, reward, rewarded, now, result, run, autoPause, timePending = false, inPanel = false, onAutoPause, onClose, onStart, onRunAction, onToggle }) => {
   const dialog = useRef(null)
   const heading = useRef(null)
   const cancelButton = useRef(null)
@@ -695,7 +696,7 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             </>
           ) : (
             <Actions>
-              {current && <RunActionButton aria-label={`restart sprint ${format.id}`} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
+              {current && <RunActionButton aria-label={`restart sprint ${format.id}`} disabled={timePending} onClick={() => setPending({ kind: 'restart', startedAt: run.startedAt })} type="button" variant="plain">Restart</RunActionButton>}
               <RunActionButton aria-label={`forfeit sprint ${format.id}`} onClick={() => setPending({ kind: 'forfeit', startedAt: run.startedAt })} type="button" variant="danger">Forfeit</RunActionButton>
             </Actions>
           )}
@@ -712,11 +713,11 @@ const TrialDetails = ({ format, def, period, current, reward, rewarded, now, res
             <StartFooter>
               <TileRow>
                 <Muted>Resets in {formatReset(getMsUntilNextPeriod(format.id, now) / 1000)}</Muted>
-                <ActionButton aria-label={`${result ? 'replay' : 'start'} sprint ${format.id}`} onClick={() => onStart(draft)} type="button" variant="prestige">
+                <ActionButton aria-label={`${result ? 'replay' : 'start'} sprint ${format.id}`} disabled={timePending} onClick={() => onStart(draft)} type="button" variant="prestige">
                   {result ? '↻ Replay' : 'Start'}
                 </ActionButton>
               </TileRow>
-              <Muted>Your timer starts when you tap {result ? 'Replay' : 'Start'}.</Muted>
+              <Muted>{timePending ? 'Waiting for the new period.' : <>Your timer starts when you tap {result ? 'Replay' : 'Start'}.</>}</Muted>
             </StartFooter>
           )}
         </>
@@ -880,15 +881,18 @@ const MarkOpened = ({ formatId, period, onOpened }) => {
   return null
 }
 
-const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) => {
-  const [now, setNow] = useState(() => Date.now())
+const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange, onlineTimeMs }) => {
+  const [localNow, setNow] = useState(() => Date.now())
+  const now = onlineTimeMs ?? localNow
+  const currentTime = () => onlineTimeMs ?? Date.now()
   const [openFormat, setOpenFormat] = useState(null)
   const teasers = useSprintTeasers(getPeriodId('10m', now), getPeriodId('1h', now), getPeriodId('10h', now))
   const [details, setDetails] = useState(null)
   useEffect(() => {
+    if (onlineTimeMs !== undefined) return undefined
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [onlineTimeMs !== undefined])
 
   const streakSnapshot = getDailyStreak(state, now)
   const { streak, repair, run: streakRun } = streakSnapshot
@@ -923,13 +927,16 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
   // The Monthly Sprint is a 10 h run, so its tile Replay asks first.
   const [pendingReplay, setPendingReplay] = useState(null)
   const replay = formatId => {
-    actions.dailyStart(formatId)
+    const accepted = onlineTimeMs !== undefined
+      ? actions.dailyStart(formatId, { period: getPeriodId(formatId, currentTime()) })
+      : actions.dailyStart(formatId)
+    if (onlineTimeMs !== undefined && accepted === false) return
     enterRun(formatId)
   }
 
   const showDetails = format => {
     const run = state.daily.runs[format.id]
-    const period = run?.def.dateId ?? getPeriodId(format.id, Date.now())
+    const period = run?.def.dateId ?? getPeriodId(format.id, currentTime())
     setOpenedSprints(markSprintOpened(format.id, period))
     setDetails({ format, period, def: run?.def })
     onPick?.(format.id)
@@ -942,7 +949,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
       return
     }
     const run = state.daily.runs[format.id]
-    setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, Date.now())))
+    setOpenedSprints(markSprintOpened(format.id, run?.def.dateId ?? getPeriodId(format.id, currentTime())))
     item.show(event)
   }
   // A sheet opened in portrait gives way to the side panel once the iPad turns to landscape, and the
@@ -974,6 +981,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
         inPanel={inPanel}
         autoPause={isTrialAutoPauseOn(state, format.id)}
         current={current}
+        timePending={onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period)}
         def={run?.def ?? spec.def ?? generateDailyChallenge(period, format.id)}
         format={format}
         now={now}
@@ -981,11 +989,14 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
         onClose={close}
         onRunAction={({ kind, startedAt }) => {
           if (!run || run.startedAt !== startedAt) return 'This Sprint has already ended.'
-          if (kind === 'restart' && !canRestartDailyRun(state, format.id, Date.now())) {
-            setNow(Date.now())
+          if (kind === 'restart' && !canRestartDailyRun(state, format.id, currentTime())) {
+            setNow(currentTime())
             return 'This period ended. You can finish the Sprint or forfeit it.'
           }
-          if (kind === 'restart') actions.dailyRestart(format.id)
+          if (kind === 'restart') {
+            const accepted = onlineTimeMs !== undefined ? actions.dailyRestart(format.id, period) : actions.dailyRestart(format.id)
+            if (onlineTimeMs !== undefined && accepted === false) return 'Waiting for the current period to be confirmed.'
+          }
           else {
             actions.dailyForfeit(format.id)
             if (openFormat === format.id) setOpenFormat(null)
@@ -995,14 +1006,16 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
         }}
         onToggle={(key, enabled) => actions.dailyPlay(format.id, 'automation', { key, enabled })}
         onStart={draft => {
-          const currentPeriod = getPeriodId(format.id, Date.now())
+          const currentPeriod = getPeriodId(format.id, currentTime())
           if (currentPeriod !== period) {
-            setNow(Date.now())
+            setNow(currentTime())
             if (!inPanel) setDetails({ format, period: currentPeriod })
             return
           }
-          if (Object.keys(draft).length) actions.dailyStart(format.id, { period, automations: draft })
-          else actions.dailyStart(format.id)
+          const accepted = (onlineTimeMs !== undefined || Object.keys(draft).length)
+            ? actions.dailyStart(format.id, { period, automations: draft })
+            : actions.dailyStart(format.id)
+          if (onlineTimeMs !== undefined && accepted === false) return
           enterRun(format.id)
           close()
         }}
@@ -1104,6 +1117,7 @@ const SprintsTab = ({ state, actions, afterSprints, onPick, onRunViewChange }) =
                       {!run && result && (
                         <ActionButton
                           aria-label={`reattempt sprint ${format.id}`}
+                          disabled={onlineTimeMs !== undefined && !canStartOnlineSprint(format.id, now, period)}
                           onClick={() => (format.cadence === 'monthly' ? setPendingReplay(format) : replay(format.id))}
                           type="button"
                           variant="primary"

@@ -41,6 +41,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('shows and starts the confirmed online UTC period rather than the device clock', () => {
+  const game = { ...makeGame(base()), onlineTimeMs: Date.UTC(2026, 10, 15, 12) }
+  // beforeEach pins the device to Nov 14, while the server reports Nov 15.
+  wrap(<ArenaPage game={game} />)
+  fireEvent.click(screen.getByRole('button', { name: 'open sprint 10m' }))
+  fireEvent.click(screen.getByRole('button', { name: 'start sprint 10m' }))
+  expect(game.actions.dailyStart).toHaveBeenCalledWith('10m', { period: '2026-11-15', automations: {} })
+})
+
 const powered = () => ({ ...base(), intro: { ...base().intro, capacity: 1e30 } })
 
 describe('Sprint booster rewards', () => {

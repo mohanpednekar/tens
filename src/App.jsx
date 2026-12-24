@@ -362,7 +362,7 @@ function App({ onlineSession = null, onlineView = null } = {}) {
     && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
   const arenaUnlocked = mainGameUnlocked && isDailyChallengesAvailable(game.state)
-  const showArena = !game.onlineAuthoritative && SPRINTS_ENABLED && arenaUnlocked
+  const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
   const showMinute = !game.onlineAuthoritative && MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
     (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
@@ -824,7 +824,7 @@ function App({ onlineSession = null, onlineView = null } = {}) {
     return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
-  const navAttention = getNavAttentionDetails(game.state)
+  const navAttention = getNavAttentionDetails(game.state, game.onlineTimeMs)
   if (inlinePower) navAttention.foundry = mergeNavAttention({ ...navAttention, lakes: getLakeAttentionDetails(game.state) }, ['foundry', 'lakes', 'boosters'])
 
   return (

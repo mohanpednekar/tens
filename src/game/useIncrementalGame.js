@@ -1,6 +1,7 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
 import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
 import { decodeOnlineGame, useCanonicalGameState } from './useCanonicalGameState'
+import { canStartOnlineSprint, reduceOnlineSprint } from './onlineSprint'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -45,11 +46,26 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
       !trialPageHiddenRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
+    const confirmedOnlineTime = () => {
+      const active = onlineSession?.view()
+      return active?.status === 'ready' ? active.liveWindow.observedMs : null
+    }
+    const canonicalSprint = intent => {
+      const now = confirmedOnlineTime()
+      if (now === null) return false
+      if (['start', 'restart'].includes(intent.type) &&
+          !canStartOnlineSprint(intent.formatId, now, intent.expectedPeriod)) return false
+      return setState(reduceOnlineSprint(intent, now))
+    }
     const setTrialViewing = useCallback((formatId, viewing) => {
-      if (onlineAuthoritative) return
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
-      setState(syncDailyViewing(getViewedTrial(), Date.now()))
+      if (onlineAuthoritative) {
+        // The view is device-local; the pause/resume clock is canonical.
+        const now = confirmedOnlineTime()
+        if (now !== null) setState(reduceOnlineSprint({ type: 'view', viewed: getViewedTrial() }, now))
+        // A view mounted while a start is settling is picked up by the next heartbeat.
+      } else setState(syncDailyViewing(getViewedTrial(), Date.now()))
     }, [getViewedTrial])
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
@@ -224,7 +240,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             onlineSession.suspend()
             return
           }
-          dispatchTick((initial, elapsedMs, buyUnit) => {
+          dispatchTick((initial, elapsedMs, buyUnit, trustedThroughMs) => {
             // Replay exactly the previously observed server interval using
             // the same bounded live steps as the ordinary engine. No local
             // wall time or repeated pending callback can advance the cursor.
@@ -239,9 +255,17 @@ const GAME_SERVICES_MAX_RETRIES = 10
                 isActivePlay: true, observeFoundryBuffers: true, productionPause,
               })(input)
               const advanced = addActivePlaySeconds(elapsed)(next)
-              state = productionPause ? advanced : withTierBalanceFeedback(prev, advanced, mono)
+              state = productionPause || getViewedTrial() ? advanced : withTierBalanceFeedback(prev, advanced, mono)
             }
-            return state
+            const viewed = getViewedTrial()
+            const next = syncDailyViewing(viewed, trustedThroughMs, { fromLastTick: true })(state)
+            const beforeRun = viewed && state.daily?.runs?.[viewed]
+            const afterRun = viewed && next.daily?.runs?.[viewed]
+            return beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
+              && trustedThroughMs - beforeRun.lastTickAt < 2000
+              ? withTierBalanceFeedback(state, next, mono, false, beforeRun.game, afterRun.game,
+                `sprint:${viewed}:${beforeRun.startedAt}`)
+              : next
           })
           lastTickRealTime = now
           return
@@ -607,19 +631,25 @@ const GAME_SERVICES_MAX_RETRIES = 10
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
       purge: () => manualAction('purge', purgeGame),
-      dailyStart: (formatId, setup) => !onlineAuthoritative && setState(startDailyRun(formatId, Date.now(), setup)),
+      dailyStart: (formatId, setup) => onlineAuthoritative
+        ? canonicalSprint({ type: 'start', formatId, expectedPeriod: setup?.period, automations: setup?.automations, viewed: formatId })
+        : setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
-      setTrialAutoPause: (formatId, enabled) => !onlineAuthoritative && setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
-      dailyForfeit: formatId => !onlineAuthoritative && setState(forfeitDailyRun(formatId)),
-      dailyRestart: formatId => !onlineAuthoritative && setState(restartDailyRun(formatId, Date.now())),
+      setTrialAutoPause: (formatId, enabled) => onlineAuthoritative
+        ? canonicalSprint({ type: 'autoPause', formatId, enabled, viewed: getViewedTrial() })
+        : setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
+      dailyForfeit: formatId => onlineAuthoritative ? canonicalSprint({ type: 'forfeit', formatId }) : setState(forfeitDailyRun(formatId)),
+      dailyRestart: (formatId, expectedPeriod) => onlineAuthoritative
+        ? canonicalSprint({ type: 'restart', formatId, expectedPeriod })
+        : setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => {
-        if (onlineAuthoritative) return false
-        const now = Date.now()
+        const now = onlineAuthoritative ? confirmedOnlineTime() : Date.now()
+        if (now === null) return false
         const at = performance.now()
         const observed = getViewedTrial() === formatId && actionName === 'buyTier'
         const sharesTap = hasPendingTapHaptic()
         setState(prev => {
-          const next = playDailyRun(formatId, actionName, arg, now)(prev)
+          const next = onlineAuthoritative ? reduceOnlineSprint({ type: 'play', formatId, actionName, arg }, now)(prev) : playDailyRun(formatId, actionName, arg, now)(prev)
           const beforeRun = prev.daily?.runs?.[formatId]
           const afterRun = next.daily?.runs?.[formatId]
           return observed && beforeRun && afterRun && beforeRun.startedAt === afterRun.startedAt
@@ -628,7 +658,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : next
         })
       },
-      dailyRepair: () => !onlineAuthoritative && setState(repairDailyStreak(Date.now())),
+      dailyRepair: () => onlineAuthoritative ? canonicalSprint({ type: 'repair' }) : setState(repairDailyStreak(Date.now())),
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
@@ -1185,6 +1215,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   return {
     onlineAuthoritative,
+    onlineTimeMs: onlineAuthoritative ? onlineView?.confirmed?.serverObservedMs : undefined,
     actions,
     applyCloudSave,
     applyDevStateJson,

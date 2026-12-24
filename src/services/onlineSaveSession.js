@@ -86,7 +86,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
         !['account_changed', 'no_account'].includes(blockedCode) &&
         ['offlineClaim', 'checkpoint', 'release'].includes(current.envelope.operationKind) ? {
       confirmed: { progress: current.envelope.progress, revision: current.envelope.revision,
-        buyUnitMode: current.envelope.buyUnitMode },
+        buyUnitMode: current.envelope.buyUnitMode, serverObservedMs: current.savedAtMs },
     } : {}),
     ...(status === 'ready' && current?.envelope ? {
       progress: current.envelope.progress, revision: current.envelope.revision,

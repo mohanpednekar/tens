@@ -82,7 +82,7 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
         ? retained.state : decodeOnlineGame(active.progress)
       // Every action starts after the latest settled tick window; the old
       // purchase mode applies to time that preceded the action changing it.
-      if (elapsedMs > 0) candidate = advance.current(candidate, elapsedMs, active.buyUnitMode)
+      if (elapsedMs > 0) candidate = advance.current(candidate, elapsedMs, active.buyUnitMode, active.liveWindow.fromMs + elapsedMs)
       for (const { reducer, replacementBuyMode } of commands) {
         if (reducer !== null) candidate = typeof reducer === 'function' ? reducer(candidate) : reducer
         if (replacementBuyMode !== undefined) buyUnitMode = replacementBuyMode
