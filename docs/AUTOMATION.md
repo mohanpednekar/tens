@@ -728,17 +728,21 @@ secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`, `TENS_UPLOAD_*`, `PLAY_SERVICE_ACCOUN
 (`yarn store:assets`) and release notes (`yarn store:notes`) are regenerated per run. Full runbook and
 the maintainer's one-time console steps: `docs/STORE_RELEASE.md`.
 
-### CodeQL (`codeql.yml`)
+### CodeQL
 
-Advanced CodeQL setup (replaces GitHub's default setup, which must be **disabled** in Settings → Code
-security for these uploads to be accepted). Push/PR to `main` plus a weekly schedule; matrix of
-`actions`, `java-kotlin`, `javascript-typescript` (all `build-mode: none`) and `swift`. Swift is
-`manual` on `macos-latest`: `setup-node-yarn` → `yarn build:capacitor` → `cap sync ios` (untraced, so
+The active GitHub default-setup workflow is named `CodeQL` (path
+`dynamic/github-code-scanning/codeql`, event `dynamic`); its PR and main results use Linux.
+The shared TestFlight exact gate waits for the normal `CI` push workflow **and** the default
+CodeQL dynamic workflow separately, on the admitted SHA only. The manually disabled Advanced
+`codeql.yml` must not be required as a push workflow while default setup is active. Neither
+a skipped scan nor an earlier successful commit satisfies this gate.
+
+The repository's Advanced workflow still defines the separately admitted Swift-only scan for
+weekly reviews and release candidates. Swift is manual on macOS:
+`setup-node-yarn` → `yarn build:capacitor` → `cap sync ios` (untraced, so
 `CapApp-SPM`'s `node_modules/` plugin paths resolve), then a traced simulator `xcodebuild` with
-`CODE_SIGNING_ALLOWED=NO`. The Swift leg is **post-merge only** (dropped from the matrix on `pull_request` via an
-event-dependent `fromJSON` matrix, since `matrix` isn't available in a job-level `if`; the macOS build slowed every PR); a failure on `main` is handled via a
-follow-up PR or autonomous maintenance (Phase 0 CI/CD failures), not a PR gate. Default setup's Swift autobuild ran a bare `swift build` with no
-`node_modules` and failed once Capacitor plugins were synced in (#915).
+`CODE_SIGNING_ALLOWED=NO`. No PR requires this macOS scan. Default setup's Swift autobuild ran
+a bare `swift build` with no `node_modules` and failed once Capacitor plugins were synced in (#915).
 
 ### Label community issues (`label-community-issues.yml`)
 
