@@ -220,7 +220,8 @@ describe('pool speed details popover', () => {
 
   it('explains a Data Stream limit, the share earlier pools take, and the consumer tap bonus', () => {
     seedMainGameState({ intro: {
-      mainGameUnlocked: true, bits: 0, capacity: 32_000_000, speedCapacity: 1024, byteCreated: true,
+      mainGameUnlocked: true, bits: 0, capacity: 32_000_000, speedCapacity: 8192, unlockedDiskSteps: 4, // a raised speed exponent: ~48 B/s, which pools round up to 64
+      byteCreated: true,
       dataLakes: { 1: { bandwidthSteps: 4 } },
       poolTapBonusPercents: { 2: FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT },
     } })
@@ -816,10 +817,10 @@ describe('Byte Foundry Storage', () => {
   test('Data Stream shows capacity when production and pool transfers keep it just below full', () => {
     vi.useFakeTimers()
     const capacity = 100_000 * BITS_PER_BYTE
-    // One tick of production at an 8 KiB basis (√8192 B/s), which pool 1 draws straight back out.
-    const gap = Math.sqrt(8 * 1024) * 0.8
+    // One tick at a 4 KiB basis (√4096 B/s), which pool 1 draws back out; the tap bonus keeps the refill above that.
+    const gap = Math.sqrt(4 * 1024) * 0.8
     seedIntroState({
-      capacity, speedCapacity: 8 * 1024 * BITS_PER_BYTE, bits: capacity - gap, byteCreated: true, mainGameUnlocked: true,
+      capacity, speedCapacity: 4 * 1024 * BITS_PER_BYTE, dataStreamTapBonusPercent: 40, bits: capacity - gap, byteCreated: true, mainGameUnlocked: true,
       poolBuffers: { 1: 799_700 },
     }, { purchaseLevels: { tier01: 10 } })
     const { unmount } = render(<App />)
@@ -840,23 +841,22 @@ describe('Byte Foundry Storage', () => {
   test('Data Stream shows capacity during steady churn even when a tick cannot refill the gap', () => {
     vi.useFakeTimers()
     const capacity = 100_000 * BITS_PER_BYTE
-    const bits = capacity - 74
+    const bits = capacity - 51.2
     seedIntroState({
-      capacity, bits, speedCapacity: 8 * 1024 * BITS_PER_BYTE, byteCreated: true, mainGameUnlocked: true,
+      capacity, bits, speedCapacity: 4 * 1024 * BITS_PER_BYTE, dataStreamTapBonusPercent: 40, byteCreated: true, mainGameUnlocked: true,
     }, { purchaseLevels: { tier01: 10 } })
     const { unmount } = render(<App />)
     openStorage()
     const stream = screen.getByRole('region', { name: 'Data Stream' })
     expect(stream.querySelector('p')).toHaveTextContent('99.99 KB')
 
-    // Production adds 72 bits per tick and pool 1 draws just over 72 back out.
+    // Production adds 51.2 bits per tick and pool 1 draws 51.2 back out.
     for (let tick = 0; tick < 2; tick += 1) {
       act(() => { vi.advanceTimersByTime(TICK_RATE_MS) })
       expect(stream.querySelector('p')).toHaveTextContent('100 KB')
       const raw = Number(within(stream).getByRole('progressbar', { name: /data stream bit balance/i })
         .getAttribute('aria-valuenow'))
-      expect(raw).toBeLessThan(bits)
-      expect(raw).toBeGreaterThan(bits - 2)
+      expect(raw).toBeCloseTo(bits, 3)
     }
 
     unmount()

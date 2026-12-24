@@ -2402,7 +2402,7 @@ test('Upgrade Capacity and the selected Auto Boost preset render with the presti
   unmount()
   cleanup()
   localStorage.clear()
-  seedIntroState({ capacity: 512, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 512, speedCapacity: 128, bits: 0, byteCreated: true })
   render(<App />)
   expect(screen.getByRole('button', { name: /upgrade data stream bitrate/i })).toHaveStyle({ color: warn })
   cleanup()
@@ -3729,14 +3729,14 @@ test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () =
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent(`${COST_ICON} 10 KB · holds ×10`)
   expect(upgradeButton).toHaveAccessibleDescription('Costs 10 KB; capacity 100 KB after upgrading')
-  // Bitrate trails Capacity (basis 1 KiB): upgrading it doubles the basis, ×1.41 on its own button.
+  // Bitrate trails Capacity (basis 1 KiB): upgrading it takes the basis ×4, doubling the speed.
   cleanup()
   seedIntroState({ capacity: 80_000, mainGameUnlocked: true, speedCapacity: 8192, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   const speedButton = screen.getByRole('button', { name: /upgrade data stream bitrate/i })
-  expect(speedButton).toHaveTextContent(`${COST_ICON} 1 KB · ×1.41 faster`)
-  expect(speedButton).toHaveAccessibleDescription('Costs 1 KB; bitrate 45.25 B/s after upgrading')
+  expect(speedButton).toHaveTextContent(`${COST_ICON} 2 KB · ×2 faster`)
+  expect(speedButton).toHaveAccessibleDescription('Costs 2 KB; bitrate 64 B/s after upgrading')
 })
 
 test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade button', () => {
@@ -4043,7 +4043,8 @@ test('Data Stream and pool speeds show the fill-multiplied value, with no multip
 
 test('a pool\'s speed shows the fill speed actually available, not its higher theoretical Bandwidth', () => {
   seedIntroState({
-    bits: 0, capacity: 32_000_000, speedCapacity: 1024, byteCreated: true,
+    bits: 0, capacity: 32_000_000, speedCapacity: 8192, unlockedDiskSteps: 4, // a raised speed exponent: ~48 B/s, which pools round up to 64
+      byteCreated: true,
     dataLakes: { 1: { bandwidthSteps: 4 } },
   })
   render(<App />)

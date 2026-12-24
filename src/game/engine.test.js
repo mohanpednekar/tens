@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import * as boostEngine from 'game/engine'
-import {
+import { getMaxUpgradeSpeedBasisBits,
   getMoneyPerSecond,
   isCapacityUpgradeHeldForBitrate,
   restartPurge,
@@ -413,7 +413,7 @@ import {
   getPoolTapMultiplier,
   getDataStreamTapMultiplier,
 } from './engine'
-import { BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_CAPACITY_DOUBLING_STEP, INTRO_CAPACITY_STEP, SPEED_UNIT_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
+import { BUY_MAX_RUSH_CLICKS, BUY_MAX_RUSH_WINDOW_MS, CACHE_WARM_UNLOCK_COST, AUTOBUYER_BULK_MAX_EXTRA_LEVELS, ACHIEVEMENT_DEFINITIONS, CHALLENGE_DEFINITIONS, BITS_PER_BYTE, BYTES_ID, COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_CORES_PER_NODE, COMPUTE_ENTITY_CAP, COMPUTE_ENTITY_AUTO_MERGE_CAP, CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER, CACHE_FILL_FROM_MEMORY_BANDWIDTH_MULTIPLIER, COMPUTE_FLOPS_TIER_DEFINITIONS, COMPUTE_MERGE_RATIO, DATA_LAKE_SUB_SIZES, DATA_STREAM_SPEED_EXPONENT_BASE, DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RESERVE_CAP, DATA_LAKE_CAPACITY_MAX_LEVEL, DATA_LAKE_OVERFLOW_MAX_PERCENT, DATA_LAKE_OVERFLOW_MIN_PERCENT, DATA_LAKE_TIER_COUNT, DEFAULT_PURCHASE_BLOCK_SIZE, DISK_ARRAY_LADDER_CAP, DISK_BUILD_COST_MULTIPLIER, DISK_CACHE_BLOCK_COUNT, DISK_FILL_FROM_CACHE_BANDWIDTH_MULTIPLIER, DISK_LADDER_BASE_SIZE_BITS, DISK_LADDER_SIZE_MULTIPLIER, ERA_ELIGIBILITY_PP, FILL_MULTIPLIER_TAP_BONUS_PERCENT, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, FILL_MULTIPLIER_TAP_DECAY_PERCENT_PER_SECOND, getTierBaseTickSpeedSeconds, GOOGOL, INTRO_BITS_PER_KILOBYTE_CONVERSION, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_CAP_BITS, INTRO_BITRATE_BASIS_STEP, INTRO_CAPACITY_STEP, SPEED_UNIT_STEP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, LAST_TIER_XP_TICKSPEED_MIN_CONSUMPTION_FLOOR, MEMORY_UNIT_STEP, MAX_OFFLINE_SECONDS, getStoragePoolMemoryBounds, MONEY_ID, MUSEUM_PIN_CAP, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, PURGE_THRESHOLD, TICK_RATE_MS, TIER_DEFINITIONS } from './layers'
 
 // Seeds intro.unlockedDiskSteps high enough that the Foundry-reset disk-size gate never clamps the ladder.
 const ALL_DISK_STEPS_UNLOCKED = DATA_LAKE_TIER_COUNT * DATA_LAKE_SUB_SIZES.length
@@ -1286,17 +1286,17 @@ const noOtherUpgradesLeft = { byteCreated: true }
 // The smallest ACTUAL doubling-reachable intro.capacity value at which the final pool's own derived
 // Capacity (getStoragePoolCapacity) reaches that pool's own end bound — i.e. the true value
 // isMemoryCapacityAtCap requires. Not simply getStoragePoolMemoryBounds(finalPoolIndex).endBits
-// itself: that raw arithmetic value isn't generally an exact doubling-sequence value, and
+// itself: that raw arithmetic value isn't generally an exact ladder value, and
 // getDecadePowerEquivalentBits' log2-step-based derivation can floor to a full decade below it for
 // an off-lattice input (see docs/DESIGN_HISTORY.md) — mirrors how every other capacity ceiling in
-// this suite (e.g. INTRO_CAPACITY_CAP_BITS) is itself an exact doubling-sequence value, not a raw
+// this suite (e.g. INTRO_CAPACITY_CAP_BITS) is itself an exact ladder value, not a raw
 // formula result.
 const getFinalPoolCapacityCapBits = () => {
   const finalPoolIndex = getStoragePoolCount()
   const finalEndBits = getStoragePoolMemoryBounds(finalPoolIndex).endBits
   let probeCapacity = INTRO_STARTING_CAPACITY
   while (getStoragePoolCapacity(withIntro(createInitialGameState(), { capacity: probeCapacity }), finalPoolIndex) < finalEndBits) {
-    probeCapacity *= INTRO_CAPACITY_DOUBLING_STEP
+    probeCapacity *= INTRO_CAPACITY_STEP
   }
   return probeCapacity
 }
@@ -1363,7 +1363,7 @@ describe('isMemoryCapacityAtCap / normalizePoolMemoryCapacity', () => {
     const finalCapBits = getFinalPoolCapacityCapBits()
     expect(isMemoryCapacityAtCap(withIntro(createInitialGameState(), { capacity: INTRO_STARTING_CAPACITY }))).toBe(false)
     expect(isMemoryCapacityAtCap(withIntro(createInitialGameState(), { capacity: INTRO_CAPACITY_CAP_BITS }))).toBe(false)
-    expect(isMemoryCapacityAtCap(withIntro(createInitialGameState(), { capacity: finalCapBits / INTRO_CAPACITY_DOUBLING_STEP }))).toBe(false)
+    expect(isMemoryCapacityAtCap(withIntro(createInitialGameState(), { capacity: finalCapBits / INTRO_CAPACITY_STEP }))).toBe(false)
     expect(isMemoryCapacityAtCap(withIntro(createInitialGameState(), { capacity: finalCapBits }))).toBe(true)
   })
 
@@ -2507,7 +2507,7 @@ describe('resetByteFoundry', () => {
     expect(after.intro.foundryResetCaps).toEqual({
       lakes: {},
       byteCreated: true,
-      speedCapacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
+      speedCapacity: getMaxUpgradeSpeedBasisBits(INTRO_COMPUTE_CORE_UNLOCK_CAPACITY),
       disksBuiltTotal: { [String(diskSize)]: 5 },
       diskProvisionPasses: {},
       capacity: INTRO_COMPUTE_CORE_UNLOCK_CAPACITY,
@@ -10427,7 +10427,7 @@ describe('eraGame', () => {
     })
     const reboot = eraGame(state)
     expect(reboot.intro.foundryResetCaps).toEqual({
-      byteCreated: true, capacity: 2 ** 16, speedCapacity: 2 ** 16,
+      byteCreated: true, capacity: 2 ** 16, speedCapacity: 2 ** 15, // the most that Capacity can buy
       disksBuiltTotal: { [size]: 3 }, diskProvisionPasses: { [size]: 2 },
       lakes: { 1: { capacityLevel: 2, purchased: 5 } },
     })
@@ -10440,11 +10440,11 @@ describe('eraGame', () => {
   })
 
   it('rebuilds Capacity and Bitrate on normal ticks but not past the recorded targets', () => {
-    const state = withIntro(eraEligibleState(), { capacity: 80, speedCapacity: 16 })
+    const state = withIntro(eraEligibleState(), { capacity: 80, speedCapacity: 32 })
     let reboot = eraGame(state)
     for (let tick = 0; tick < 300; tick += 1) reboot = tickGame(1)(reboot)
     expect(reboot.intro.capacity).toBe(80)
-    expect(reboot.intro.speedCapacity).toBe(16)
+    expect(reboot.intro.speedCapacity).toBe(32)
     expect(reboot.intro.capacityUpgradeQueued).toBe(false)
     expect(reboot.intro.speedUpgradeQueued).toBe(false)
   })
@@ -12526,7 +12526,7 @@ describe('Buy max mode', () => {
 describe('Upgrade Bitrate (separate from Capacity)', () => {
   const base = () => {
     const s = createInitialGameState()
-    return { ...s, intro: { ...s.intro, byteCreated: true, capacity: 80, speedCapacity: 64, bits: 0 } }
+    return { ...s, intro: { ...s.intro, byteCreated: true, capacity: 80, speedCapacity: 32, bits: 0 } }
   }
 
   it('is not armable until Speed trails Capacity, and Capacity upgrades leave Speed alone', () => {
@@ -12534,13 +12534,13 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
     expect(isSpeedUpgradeArmable(state)).toBe(false)
     const doubled = upgradePoolCapacity({ ...state, intro: { ...state.intro, bits: 80 } })
     expect(doubled.intro.capacity).toBe(800)
-    expect(doubled.intro.speedCapacity).toBe(64)
+    expect(doubled.intro.speedCapacity).toBe(32)
     expect(getIntroProductionRate(doubled.intro)).toBe(getIntroProductionRate(state.intro))
     expect(isSpeedUpgradeArmable(doubled)).toBe(true)
   })
 
   it('draws the Speed bar at a constant 1x base Speed per second, regardless of bar fill', () => {
-    const state = withIntro(queueIntroSpeedUpgrade({ ...base(), intro: { ...base().intro, capacity: 128, speedCapacity: 64 } }), { bits: 128 })
+    const state = withIntro(queueIntroSpeedUpgrade({ ...base(), intro: { ...base().intro, capacity: 128, speedCapacity: 32 } }), { bits: 128 })
     const rate = getIntroProductionRate(state.intro)
     expect(tickSpeedUpgradeDrain(1)(state).intro.speedUpgradeProgress).toBeCloseTo(rate)
     const partway = { ...state, intro: { ...state.intro, speedUpgradeProgress: 8 } }
@@ -12549,7 +12549,7 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
   })
 
   it('fills its bar from the stream, then raises Speed and clears the queue', () => {
-    let state = { ...base(), intro: { ...base().intro, capacity: 128, speedCapacity: 64, bits: 8 } }
+    let state = { ...base(), intro: { ...base().intro, capacity: 128, speedCapacity: 32, bits: 8 } }
     const before = getIntroProductionRate(state.intro)
     state = queueIntroSpeedUpgrade(state)
     expect(state.intro.speedUpgradeQueued).toBe(true)
@@ -12563,19 +12563,19 @@ describe('Upgrade Bitrate (separate from Capacity)', () => {
 })
 
 describe('getSpeedUpgradeCostBits', () => {
-  it('costs the current Speed basis, matching the Capacity at which that Speed is the cap', () => {
-    expect(getSpeedUpgradeCostBits({ capacity: 512 })).toBe(512)
-    expect(getSpeedUpgradeCostBits({ capacity: 512, speedCapacity: 256 })).toBe(256)
+  it('costs the 125-series counterpart of twice the Speed basis', () => {
+    expect(getSpeedUpgradeCostBits({ capacity: 512 })).toBe(1000)
+    expect(getSpeedUpgradeCostBits({ capacity: 512, speedCapacity: 256 })).toBe(512)
     // Speed = (basis bytes)^0.8, so the Capacity at which that Speed is the cap equals the basis.
     const intro = { capacity: 2 ** 40, speedCapacity: 2 ** 30 }
     const speed = getDataStreamSpeedBytesPerSecond(intro.speedCapacity)
     expect((speed ** (1 / DATA_STREAM_SPEED_EXPONENT)) * BITS_PER_BYTE).toBeCloseTo(intro.speedCapacity, -3)
   })
 
-  it('is armable only while the doubled basis still fits within Capacity (Speed <= Capacity^0.8)', () => {
+  it('is armable only while the next basis (×4) still fits within Capacity (Speed <= Capacity^0.8)', () => {
     const s = createInitialGameState()
     const at = intro => ({ ...s, intro: { ...s.intro, byteCreated: true, ...intro } })
-    expect(isSpeedUpgradeArmable(at({ capacity: 512, speedCapacity: 256 }))).toBe(true)
+    expect(isSpeedUpgradeArmable(at({ capacity: 512, speedCapacity: 128 }))).toBe(true)
     expect(isSpeedUpgradeArmable(at({ capacity: 512, speedCapacity: 512 }))).toBe(false)
     expect(isSpeedUpgradeArmable(at({ capacity: 512 }))).toBe(false)
   })
@@ -12587,12 +12587,12 @@ describe('Upgrade Bitrate cross-system paths', () => {
     return { ...s, intro: { ...s.intro, byteCreated: true, ...intro } }
   }
 
-  it('upgradePoolSpeed pays the Speed cost from a full Buffer and doubles the basis', () => {
-    const state = seeded({ capacity: 512, speedCapacity: 256, bits: 512 })
+  it('upgradePoolSpeed pays the Speed cost from a full Buffer and takes the basis ×4', () => {
+    const state = seeded({ capacity: 512, speedCapacity: 128, bits: 512 })
     const after = upgradePoolSpeed(state)
     expect(after.intro.speedCapacity).toBe(512)
     expect(after.intro.bits).toBe(512 - 256)
-    expect(upgradePoolSpeed(seeded({ capacity: 512, speedCapacity: 256, bits: 10 }))).toEqual(seeded({ capacity: 512, speedCapacity: 256, bits: 10 }))
+    expect(upgradePoolSpeed(seeded({ capacity: 512, speedCapacity: 128, bits: 10 }))).toEqual(seeded({ capacity: 512, speedCapacity: 128, bits: 10 }))
   })
 
   it('purgeGame keeps speedCapacity; eraGame resets it with Capacity', () => {
@@ -12781,7 +12781,7 @@ describe('Speed/Capacity upgrades alongside provisioning', () => {
     const before = getIntroProductionRate(state.intro)
     for (let i = 0; i < 2000 && state.intro.speedUpgradeQueued; i += 1) state = tickGame(1)(state)
     expect(state.intro.speedUpgradeQueued).toBe(false)
-    expect(state.intro.speedCapacity).toBe(512 * BITS_PER_BYTE)
+    expect(state.intro.speedCapacity).toBe(1024 * BITS_PER_BYTE)
     expect(getIntroProductionRate(state.intro)).toBeGreaterThan(before)
   })
 })
@@ -12923,7 +12923,7 @@ describe('Auto-provisioning of smaller sizes after a Foundry reset', () => {
     const deadPool = getVisibleStoragePoolCount(notLive) + 1
     expect(getStoragePoolBandwidth(notLive, deadPool)).toBe(0)
     const threshold = getPoolCapacityUnlockThresholdBits(deadPool)
-    const live = withIntro(notLive, { capacity: threshold, speedCapacity: threshold / INTRO_CAPACITY_DOUBLING_STEP })
+    const live = withIntro(notLive, { capacity: threshold, speedCapacity: threshold / INTRO_BITRATE_BASIS_STEP })
     expect(getStoragePoolBandwidth(live, deadPool)).toBeGreaterThan(0)
     expect(getProjectedPoolBandwidth(notLive, deadPool)).toBe(getStoragePoolBandwidth(live, deadPool))
     // far above the current Data Stream Speed — the old stand-in
@@ -12991,7 +12991,7 @@ describe('Auto-provisioning of smaller sizes after a Foundry reset', () => {
 })
 
 describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost order, progress-bar mechanism)', () => {
-  const caps = { capacity: 80_000, speedCapacity: 2 ** 14, disksBuiltTotal: {}, diskProvisionPasses: {} }
+  const caps = { capacity: 80_000, speedCapacity: 2 ** 15, disksBuiltTotal: {}, diskProvisionPasses: {} }
   const base = (bits = 0) => withIntro(createInitialGameState(), {
     byteCreated: true,
     capacity: 8_000,
@@ -13000,7 +13000,7 @@ describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost ord
     foundryResetCaps: caps,
   })
 
-  it('starts the cheapest pending upgrade first through the ordinary progress-bar queue (Speed costs its basis, Capacity the Capacity)', () => {
+  it('starts the cheapest pending upgrade first through the ordinary progress-bar queue (Speed costs twice its basis, Capacity the Capacity)', () => {
     const after = tickFoundryResetConvenience(base())
     expect(after.intro.speedUpgradeQueued).toBe(true)
     expect(after.intro.capacityUpgradeQueued ?? false).toBe(false)
@@ -13025,8 +13025,8 @@ describe('Foundry-reset replay of Capacity / Speed upgrades (increasing cost ord
     }
     expect(state.intro.capacity).toBe(caps.capacity)
     expect(state.intro.speedCapacity).toBe(caps.speedCapacity)
-    // Speed is prioritised until it needs Capacity: 2^11 -> 2^12 -> 2^13 (basis*2 <= capacity), then Capacity, then Speed again.
-    expect(completed.slice(0, 4)).toEqual(['speed', 'speed', 'capacity', 'speed'])
+    // Speed goes while its next step fits (256 B -> 1 KiB), then Capacity, then Speed again.
+    expect(completed.slice(0, 3)).toEqual(['speed', 'capacity', 'speed'])
   })
 
   it('after a pool-local reset with a raised unlocked step, the rebuild is not "pending" and Provision Disk stays queueable', () => {

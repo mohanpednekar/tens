@@ -549,9 +549,9 @@ export const INTRO_BITRATE_UPGRADE_SECONDS = 6
 // Each Upgrade Capacity multiplies by this, so Capacity is always a power of ten Bytes (1 B → 10 B → 100 B → 1 KB …),
 // and costs the Capacity you had. See getNextIntroCapacity in engine.js.
 export const INTRO_CAPACITY_STEP = 10
-// Each Upgrade Bitrate multiplies the binary Bitrate basis by this (1, 2, 4 … 512 B, 1 KiB …). It costs the
-// SI counterpart of that step (1, 2, 4 … 64, 125, 250, 500 B, 1 KB …), which is what Capacity has to cover.
-export const INTRO_CAPACITY_DOUBLING_STEP = 2
+// Each Upgrade Bitrate multiplies the binary Bitrate basis by this (1, 4, 16, 64, 256 B, 1 KiB …), so Speed, its
+// square root, doubles (1, 2, 4, 8 B/s …). It costs the SI counterpart of twice the basis (2, 8, 32, 125, 500 B …).
+export const INTRO_BITRATE_BASIS_STEP = 4
 // Kilobytes output multiplier for the first Factory run only: it ends at the first Scale Up (see isFirstFactoryRun).
 export const FIRST_RUN_PRODUCTION_MULTIPLIER = 10
 // Sizes and costs step in 1 KB = 1,000 Bytes; data rates step in 1 KiB/s = 1,024 Bytes per second.

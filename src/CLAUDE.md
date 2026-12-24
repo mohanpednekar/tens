@@ -270,7 +270,7 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
 - **First Factory run:** until the first Scale Up, Kilobytes make ×`FIRST_RUN_PRODUCTION_MULTIPLIER` (`isFirstFactoryRun`; apply it wherever tier01 output is computed or previewed) and, there and in the opening, Upgrade Capacity waits for Bitrate.
-- **Capacity and Bitrate ladders (owner's rules):** every Capacity upgrade is ×10 and costs the current Capacity (`getNextIntroCapacity`). Bitrate costs the 125 series in SI and runs on the 128 series (KiB/s). Sizes read KB/MB. Loads snap old Capacities up (`snapCapacityBits`), never down.
+- **Capacity and Bitrate ladders (owner's rules):** every Capacity upgrade is ×10 and costs the current Capacity (`getNextIntroCapacity`). Each Bitrate upgrade doubles the speed (basis ×4) and costs the 125 series in SI; rates read in KiB/s. Loads snap old bases up too. Sizes read KB/MB. Loads snap old Capacities up (`snapCapacityBits`), never down.
   In the opening only, starting a Data Stream upgrade pours the stored bits in at once (`pourStoredBitsIntoUpgrade`).
   In the KB-pool phase a player-armed, runnable disk build takes up to half the stream from an upgrade bar. The first disk installs free
   (`installStarterDisk`) and unlocks the Factory.
