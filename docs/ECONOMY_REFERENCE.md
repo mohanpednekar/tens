@@ -2787,7 +2787,7 @@ purchases were manual or automatic.
 | `isBitrateSyncedToCapacity` / `getSpeedBasisBits` | `intro → boolean` / `intro → bits` | Reclamation V: Bitrate syncs to Capacity (basis = Capacity, otherwise `speedCapacity ?? capacity`); `isSpeedUpgradeArmable` is then always false. |
 | `isSpeedUpgradeArmable` | `state → boolean` | Upgrade Speed gate: no upgrade running, byte created, and the next Speed basis (×4) still fits within Capacity (so base Speed ≤ Capacity^e). |
 | `getSpeedUpgradeCostBits` | `intro → number` | Upgrade Speed cost: the 125-series counterpart of twice the current Speed basis, in bits. |
-| `queueIntroSpeedUpgrade` / `tickSpeedUpgradeDrain` | `state → state` / `elapsedSeconds → state → state` | Arm / drain the Speed bar (base Speed × `getDataStreamTapMultiplier`, from the Buffer; same as the Capacity bar); on fill `speedCapacity` doubles. |
+| `queueIntroSpeedUpgrade` / `tickSpeedUpgradeDrain` | `state → state` / `elapsedSeconds → state → state` | Arm / drain the Speed bar (base Speed × `getDataStreamTapMultiplier`, from the Buffer; same as the Capacity bar); on fill `speedCapacity` goes ×4. |
 | `isMemoryCapacityUpgradeArmable` | `state → bool` | Upgrade Data Stream can be started: byte combined, not already running, not at cap |
 | `queueIntroCapacityUpgrade` | `state → state` | Sets `intro.capacityUpgradeQueued = true` and zeroes the progress bar (same-reference no-op when not armable) |
 | `areStoragePoolDisksFull` | `(state, poolIndex) → bool` | Every BUILT disk of the pool's three sizes is full (`disks[size] >= disksBuiltTotal[size]`); unprovisioned slots don't count |
