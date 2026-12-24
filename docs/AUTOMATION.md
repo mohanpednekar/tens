@@ -762,7 +762,11 @@ Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflow
 `codex@openai.com`, names, Co-authored-by), then the `claude/` or `codex/` branch prefix, then the PR body; Codex
 reviews Claude's PRs, Claude reviews Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR
 without Codex commits gets Claude). Each side has its own commit status, and one with nothing to review passes as
-"Not needed":
+"Not needed". **Known gap (#1811):** every `pull_request_target` run here ends in `startup_failure` (as
+`auto-merge.yml` notes, GitHub blocks that event in this public repo), so in practice only `issue_comment` runs
+execute: `cross-review/claude` never runs on PR open/push, and `cross-review/codex` updates only when Codex or a
+maintainer comments. A Codex usage-limit `failure` also holds the PR babysitter (every check must be green), which
+can fill the autonomous 5-PR ceiling.
 
 - `cross-review/codex`: the workflow doesn't run Codex. It reads the review Codex's GitHub integration already
   posts on every PR (Mohan's ChatGPT plan, no OpenAI key), from Codex's summary comment and review threads. It
