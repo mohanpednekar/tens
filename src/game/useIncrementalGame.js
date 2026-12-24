@@ -6,7 +6,7 @@ import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedbac
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
 import { recordMissionShown } from './missions.js'
-import { saveFoundrySpeed, savePoolFoundrySpeed } from './engine.js'
+import { saveFoundrySpeed, savePoolFoundrySpeed, isProductionFrozen } from './engine.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishHackathonRun, getWeekId, getWeekPoints, needsHackathonClock, playHackathonRun, recordHackathonTimeSync, startHackathonRun, tickHackathon } from './hackathon'
 import { syncTime } from 'services/timeSync'
@@ -41,7 +41,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         baselineEarned: state.achievements?.earned ?? {}, baselineChallengeIds: getAvailableFactoryChallengeIds(state) }
     })
     const canonical = useCanonicalGameState({ initialState: initial.state, session: onlineSession, view: onlineView })
-    const { state, dispatch: setState, tick: dispatchTick, setCanonicalBuyUnitMode } = canonical
+    const { state, dispatch: setState, tick: dispatchTick, setCanonicalBuyUnitMode, resetConfirmed } = canonical
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
@@ -126,6 +126,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
     // gap-detection clock) on every single tick.
     const stateRef = useRef(state)
     useEffect(() => { stateRef.current = state }, [state])
+    const previousOnlineEpoch = useRef(onlineView?.confirmed?.writerEpoch)
+    useEffect(() => {
+      const epoch = onlineView?.confirmed?.writerEpoch
+      if (!onlineAuthoritative || epoch == null || epoch === previousOnlineEpoch.current) return
+      previousOnlineEpoch.current = epoch
+      rebaseAchievements(state)
+      setOpsSamples([])
+    }, [onlineAuthoritative, onlineView?.confirmed?.writerEpoch, state, rebaseAchievements])
 
     const refreshSavesUi = useCallback(() => {
       if (onlineAuthoritative) return
@@ -761,7 +769,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [getViewedTrial, manualAction, setTrialViewing])
 
   const resetGame = useCallback(() => {
-    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
+    if (onlineAuthoritative) return resetConfirmed(previous =>
+      isProductionFrozen(previous) ? null : createInitialGameState())
     if (!sandboxIdRef.current) {
       const result = clearGameState()
       if (result?.ok === false) return result
@@ -772,7 +781,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     setIncompatibleSaveReason(null)
     setOpsSamples([])
     refreshSavesUi()
-  }, [refreshSavesUi])
+  }, [refreshSavesUi, onlineAuthoritative, resetConfirmed])
 
   // Narrower than resetGame: only wipes Byte Foundry / Storage / Compute (state.intro), keeping
   // Tiers + Prestige intact. Persists via the ordinary save effect — does not clear the slot.

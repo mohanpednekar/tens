@@ -504,11 +504,18 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
     setSandboxExitFailed(!result.ok)
   }
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
-    if (game.resetGame()?.ok === false) {
-      window.alert('Could not disconnect local sync before resetting. Your progress has not been reset.')
+    const message = game.onlineAuthoritative
+      ? 'Erase the current online game on all devices and start over from the Byte Foundry?\n\nOther game slots and account-level attempts are kept. This cannot be undone.'
+      : buildResetActiveSlotConfirmMessage(game.sandboxActive)
+    if (!window.confirm(message)) return
+    const result = game.onlineAuthoritative ? await game.resetGame() : game.resetGame()
+    if (result?.ok === false) {
+      window.alert(game.onlineAuthoritative
+        ? (result.pending ? 'The reset is awaiting online verification. Reconnect before repeating it.'
+          : 'The online save is busy or unavailable. No reset was requested.')
+        : 'Could not disconnect local sync before resetting. Your progress has not been reset.')
       return
     }
     setPage('game')

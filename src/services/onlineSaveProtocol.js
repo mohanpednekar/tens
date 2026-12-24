@@ -16,7 +16,7 @@ const sourcePattern = /^(legacy|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 export const isOnlineMigrationProof = proof => Boolean(proof && typeof proof.sourceId === 'string' && sourcePattern.test(proof.sourceId) &&
   typeof proof.fingerprint === 'string' && /^[0-9a-f]{64}$/.test(proof.fingerprint))
 const sameProof = (a, b) => !a && !b || Boolean(a && b && a.sourceId === b.sourceId && a.fingerprint === b.fingerprint)
-const kinds = new Set(['initialize', 'acquire', 'checkpoint', 'offlineClaim', 'release'])
+const kinds = new Set(['initialize', 'acquire', 'checkpoint', 'offlineClaim', 'release', 'reset'])
 
 export class OnlineSaveError extends Error {
   constructor(code) { super(code); this.code = code }
@@ -36,6 +36,7 @@ export const validateOnlineEnvelope = value => {
   } else {
     invariant(value.claim === null)
   }
+  if (value.operationKind === 'reset') invariant(value.cursorMs === null && isId(value.writer) && value.epoch > 0 && value.revision > 0)
   return value
 }
 
@@ -97,6 +98,20 @@ export const prepareOnlineCheckpoint = (snapshot, { writer, epoch, operationId, 
   return validateOnlineEnvelope({
     ...previous, revision: nextRevision(previous), cursorMs: window.fromMs + elapsedMs, progress, buyUnitMode,
     operationId, operationKind: 'checkpoint', claim: null,
+  })
+}
+
+// An explicitly confirmed reset discards the numbered game's old state, not
+// its identity/provenance or account-level ledger. A new writer epoch fences
+// pending ad callbacks and any command created before the reset; a fresh
+// server-date cursor never resumes the discarded game's absence.
+export const prepareOnlineReset = (snapshot, { writer, epoch, operationId, progress }) => {
+  const previous = requireWriter(snapshot, { writer, epoch })
+  invariant(previous.operationKind !== 'acquire', 'offline_claim_required')
+  invariant(previous.epoch < Number.MAX_SAFE_INTEGER && operationId !== previous.operationId)
+  return validateOnlineEnvelope({
+    ...previous, revision: nextRevision(previous), epoch: previous.epoch + 1,
+    cursorMs: null, progress, operationId, operationKind: 'reset', claim: null,
   })
 }
 

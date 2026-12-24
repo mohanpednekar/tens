@@ -1,6 +1,6 @@
 import {
   acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, OnlineSaveError,
-  prepareOnlineCheckpoint, prepareOnlineOfflineClaim, reconcileOnlineOperation,
+  prepareOnlineCheckpoint, prepareOnlineOfflineClaim, prepareOnlineReset, reconcileOnlineOperation,
   releaseOnlineWriter, validateOnlineEnvelope,
 } from './onlineSaveProtocol.js'
 
@@ -84,7 +84,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
     } } : {}),
     ...(current?.envelope && ['ready', 'settling', 'suspended', 'blocked'].includes(status) &&
         !['account_changed', 'no_account'].includes(blockedCode) &&
-        ['offlineClaim', 'checkpoint', 'release'].includes(current.envelope.operationKind) ? {
+        ['offlineClaim', 'checkpoint', 'release', 'reset'].includes(current.envelope.operationKind) ? {
       confirmed: { progress: current.envelope.progress, revision: current.envelope.revision,
         buyUnitMode: current.envelope.buyUnitMode, serverObservedMs: current.savedAtMs,
         slotId: client.slotId, writerEpoch: current.envelope.epoch },
@@ -287,6 +287,21 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
       await commit(parent, prepareOnlineCheckpoint(parent, {
         writer: parent.writer, epoch: parent.envelope.epoch, operationId: makeId(),
         progress: candidate.progress, buyUnitMode: candidate.buyUnitMode, elapsedMs,
+      }))
+      requireCurrent()
+      publish('ready')
+      return view()
+    }),
+    // Reset only the exact active numbered game, never the account metadata.
+    // The journal persists the reset command before the native CAS; a lost
+    // acknowledgement resumes the newly committed state, not the old save.
+    reset: ({ expectedRevision, progress }) => guarded(async requireCurrent => {
+      if (!['0', '1', '2'].includes(client.slotId) || status !== 'ready' || !current) fail('online_not_ready')
+      if (current.envelope.revision !== expectedRevision) fail('stale_revision')
+      const parent = current
+      publish('settling')
+      await commit(parent, prepareOnlineReset(parent, {
+        writer: parent.writer, epoch: parent.envelope.epoch, operationId: makeId(), progress,
       }))
       requireCurrent()
       publish('ready')

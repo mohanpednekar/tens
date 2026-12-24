@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import OnlineSaveGate from './index'
 import App from '../../App'
+import { openSettings } from '../../appTestHarness'
 import { createInitialGameState } from 'game/engine'
 import { parseImportedGame, serializeSaveForExport } from 'game/storage'
 import { createOnlineSaveClient } from 'services/onlineSaveClient'
@@ -11,8 +12,8 @@ import { initializeOnlineEnvelope } from 'services/onlineSaveProtocol'
 
 vi.mock('services/onlineSaveBootstrap', () => ({ connectNativeOnlineSave: vi.fn() }))
 
-const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000) => {
-  const payload = serializeSaveForExport(createInitialGameState())
+const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000, initial = createInitialGameState()) => {
+  const payload = serializeSaveForExport(initial)
   const envelope = initializeOnlineEnvelope({ progress: payload, operationId: 'init' })
   let record = { accountToken: 'cloud', playerToken: 'gamekit', writer: 'phone',
     version: '1', savedAtMs: 1000, payload: JSON.stringify(envelope) }
@@ -21,6 +22,8 @@ const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000) => {
   const claimGate = new Promise(resolve => { resolveClaim = resolve })
   let checkpointGate = null
   let resolveCheckpoint
+  let resetGate = null
+  let resolveReset
   let id = 0
   const backend = {
     onlineRead: vi.fn(async () => record),
@@ -30,6 +33,11 @@ const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000) => {
       if (checkpointGate && next.operationKind === 'checkpoint') {
         const gate = checkpointGate
         checkpointGate = null
+        await gate
+      }
+      if (resetGate && next.operationKind === 'reset') {
+        const gate = resetGate
+        resetGate = null
         await gate
       }
       if (request.version !== record.version) throw { code: 'backup_changed' }
@@ -49,6 +57,8 @@ const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000) => {
   return { session, backend, resolveClaim,
     delayCheckpoint: () => { checkpointGate = new Promise(resolve => { resolveCheckpoint = resolve }) },
     resumeCheckpoint: () => resolveCheckpoint(),
+    delayReset: () => { resetGate = new Promise(resolve => { resolveReset = resolve }) },
+    resumeReset: () => resolveReset(),
     committedProgress: () => parseImportedGame(JSON.parse(record.payload).progress).state,
     connect: async () => ({ session, inspectMigration: vi.fn() }) }
 
@@ -119,6 +129,44 @@ describe('visible authoritative online startup', () => {
     await act(async () => h.resumeCheckpoint())
     expect(await screen.findByText('0 → 1 bit')).toBeVisible()
     expect(h.committedProgress().intro.bits).toBe(1)
+    expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+  })
+
+  it('uses the actual Settings reset confirmation and never erases the legacy save before or after canonical acknowledgement', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    vi.stubGlobal('matchMedia', vi.fn(query => ({
+      matches: false, media: query, onchange: null, addEventListener: vi.fn(),
+      removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    })))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const legacy = JSON.stringify({ intro: { bits: 7 } })
+    localStorage.setItem('tens_game_state', legacy)
+    const initial = createInitialGameState()
+    const h = makeHarness(false, 100, {
+      ...initial, intro: { ...initial.intro, mainGameUnlocked: true },
+      resources: { ...initial.resources, base: 1000 },
+    })
+    const user = userEvent.setup()
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect}
+      renderGame={({ session, view }) => <App onlineSession={session} onlineView={view} />}
+      monetization={{ adsAvailable: false }} />)
+    await screen.findByRole('button', { name: /open settings/i }, { timeout: 10000 })
+    await openSettings(user)
+    const button = screen.getByRole('button', { name: 'Reset game' })
+    await user.click(button)
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('on all devices'))
+    expect(h.committedProgress().resources.base).toBe(1000)
+    expect(h.backend.onlineCommit.mock.calls.some(([request]) => JSON.parse(request.payload).operationKind === 'reset')).toBe(false)
+    confirm.mockReturnValue(true)
+    h.delayReset()
+    await waitFor(() => expect(h.session.view().status).toBe('ready'))
+    await user.click(button)
+    await waitFor(() => expect(h.backend.onlineCommit.mock.calls.some(([request]) => JSON.parse(request.payload).operationKind === 'reset')).toBe(true))
+    expect(h.committedProgress().resources.base).toBe(1000)
+    expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+    await act(async () => h.resumeReset())
+    expect(await screen.findByRole('dialog', { name: 'One bit left' }, { timeout: 10000 })).toBeVisible()
+    expect(h.committedProgress().resources.base).toBe(1)
     expect(localStorage.getItem('tens_game_state')).toBe(legacy)
   })
 

@@ -143,6 +143,30 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
     if (timer.current === null) timer.current = window.setTimeout(() => flush(true), CHECKPOINT_INTERVAL_MS)
     return true
   }, [flush])
+  const resetConfirmed = useCallback(async makeFreshState => {
+    const online = currentSession.current
+    if (!online || !mounted.current || applying.current || queued.current.length ||
+        online.view().status !== 'ready' || navigator.onLine === false ||
+        document.visibilityState !== 'visible') return { ok: false, reason: 'online_busy' }
+    const active = online.view()
+    let payload
+    try {
+      const fresh = makeFreshState(decodeOnlineGame(active.progress))
+      if (!fresh) return { ok: false, reason: 'reset_forbidden' }
+      payload = serializeSaveForExport(fresh)
+    } catch { return { ok: false, reason: 'invalid_online_save' } }
+    clearQueue() // only an unsubmitted heartbeat may be discarded here
+    applying.current = true
+    try {
+      const result = await online.reset({ expectedRevision: active.revision, progress: payload })
+      if (result.status !== 'ready' || result.confirmed?.progress !== payload) return { ok: false, pending: true }
+      return { ok: true }
+    } catch (error) {
+      // The exact reset may already have reached CloudKit. Recovery owns it;
+      // never prepare another reset merely because a response was lost.
+      return { ok: false, reason: error?.code ?? 'commit_unconfirmed', pending: true }
+    } finally { applying.current = false }
+  }, [clearQueue])
   const setCanonicalBuyUnitMode = useCallback((enabled, reducer) => enqueue(reducer, Boolean(enabled)), [enqueue])
-  return { state: session ? canonicalState : localState, dispatch, tick, setCanonicalBuyUnitMode }
+  return { state: session ? canonicalState : localState, dispatch, tick, setCanonicalBuyUnitMode, resetConfirmed }
 }

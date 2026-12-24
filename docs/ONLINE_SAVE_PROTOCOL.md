@@ -135,3 +135,17 @@ The Watch is currently embedded in internal archives only. A genuine
 authenticated authority/companion relay, receipt admission and device tests
 are still required before enabling canonical rollout. Legacy Watch behavior is
 unchanged while the guard is off.
+
+### Explicit numbered-game reset
+
+The visible Settings reset still requires the player's irreversible-action
+confirmation. For an internal canonical game it now journals a distinct
+`reset` CAS, using the exact current revision and advancing the writer epoch
+while retaining immutable migration provenance, purchase-mode preference, and
+the separate account record (labels, attempt/free-round receipts). The fresh
+state replaces only that numbered game. The new server commit time starts
+its accrual cursor: none of the discarded game's elapsed time can be reclaimed.
+The app navigates only after acknowledgement; a lost response is recovered
+as the same reset, never repeated automatically. The native account-record
+validator rejects this operation completely. The existing local erase/restore
+path is never called by this route.

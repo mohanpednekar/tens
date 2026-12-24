@@ -991,7 +991,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
               envelope.writer.map(validInstallation) ?? true,
               envelope.cursorMs.map({ $0 > 0 && $0 <= maxOnlineInteger }) ?? true,
               !envelope.progress.isEmpty, !envelope.operationId.isEmpty, envelope.operationId.count <= 128,
-              ["initialize", "acquire", "checkpoint", "offlineClaim", "release"].contains(envelope.operationKind)
+              ["initialize", "acquire", "checkpoint", "offlineClaim", "release", "reset"].contains(envelope.operationKind)
               else { throw BackupError.invalid }
         if let proof = envelope.migrationProof, !validMigrationProof(proof) {
             throw BackupError.invalid
@@ -1000,6 +1000,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let claim = envelope.claim, claim.fromMs > 0, claim.toMs >= claim.fromMs,
                   claim.toMs <= maxOnlineInteger, [50, 100].contains(claim.percent) else { throw BackupError.invalid }
         } else if envelope.claim != nil { throw BackupError.invalid }
+        if envelope.operationKind == "reset" {
+            guard envelope.cursorMs == nil, envelope.writer != nil, envelope.epoch > 0, envelope.revision > 0 else { throw BackupError.invalid }
+        }
         return envelope
     }
 
@@ -1024,6 +1027,10 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             guard old.epoch < maxOnlineInteger, next.epoch == old.epoch + 1, next.writer == writer,
                   next.progress == old.progress, next.buyUnitMode == old.buyUnitMode, next.cursorMs == cursor else { throw BackupError.invalid }
             guard old.writer == nil || old.writer == writer || allowTakeover else { throw BackupError.anotherDevice }
+        case "reset":
+            guard old.writer == writer, old.epoch < maxOnlineInteger, next.epoch == old.epoch + 1,
+                  old.operationKind != "acquire", next.writer == writer, next.cursorMs == nil,
+                  next.buyUnitMode == old.buyUnitMode else { throw BackupError.invalid }
         case "checkpoint", "offlineClaim", "release":
             guard old.writer == writer, next.epoch == old.epoch else { throw BackupError.backupChanged }
             if next.operationKind == "release" {
@@ -1124,7 +1131,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // session cannot replay the receipt as another attempt.
     private func validateOnlineAccountTransition(_ next: OnlineEnvelope, previous: OnlineEnvelope?,
                                                  record: CKRecord?) throws {
-        guard next.migrationProof == nil, !next.buyUnitMode else { throw BackupError.invalid }
+        guard next.operationKind != "reset", next.migrationProof == nil, !next.buyUnitMode else { throw BackupError.invalid }
         let selected = try onlineAccountMetadata(next.progress)
         guard let old = previous, let record else {
             guard next.operationKind == "initialize", selected.bank.balance == 1,

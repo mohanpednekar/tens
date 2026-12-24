@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, prepareOnlineCheckpoint,
-  prepareOnlineOfflineClaim, reconcileOnlineOperation, releaseOnlineWriter, validateOnlineEnvelope } from './onlineSaveProtocol'
+  prepareOnlineOfflineClaim, prepareOnlineReset, reconcileOnlineOperation, releaseOnlineWriter, validateOnlineEnvelope } from './onlineSaveProtocol'
 
 const snapshot = (envelope, savedAtMs) => ({ envelope, savedAtMs })
 const initial = snapshot(initializeOnlineEnvelope({ progress: 'initial', operationId: 'init' }), 1000)
@@ -67,6 +67,24 @@ describe('canonical online save protocol', () => {
     const next = owned(cleared, 'pad', 16000)
     expect(onlineCursor(next)).toBe(13800)
     expect(claim(next).claim).toEqual({ fromMs: 13800, toMs: 16000, percent: 50 })
+  })
+
+  it('resets only the exact active writer, fences old epoch and begins the new cursor at acknowledgement', () => {
+    const proof = { sourceId: 'legacy', fingerprint: 'b'.repeat(64) }
+    const migrated = snapshot(initializeOnlineEnvelope({ progress: 'old', operationId: 'init-reset', migrationProof: proof }), 1000)
+    const phone = owned(migrated)
+    const args = { writer: 'phone', epoch: 1, operationId: 'reset', progress: 'fresh' }
+    expect(() => prepareOnlineReset(phone, args)).toThrow('offline_claim_required')
+    const settled = snapshot(claim(phone), 13000)
+    const reset = prepareOnlineReset(settled, args)
+    expect(reset).toMatchObject({ progress: 'fresh', epoch: 2, revision: 3, cursorMs: null, operationKind: 'reset', migrationProof: proof })
+    const committed = snapshot(reset, 15000)
+    expect(onlineCursor(committed)).toBe(15000)
+    expect(reconcileOnlineOperation(committed, reset)).toBe('committed')
+    expect(() => prepareOnlineCheckpoint(committed, { writer: 'phone', epoch: 1, operationId: 'old-ad', progress: 'old' })).toThrow('stale_writer')
+    expect(() => validateOnlineEnvelope({ ...reset, cursorMs: 13000 })).toThrow('invalid_online_save')
+    const next = owned(committed, 'pad', 25000, true)
+    expect(claim(next).claim).toEqual({ fromMs: 15000, toMs: 25000, percent: 50 })
   })
 
   it('requires full reward eligibility and never calculates a second payout from the committed claim', () => {

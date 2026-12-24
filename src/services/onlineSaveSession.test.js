@@ -105,6 +105,27 @@ describe('online session authority gate', () => {
     expect(session.view().offer.progress).toContain('+5s')
   })
 
+  it('recovers an exact lost reset acknowledgement without erasing again or replaying the old interval', async () => {
+    const cloud = cloudHarness()
+    const storage = memoryStorage()
+    const first = setup(cloud, storage, 'reset-first')
+    await first.open()
+    const previous = await first.chooseOffline({ percent: 50 })
+    cloud.loseNextAck()
+    await expect(first.reset({ expectedRevision: previous.revision, progress: 'fresh' }))
+      .rejects.toMatchObject({ code: 'commit_unconfirmed' })
+    expect(first.view().status).toBe('blocked')
+    cloud.setUnavailable(false)
+    const second = setup(cloud, storage, 'reset-reopen')
+    await second.open()
+    expect(second.view().offer.progress).toBe('fresh')
+    expect(second.view().offer.fromMs).toBe(previous.liveWindow.observedMs + 10000)
+    expect(cloud.writes.map(JSON.parse).filter(op => op.operationKind === 'reset')).toHaveLength(1)
+    const ready = await second.chooseOffline({ percent: 50 })
+    expect(ready.progress).toBe('fresh+10*50')
+    expect(ready.confirmed.writerEpoch).toBe(previous.confirmed.writerEpoch + 2)
+  })
+
   it('requires explicit completion for the full reward and does not send an unauthorized claim', async () => {
     const cloud = cloudHarness()
     const session = setup(cloud)
