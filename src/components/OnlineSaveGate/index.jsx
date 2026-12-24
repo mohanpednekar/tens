@@ -176,8 +176,10 @@ const OnlineSaveGate = ({
       // The existing rules simulate a short absence at full speed and do
       // not offer a rewarded ad. Commit it once without a meaningless prompt.
       const id = view.offer.revision
-      if (offered.current === id) return
-      offered.current = id
+      // Revision numbers are per account. The session retains the same offer
+      // object until a new acquisition, even across repeated view() reads.
+      if (offered.current === view.offer) return
+      offered.current = view.offer
       void session.chooseOffline({ percent: 50, expectedRevision: id }).catch(() => {})
     } catch { setOfferError('invalid_online_save') }
   }, [session, view.status, view.offer])

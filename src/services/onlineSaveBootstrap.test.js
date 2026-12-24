@@ -83,6 +83,7 @@ describe('canonical migration isolates the real numbered game', () => {
     const result = await inspectOnlineMigration({ backend, scope, slotId: '0' })
     const selected = await result.candidates[0].load()
     expect(selected.migrationProof.sourceId).toBe('legacy')
+    expect(localStorage.getItem('tens_legacy_online_labels_v1:0')).toBeNull()
     expect(backend.claimOnlineMigration).toHaveBeenCalledWith({
       slotId: '0', accountToken: scope.accountToken, playerToken: scope.playerToken,
       sourceId: 'legacy', sourceVersion: 'old-tag', rawPayload: regular,
@@ -122,6 +123,9 @@ describe('canonical migration isolates the real numbered game', () => {
     expect(backend.claimOnlineMigration.mock.calls[0][0].slotId).toBe('0')
     expect(localStorage.getItem('tens_slot_1_state')).toBe(other)
     expect(localStorage.getItem('tens_saves_meta')).toBe(meta)
+    const labels = JSON.parse(localStorage.getItem('tens_legacy_online_labels_v1:0'))
+    expect(labels.identity).toBe(JSON.stringify([scope.accountToken, scope.playerToken]))
+    expect(labels.slots).toEqual(expect.arrayContaining([expect.objectContaining({ id: '0', name: 'First' })]))
   })
 
   it('requires an explicit new Game 1 selection if an old extra game was active, and rechecks its absence', async () => {
@@ -164,6 +168,43 @@ describe('canonical migration isolates the real numbered game', () => {
     expect(backend.onlineRead).toHaveBeenCalledWith({ slotId: '0' })
     expect(backend.deviceList).not.toHaveBeenCalled()
     expect(localStorage.getItem('tens_saves_meta')).toBe('{bad json')
+  })
+
+  it.each([
+    ['other scope', ['old-apple', 'old-player'], 'Game 1'],
+    ['same selected scope', [scope.accountToken, scope.playerToken], 'Private old label'],
+  ])('only carries a selected local label into its bound account (%s)', async (_, oldScope, expectedName) => {
+    localStorage.setItem('tens_saves_meta', JSON.stringify({ activeSlotId: '0', slots: [{ id: '0', name: 'Private old label' }] }))
+    const oldIdentity = JSON.stringify(oldScope)
+    localStorage.setItem('tens_legacy_online_binding_v1:0', oldIdentity)
+    localStorage.setItem('tens_legacy_online_labels_v1:0', JSON.stringify({
+      identity: oldIdentity, slots: [{ id: '0', name: 'Private old label' }],
+    }))
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
+    authenticateOnlinePlayer.mockResolvedValue(true)
+    const records = { 0: { version: '1', savedAtMs: 1000,
+      payload: JSON.stringify(initializeOnlineEnvelope({ progress: regular, operationId: 'existing' })) } }
+    const backend = {
+      onlineRead: vi.fn(async ({ slotId }) => ({ ...scope, ...records[slotId] })),
+      onlineCommit: vi.fn(async request => {
+        const previous = records[request.slotId]
+        const record = { version: String(Number(previous?.version ?? '0') + 1),
+          savedAtMs: (previous?.savedAtMs ?? 1000) + 100, payload: request.payload }
+        records[request.slotId] = record
+        return { ...scope, ...record }
+      }),
+      deviceList: vi.fn(),
+    }
+    loadICloudBackup.mockResolvedValue(backend)
+    const connection = await connectNativeOnlineSave({ namespace: 'native-test' })
+    const opened = await connection.session.open()
+    await connection.session.chooseOffline({ percent: 50, expectedRevision: opened.offer.revision })
+    const result = await connection.account.refresh()
+    expect(result).toMatchObject({ ok: true, status: { names: { 0: expectedName, 1: 'Game 2', 2: 'Game 3' } } })
+    expect(backend.deviceList).not.toHaveBeenCalled()
+    expect(localStorage.getItem('tens_legacy_online_binding_v1:0')).toBe(oldIdentity)
+    expect(localStorage.getItem('tens_saves_meta')).toContain('Private old label')
   })
 
 })

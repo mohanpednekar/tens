@@ -27,6 +27,26 @@ const normalizedMigration = (payload, buyUnitMode = false) => {
 
 const bindingKey = slotId => `tens_legacy_online_binding_v1:${slotId}`
 const bindingFor = scope => JSON.stringify([scope.accountToken, scope.playerToken])
+// A local label is private metadata too. Snapshot it only after the player
+// explicitly selects that local legacy save; a remote backup selection is
+// not permission to import the installation's unrelated local labels.
+const labelKey = slotId => `tens_legacy_online_labels_v1:${slotId}`
+const rememberLocalLabels = (scope, slotId, slots) => {
+  const value = JSON.stringify({ identity: bindingFor(scope), slots })
+  localStorage.setItem(labelKey(slotId), value)
+  if (localStorage.getItem(labelKey(slotId)) !== value) fail('storage_error')
+}
+const scopedLocalLabels = (scope, slotId) => {
+  try {
+    const identity = bindingFor(scope)
+    if (localStorage.getItem(bindingKey(slotId)) !== identity) return []
+    const snapshot = JSON.parse(localStorage.getItem(labelKey(slotId)))
+    return snapshot?.identity === identity && Array.isArray(snapshot.slots)
+      ? snapshot.slots.filter(slot => slot && /^[0-2]$/.test(slot.id) && typeof slot.name === 'string')
+      : []
+  } catch { return [] }
+}
+
 const requireLegacyBinding = (scope, slotId, { bind = false } = {}) => {
   const key = bindingKey(slotId)
   try {
@@ -78,6 +98,7 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
         requireLegacyBinding(scope, slotId, { bind: true })
         ensurePlayerSlot(slotId)
         if (readFree() !== local) fail('save_changed')
+        rememberLocalLabels(scope, slotId, legacyMeta.slots)
         return { ...selected, migrationProof }
       },
     })
@@ -138,14 +159,12 @@ export const connectNativeOnlineSave = async ({ namespace }) => {
   const slotId = ONLINE_NATIVE_FREE_SLOT
   if (!await authenticateOnlinePlayer()) fail('no_account')
   const backend = await loadICloudBackup()
-  let initialSlots = []
-  try { initialSlots = readOnlineLegacyMeta().slots } catch { /* existing canonical data wins */ }
   const client = createOnlineSaveClient({ backend, slotId, schemaVersion: SAVE_SCHEMA_VERSION })
   const journal = createOnlineOperationJournal({ storage: localStorage, namespace, slotId })
   const session = createOnlineSaveSession({ client, journal, simulateOffline: simulateOnlineOfflineClaim })
   const account = createOnlineAccountAuthority({
     backend, storage: localStorage, namespace, schemaVersion: SAVE_SCHEMA_VERSION,
-    initialSlots, getGameScope: () => session.scope(),
+    getInitialSlots: scope => scopedLocalLabels(scope, slotId), getGameScope: () => session.scope(),
   })
   return {
     session, account,

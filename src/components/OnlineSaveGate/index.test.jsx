@@ -56,6 +56,9 @@ const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000, initial
     simulateOffline: progress => progress,
   })
   return { session, backend, resolveClaim,
+    switchAccount: (accountToken, playerToken) => {
+      record = { accountToken, playerToken, writer: 'phone', version: '1', savedAtMs: 1000, payload: JSON.stringify(envelope) }
+    },
     delayCheckpoint: () => { checkpointGate = new Promise(resolve => { resolveCheckpoint = resolve }) },
     resumeCheckpoint: () => resolveCheckpoint(),
     delayReset: () => { resetGate = new Promise(resolve => { resolveReset = resolve }) },
@@ -83,6 +86,23 @@ describe('visible authoritative online startup', () => {
     await act(async () => h.resolveClaim())
     expect(await screen.findByRole('button', { name: 'Actual gameplay' })).toBeVisible()
     await waitFor(() => expect(account.refresh).toHaveBeenCalledTimes(1))
+  })
+
+  it('automatically confirms short offers for different accounts with identical revisions', async () => {
+    const h = makeHarness(false, 100)
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect} renderGame={renderGame}
+      monetization={{ adsAvailable: false }} />)
+    expect(await screen.findByRole('button', { name: 'Actual gameplay' })).toBeVisible()
+    h.switchAccount('second-cloud', 'second-gamekit')
+    await act(async () => { await h.session.open() })
+    await waitFor(() => expect(h.session.view().status).toBe('ready'))
+    const claims = h.backend.onlineCommit.mock.calls.map(([request]) => ({
+      accountToken: request.accountToken, operation: JSON.parse(request.payload),
+    })).filter(({ operation }) => operation.operationKind === 'offlineClaim')
+    expect(claims.map(({ accountToken, operation }) => [accountToken, operation.revision])).toEqual([
+      ['cloud', 2], ['second-cloud', 2],
+    ])
+    expect(screen.getByRole('button', { name: 'Actual gameplay' })).toBeVisible()
   })
 
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {

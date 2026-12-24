@@ -58,7 +58,7 @@ const harness = () => {
     state: () => parseOnlineAccount(JSON.parse(canonical.payload).progress),
     authority: (scope = phone, storage = memoryStorage(), getGameScope = () => scope) =>
       createOnlineAccountAuthority({ backend: backend(scope), storage, namespace: 'test',
-        schemaVersion: 1, initialSlots: [{ id: '0', name: 'My run' }], getGameScope, makeId: () => `op-${++id}` }),
+        schemaVersion: 1, getInitialSlots: () => [{ id: '0', name: 'My run' }], getGameScope, makeId: () => `op-${++id}` }),
   }
 }
 

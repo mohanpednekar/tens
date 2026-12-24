@@ -12,7 +12,7 @@ const sameScope = (a, b) => Boolean(a && b && a.accountToken === b.accountToken 
 // The numbered game lease and clock never stand in for the account record.
 // A device cannot rebase a failed debit or rename onto another player's state.
 export const createOnlineAccountAuthority = ({ backend, storage, namespace, schemaVersion,
-  initialSlots = [], getGameScope, makeId = () => crypto.randomUUID() }) => {
+  getInitialSlots = () => [], getGameScope, makeId = () => crypto.randomUUID() }) => {
   const rawClient = createOnlineSaveClient({ backend, slotId: ACCOUNT_SLOT, schemaVersion })
   const requireScope = expected => {
     const scope = getGameScope()
@@ -52,7 +52,7 @@ export const createOnlineAccountAuthority = ({ backend, storage, namespace, sche
         // Only verified account-record absence enters here. Slot labels are
         // presentation metadata. Never import installation-local attempt credit
         // or a mock purchase into this shared competitive account.
-        view = await session.initialize({ progress: JSON.stringify(initialOnlineAccount(initialSlots)), buyUnitMode: false })
+        view = await session.initialize({ progress: JSON.stringify(initialOnlineAccount(getInitialSlots(scope))), buyUnitMode: false })
       }
       if (view.status === 'offline_choice') {
         view = await session.chooseOffline({ percent: 50, expectedRevision: view.offer.revision })
