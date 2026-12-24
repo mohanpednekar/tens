@@ -52,10 +52,11 @@ const TitleRow = styled.div`
   align-items: center;
   display: grid;
   /* With both a neighbor and "?" on the right, the sides flex so a phone-width title stays on one line. */
-  grid-template-columns: ${p => p.$wide ? 'minmax(44px, 1fr) auto minmax(76px, 1fr)' : '44px minmax(0, 1fr) 44px'};
+  grid-template-columns: ${p => p.$wide ? 'minmax(36px, 1fr) auto minmax(68px, 1fr)' : '44px minmax(0, 1fr) 44px'};
   width: 100%;
 
   > h1 { grid-column: 2; grid-row: 1; }
+  ${p => p.$wide && '> button, > div > button { width: 36px; }'}
 `
 
 const NeighborButton = styled.button`
