@@ -19,7 +19,7 @@ const sourcePattern = /^(legacy|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 export const isOnlineMigrationProof = proof => Boolean(proof && typeof proof.sourceId === 'string' && sourcePattern.test(proof.sourceId) &&
   typeof proof.fingerprint === 'string' && /^[0-9a-f]{64}$/.test(proof.fingerprint))
 const sameProof = (a, b) => !a && !b || Boolean(a && b && a.sourceId === b.sourceId && a.fingerprint === b.fingerprint)
-const kinds = new Set(['initialize', 'acquire', 'checkpoint', 'offlineClaim', 'release', 'reset'])
+const kinds = new Set(['initialize', 'acquire', 'checkpoint', 'offlineClaim', 'release', 'reset', 'accountUpdate'])
 
 export class OnlineSaveError extends Error {
   constructor(code) { super(code); this.code = code }
@@ -39,6 +39,7 @@ export const validateOnlineEnvelope = value => {
   } else {
     invariant(value.claim === null)
   }
+  if (value.operationKind === 'accountUpdate') invariant(value.writer === null && value.cursorMs !== null && value.revision > 0 && !value.buyUnitMode && value.migrationProof == null)
   if (value.operationKind === 'reset') invariant(value.cursorMs === null && isId(value.writer) && value.epoch > 0 && value.revision > 0)
   return value
 }

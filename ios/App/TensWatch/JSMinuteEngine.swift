@@ -9,6 +9,7 @@ final class JSMinuteEngine: MinuteEngine {
     private let js: OpaquePointer
     private let decoder = JSONDecoder()
     private(set) var localProgressAllowed = false
+    private(set) var canonicalProgressSupported = false
 
     init(bundle: Bundle = .main) throws {
         guard let url = bundle.url(forResource: "minute-engine", withExtension: "js"),
@@ -23,6 +24,7 @@ final class JSMinuteEngine: MinuteEngine {
         }
         // Missing/unknown policy must never enable the old local bank.
         localProgressAllowed = try eval("String(TensMinute.localProgressAllowed)") == "true"
+        canonicalProgressSupported = try eval("String(TensMinute.canonicalProgressSupported)") == "true"
     }
 
     deinit {
@@ -37,6 +39,14 @@ final class JSMinuteEngine: MinuteEngine {
         }
         let json = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
         _ = try eval("TensMinute.start(\(try literal(json)))")
+    }
+
+    func authorizeOnlineStart(requestID: String, matchID: String?) throws {
+        guard canonicalProgressSupported else { throw MinuteEngineError.unavailable }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: [
+            "requestID": requestID, "matchID": matchID.map { $0 as Any } ?? NSNull()
+        ]), as: UTF8.self)
+        _ = try eval("TensMinute.authorizeOnlineStart(\(try literal(json)))")
     }
 
     func frame(at ms: Double) throws -> MinuteFrame {

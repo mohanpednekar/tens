@@ -6,7 +6,7 @@ const sameIdentity = (a, b) => a.accountToken === b.accountToken && a.playerToke
 
 // Only responses from the native canonical transport can enter this client.
 // A missing record is distinct from an offline/denied/failed request.
-const parseResponse = reply => {
+const parseResponse = (reply, slotId) => {
   if (!reply || !isString(reply.accountToken) || !isString(reply.playerToken) || !isString(reply.writer)) fail('invalid_online_save')
   const identity = { accountToken: reply.accountToken, playerToken: reply.playerToken, writer: reply.writer }
   if (reply.version === undefined && reply.payload === undefined && reply.savedAtMs === undefined) return { ...identity, version: null, envelope: null }
@@ -14,6 +14,7 @@ const parseResponse = reply => {
   let envelope
   try { envelope = validateOnlineEnvelope(JSON.parse(reply.payload)) }
   catch { fail('invalid_online_save') }
+  if (envelope.operationKind === 'accountUpdate' && slotId !== 'account') fail('invalid_online_save')
   return { ...identity, version: reply.version, savedAtMs: reply.savedAtMs, envelope }
 }
 
@@ -21,19 +22,21 @@ export const createOnlineSaveClient = ({ backend, slotId, schemaVersion }) => {
   if (![ONLINE_NATIVE_FREE_SLOT, 'account'].includes(slotId)) fail('online_slot_locked')
   if (!backend?.onlineRead || !backend?.onlineCommit) fail('not_configured')
   const read = async expected => {
-    const current = parseResponse(await backend.onlineRead({ slotId }))
+    const current = parseResponse(await backend.onlineRead({ slotId }), slotId)
     if (expected && !sameIdentity(current, expected)) fail('account_changed')
     return current
   }
   const commit = async (parent, operation, { allowTakeover = false } = {}) => {
     validateOnlineEnvelope(operation)
+    // Native Watch admission is never a general WebView operation.
+    if (operation.operationKind === 'accountUpdate') fail('invalid_online_save')
     const request = {
       slotId, schemaVersion, accountToken: parent.accountToken, playerToken: parent.playerToken,
       ...(parent.version === null ? {} : { version: parent.version }),
       payload: JSON.stringify(operation), allowTakeover,
     }
     const attempt = async () => {
-      const result = parseResponse(await backend.onlineCommit(request))
+      const result = parseResponse(await backend.onlineCommit(request), slotId)
       if (!sameIdentity(parent, result)) fail('account_changed')
       if (reconcileOnlineOperation(result, operation) !== 'committed') fail('invalid_commit_receipt')
       return result

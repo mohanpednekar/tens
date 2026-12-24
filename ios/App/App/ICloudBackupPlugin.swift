@@ -993,7 +993,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
               envelope.writer.map(validInstallation) ?? true,
               envelope.cursorMs.map({ $0 > 0 && $0 <= maxOnlineInteger }) ?? true,
               !envelope.progress.isEmpty, !envelope.operationId.isEmpty, envelope.operationId.count <= 128,
-              ["initialize", "acquire", "checkpoint", "offlineClaim", "release", "reset"].contains(envelope.operationKind)
+              ["initialize", "acquire", "checkpoint", "offlineClaim", "release", "reset", "accountUpdate"].contains(envelope.operationKind)
               else { throw BackupError.invalid }
         if let proof = envelope.migrationProof, !validMigrationProof(proof) {
             throw BackupError.invalid
@@ -1002,6 +1002,10 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let claim = envelope.claim, claim.fromMs > 0, claim.toMs >= claim.fromMs,
                   claim.toMs <= maxOnlineInteger, [50, 100].contains(claim.percent) else { throw BackupError.invalid }
         } else if envelope.claim != nil { throw BackupError.invalid }
+        if envelope.operationKind == "accountUpdate" {
+            guard envelope.writer == nil, envelope.cursorMs != nil, envelope.revision > 0,
+                  !envelope.buyUnitMode, envelope.migrationProof == nil else { throw BackupError.invalid }
+        }
         if envelope.operationKind == "reset" {
             guard envelope.cursorMs == nil, envelope.writer != nil, envelope.epoch > 0, envelope.revision > 0 else { throw BackupError.invalid }
         }
@@ -1153,7 +1157,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             guard next.claim?.percent == 50, selected == settled else { throw BackupError.invalid }
             return
         }
-        guard next.operationKind == "checkpoint", next.cursorMs == cursor else { throw BackupError.invalid }
+        guard (next.operationKind == "checkpoint" && next.cursorMs == cursor) ||
+              (next.operationKind == "accountUpdate" && old.writer == nil && next.writer == nil &&
+               next.epoch == old.epoch && next.cursorMs == observed && selected.names == settled.names) else { throw BackupError.invalid }
         if selected == settled { return }
         if selected.bank == settled.bank {
             // Exactly one metadata label change; never unlock a new game slot.
@@ -1177,6 +1183,147 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         expected.bank.balance -= 1
         if settled.bank.balance == 10 { expected.bank.accruedAtMs = observed }
         guard selected == expected else { throw BackupError.invalid }
+    }
+
+    // Native Watch admission shares the exact account record but not the
+    // WebView's short-lived writer lease. A single CAS never leaves a new
+    // lease stranded if iOS suspends the background message handler.
+    // The scope stays inside the phone; only an ephemeral relay token and
+    // confirmed status are returned to the paired Watch.
+    struct WatchAccountScope: Equatable {
+        fileprivate let account: String
+        fileprivate let player: String
+    }
+
+    struct WatchAccountStatus {
+        let scope: WatchAccountScope
+        let balance: Int
+        let nextAt: Int64?
+        let observedAt: Int64
+        let practiceUsed: Bool
+        let accepted: Bool
+    }
+
+    enum WatchAccountCommand {
+        case refresh
+        case free(requestID: String)
+        case bot(matchID: String, requestID: String)
+    }
+
+    var watchCanonicalConfigured: Bool {
+        configured && Bundle.main.object(forInfoDictionaryKey: "TensCanonicalWatchEnabled") as? String == "YES"
+    }
+
+    private func encodeWatchAccount(_ metadata: OnlineAccountMetadata) throws -> String {
+        // JSONEncoder omits nil optionals; the shared JS model requires
+        // explicit nulls. Do not produce a record the phone cannot decode.
+        let bank = metadata.bank
+        let value: [String: Any] = [
+            "format": metadata.format, "names": metadata.names,
+            "bank": [
+                "balance": bank.balance,
+                "accruedAtMs": bank.accruedAtMs.map { $0 as Any } ?? NSNull(),
+                "spent": bank.spent.map { ["matchId": $0.matchId, "requestId": $0.requestId] },
+                "practiceUseId": bank.practiceUseId.map { $0 as Any } ?? NSNull()
+            ] as [String: Any]
+        ]
+        return String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self)
+    }
+
+    private func nativeWatchCAS(_ record: CKRecord, in database: CKDatabase, cloud: CKContainer,
+                                scope: WatchAccountScope, selected: OnlineAccountMetadata) async throws -> (CKRecord, Int64) {
+        try Task.checkCancellation()
+        let old = try onlineEnvelope(snapshotData(record))
+        let observed = try onlineDate(record)
+        guard old.writer == nil, old.revision < maxOnlineInteger,
+              let schema = (record["schemaVersion"] as? NSNumber)?.intValue, (1...3).contains(schema) else {
+            throw BackupError.anotherDevice
+        }
+        let operationID = UUID().uuidString.lowercased()
+        let progress = try encodeWatchAccount(selected)
+        let json: [String: Any] = [
+            "format": 1, "revision": old.revision + 1, "epoch": old.epoch,
+            "writer": NSNull(), "cursorMs": observed, "progress": progress,
+            "buyUnitMode": false, "operationId": operationID, "operationKind": "accountUpdate",
+            "claim": NSNull(), "migrationProof": NSNull()
+        ]
+        let payload = String(decoding: try JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+        let next = try onlineEnvelope(payload)
+        guard next.revision == old.revision + 1, old.migrationProof == nil,
+              next.epoch == old.epoch, next.operationId != old.operationId else { throw BackupError.invalid }
+        try validateOnlineAccountTransition(next, previous: old, record: record)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-watch-account-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        // Account metadata only. Allow a reachable paired Watch to use the
+        // phone while locked after its first unlock, never before.
+        try Data(payload.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        record["progress"] = CKAsset(fileURL: file)
+        try await requireOnlineIdentity(scope.account, scope.player, in: cloud)
+        try Task.checkCancellation()
+        let result = try await database.modifyRecords(saving: [record], deleting: [],
+                                                      savePolicy: .ifServerRecordUnchanged, atomically: true)
+        guard let saved = result.saveResults[record.recordID] else { throw BackupError.server }
+        let confirmed = try saved.get()
+        guard confirmed.recordChangeTag != nil else { throw BackupError.server }
+        try await requireOnlineIdentity(scope.account, scope.player, in: cloud)
+        try Task.checkCancellation()
+        return (confirmed, try onlineDate(confirmed))
+    }
+
+    // Refresh first advances the server observation even after a long period
+    // of inactivity. The second CAS credits only that previously observed time
+    // and optionally spends exactly one admission. No device clock or WebView
+    // cached balance is used. A failed/unknown reply is never 'success'.
+    func watchAccount(_ command: WatchAccountCommand, expected: WatchAccountScope?) async throws -> WatchAccountStatus {
+        guard watchCanonicalConfigured else { throw BackupError.unavailable }
+        try Task.checkCancellation()
+        let cloud = try container()
+        let account = try await accountToken(in: cloud)
+        let player = try await onlinePlayerToken()
+        let scope = WatchAccountScope(account: account, player: player)
+        if let expected, expected != scope { throw BackupError.accountChanged }
+        let database = cloud.privateCloudDatabase
+        let id = onlineRecordID(slot: "account", account: scope.account, player: scope.player)
+        guard let first = try await record(in: database, id: id, includeAsset: true) else {
+            // The phone must establish the canonical account (including its
+            // legacy labels) first. Do not forge or import a Watch-local bank.
+            throw BackupError.unavailable
+        }
+        let initial = try onlineEnvelope(snapshotData(first))
+        guard initial.writer == nil else { throw BackupError.anotherDevice }
+        let firstDate = try onlineDate(first)
+        let settled = try settleOnlineAccount(onlineAccountMetadata(initial.progress), from: initial.cursorMs ?? firstDate, through: firstDate)
+        // Prime the CloudKit server clock even when the asset has been idle.
+        _ = try await nativeWatchCAS(first, in: database, cloud: cloud, scope: scope, selected: settled)
+        guard let current = try await record(in: database, id: id, includeAsset: true) else { throw BackupError.server }
+        let before = try onlineEnvelope(snapshotData(current))
+        guard before.writer == nil else { throw BackupError.anotherDevice }
+        let observed = try onlineDate(current)
+        var selected = try settleOnlineAccount(onlineAccountMetadata(before.progress), from: before.cursorMs ?? observed, through: observed)
+        var accepted = true
+        switch command {
+        case .refresh: break
+        case .free(let request):
+            guard expected != nil, validInstallation(request) else { throw BackupError.invalid }
+            if let existing = selected.bank.practiceUseId { accepted = existing == request }
+            else { selected.bank.practiceUseId = request }
+        case .bot(let match, let request):
+            guard expected != nil, validMinuteMatchID(match), validInstallation(request) else { throw BackupError.invalid }
+            if let previous = selected.bank.spent.first(where: { $0.matchId == match }) {
+                accepted = previous.requestId == request
+            } else if selected.bank.balance == 0 || selected.bank.spent.count >= 80_000 ||
+                        selected.bank.spent.contains(where: { $0.requestId == request }) {
+                accepted = false
+            } else {
+                if selected.bank.balance == 10 { selected.bank.accruedAtMs = observed }
+                selected.bank.balance -= 1
+                selected.bank.spent.append(OnlineMinuteSpend(matchId: match, requestId: request))
+            }
+        }
+        let (_, confirmedAt) = try await nativeWatchCAS(current, in: database, cloud: cloud, scope: scope, selected: selected)
+        return WatchAccountStatus(scope: scope, balance: selected.bank.balance,
+                                  nextAt: selected.bank.balance == 10 ? nil : selected.bank.accruedAtMs.map { $0 + 3_600_000 },
+                                  observedAt: confirmedAt, practiceUsed: selected.bank.practiceUseId != nil, accepted: accepted)
     }
 
     private func onlineResponse(_ existing: CKRecord?, account: String, player: String,
@@ -1204,8 +1351,10 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let id = onlineRecordID(slot: slot, account: account, player: player)
                 let existing = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
                 let reply = try onlineResponse(existing, account: account, player: player, writer: writer)
-                if slot == "account", let existing {
-                    _ = try onlineAccountMetadata(onlineEnvelope(snapshotData(existing)).progress)
+                if let existing {
+                    let envelope = try onlineEnvelope(snapshotData(existing))
+                    if slot == "account" { _ = try onlineAccountMetadata(envelope.progress) }
+                    else if envelope.operationKind == "accountUpdate" { throw BackupError.invalid }
                 }
                 try await requireOnlineIdentity(account, player, in: cloud)
                 call.resolve(reply)
@@ -1221,6 +1370,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                       let payload = call.getString("payload"), let schema = call.getInt("schemaVersion"),
                       schema > 0, schema < reconciliationStride else { throw BackupError.invalid }
                 let next = try onlineEnvelope(payload)
+                // Only the native paired-Watch path may construct a lease-free account update.
+                guard next.operationKind != "accountUpdate" else { throw BackupError.invalid }
                 let expected = call.getString("version")
                 let cloud = try container()
                 try await requireOnlineIdentity(account, player, in: cloud)

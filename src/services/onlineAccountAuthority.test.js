@@ -43,6 +43,18 @@ const harness = () => {
     advance: ms => { time += ms },
     dropNextDebitAck: () => { loseDebit = true },
     reconnect: () => { unavailable = false },
+    // Represent a native lease-free account CAS, independently of JS writer.
+    watchDebit: (match, request) => {
+      const old = JSON.parse(canonical.payload)
+      expect(old.writer).toBeNull()
+      const observed = canonical.savedAtMs
+      const settled = settleOnlineAccount(old.progress, old.cursorMs ?? observed, observed)
+      const result = spendOnlineMinuteAttempt(settled, match, request, observed)
+      const next = { ...old, revision: old.revision + 1, cursorMs: observed,
+        operationId: 'native-watch-' + (++id), operationKind: 'accountUpdate', progress: JSON.stringify(result.state) }
+      canonical = { version: String(++version), savedAtMs: time += 1000, payload: JSON.stringify(next) }
+      return result.accepted
+    },
     state: () => parseOnlineAccount(JSON.parse(canonical.payload).progress),
     authority: (scope = phone, storage = memoryStorage(), getGameScope = () => scope) =>
       createOnlineAccountAuthority({ backend: backend(scope), storage, namespace: 'test',
@@ -87,6 +99,15 @@ describe('shared online account metadata and minute bank', () => {
     expect(refilled.status.minute.balance).toBe(1)
   })
 
+  it('sees a native Watch debit in the same bank, and rejects a duplicate phone admission', async () => {
+    const h = harness(), first = h.authority()
+    await first.refresh()
+    expect(h.watchDebit(matchId, requestId)).toBe(true)
+    expect(h.watchDebit(matchId, requestId)).toBe(true)
+    expect(await h.authority(pad).refresh()).toMatchObject({ ok: true, status: { minute: { balance: 0 } } })
+    expect(await first.spendMinuteAttempt(matchId, anotherRequest)).toMatchObject({ ok: true, accepted: false })
+    expect(h.state().bank.spent).toEqual([{ matchId, requestId }])
+  })
   it('recovers a lost debit acknowledgement as the same immutable request without spending twice', async () => {
     const h = harness(), first = h.authority()
     await first.refresh()

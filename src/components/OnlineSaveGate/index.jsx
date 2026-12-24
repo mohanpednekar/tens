@@ -69,6 +69,7 @@ const OnlineSaveGate = ({
   const offered = useRef(null)
   const [hasReady, setHasReady] = useState(false)
   const active = useRef(false)
+  const initializedAccount = useRef(null)
   const session = connection?.session
 
   const startConnection = useCallback(() => {
@@ -110,6 +111,7 @@ const OnlineSaveGate = ({
     if (session.view().status === 'starting') void reopen()
     const offline = () => session.suspend()
     const online = () => {
+      if (['suspended', 'blocked'].includes(session.view().status)) initializedAccount.current = null
       if (['suspended', 'blocked'].includes(session.view().status) &&
           session.view().blockedCode !== 'pending_operation_superseded') void reopen()
     }
@@ -137,6 +139,18 @@ const OnlineSaveGate = ({
     if (view.status === 'suspended' && document.visibilityState === 'visible' &&
         navigator.onLine !== false && !rewardPending.current) void reopen()
   }, [view.status, reopen])
+
+  useEffect(() => {
+    const account = connection?.account
+    const scope = session?.scope()
+    if (view.status !== 'ready' || !scope || !account) return
+    const key = JSON.stringify([scope.accountToken, scope.playerToken, scope.writer])
+    if (initializedAccount.current === key) return
+    initializedAccount.current = key
+    // A missing or busy account is retried on a later reconnect / a user's
+    // normal Min It or Settings action, without taking another device over.
+    void account.refresh().catch(() => {})
+  }, [connection, session, view.status])
 
   useEffect(() => {
     if (view.status !== 'migration_required' || !connection) {

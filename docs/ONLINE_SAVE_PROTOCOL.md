@@ -182,3 +182,13 @@ Once Game 1 exists online, subsequent startup already uses that canonical
 record. Native additional-slot switching remains dependent on a separately
 approved, genuinely verified entitlement. Web and its current Supporter
 slot rules are unchanged.
+
+### Paired Watch Min It admission (draft, disabled)
+
+The embedded Watch uses the **same canonical account attempt ledger** as iPhone/iPad. An immediate WatchConnectivity request can wake a reachable paired iPhone in the background. The native relay requires the internal-only archive flag (derived from the shared rollout gate), current persistent Game Center and CloudKit identity, an established account, and a bounded UIKit background assertion when backgrounded. Opening the canonical game primes the account; an unauthenticated or cold/unreachable phone fails closed. The relay exposes only an ephemeral scoped token and confirmed attempt status. No delayed transfer, legacy local bank or standalone cellular fallback is used.
+
+The native account-only `accountUpdate` envelope is a version-checked, lease-free compare-and-swap on the existing account record, permitted only when the existing writer is nil. It never modifies numbered saves, migration proof, slot names, or other devices' leases. A first CAS obtains fresh server time; a second settles that interval and optionally consumes one immutable free-practice UUID or bot match/UUID pair. Native validation recomputes each allowed economic delta. WebView writes cannot use this operation kind. Lost acknowledgement can be retried using the same request and exact token from the visible round; a fresh identity or a different match cannot reuse it.
+
+The Watch prepares the existing seeded game and lets countdown exit without a debit. At zero it freezes preparation; the playable 60-second local in-memory round begins only after exact admission acknowledgement. This isolated score has no durable currency, ranking or gameplay reward; its taps are not account mutations. A lost reply exposes retry of the same admission or explicit abandon (which warns that the attempt may already have been used).
+
+**Still requires real signed-device verification:** lock/pocket the paired iPhone after opening the game, refresh and start both modes, compare bank on iPad/phone, exercise concurrent admission, failed/lost reply, scope changes, force-quit/cold wake, unavailable network and iOS assertion expiry. No standalone Watch play or modified-client cheat-proof claim. This source remains rollout-disabled pending the full native verification and approval.

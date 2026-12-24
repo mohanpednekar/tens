@@ -70,6 +70,21 @@ const WATCH = 'Watch a video for 100% speed on your time away'
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('visible authoritative online startup', () => {
+  it('primes the paired Watch account only after the visible canonical game is acknowledged', async () => {
+    const h = makeHarness(true)
+    const account = { refresh: vi.fn(async () => ({ ok: true })) }
+    const connect = async () => ({ ...await h.connect(), account })
+    render(<OnlineSaveGate namespace="alpha" connect={connect} renderGame={renderGame}
+      monetization={{ adsAvailable: true, showRewarded: vi.fn() }} />)
+    const choice = await screen.findByRole('button', { name: 'Continue at 50% speed' })
+    expect(account.refresh).not.toHaveBeenCalled()
+    await userEvent.click(choice)
+    expect(account.refresh).not.toHaveBeenCalled()
+    await act(async () => h.resolveClaim())
+    expect(await screen.findByRole('button', { name: 'Actual gameplay' })).toBeVisible()
+    await waitFor(() => expect(account.refresh).toHaveBeenCalledTimes(1))
+  })
+
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {
     const h = makeHarness(true)
     const ads = { adsAvailable: true, showRewarded: vi.fn() }

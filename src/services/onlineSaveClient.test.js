@@ -65,6 +65,17 @@ describe('canonical native transport', () => {
     await expect(client.commit(parent, acquisition)).rejects.toMatchObject({ code: 'account_changed' })
     expect(backend.onlineCommit).toHaveBeenCalledTimes(1)
   })
+  it('accepts a native Watch CAS only on the shared account and never sends one from JS', async () => {
+    const update = { ...initial, revision: 1, cursorMs: 1000, operationId: 'native-watch', operationKind: 'accountUpdate' }
+    const backend = { onlineRead: vi.fn(async () => response(update)), onlineCommit: vi.fn() }
+    const account = createOnlineSaveClient({ backend, slotId: 'account', schemaVersion: 1 })
+    expect((await account.read()).envelope).toEqual(update)
+    await expect(account.commit(await account.read(), update)).rejects.toMatchObject({ code: 'invalid_online_save' })
+    await expect(createOnlineSaveClient({ backend, slotId: '0', schemaVersion: 1 }).read()).rejects.toMatchObject({ code: 'invalid_online_save' })
+    backend.onlineRead.mockResolvedValueOnce(response({ ...update, writer: 'foreign' }))
+    await expect(account.read()).rejects.toMatchObject({ code: 'invalid_online_save' })
+    expect(backend.onlineCommit).not.toHaveBeenCalled()
+  })
   it('refuses unentitled numbered records before calling the native transport', () => {
     const backend = { onlineRead: vi.fn(), onlineCommit: vi.fn() }
     for (const slotId of ['1', '2', 'dev', 'sandbox']) {

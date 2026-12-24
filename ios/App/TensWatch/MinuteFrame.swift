@@ -73,9 +73,18 @@ enum MinuteMode: Equatable {
 /// Runs one Min It session. Times are milliseconds since the session began, on a monotonic clock.
 protocol MinuteEngine: AnyObject {
     var localProgressAllowed: Bool { get }
+    var canonicalProgressSupported: Bool { get }
+    func authorizeOnlineStart(requestID: String, matchID: String?) throws
     func start(_ mode: MinuteMode) throws
     func frame(at ms: Double) throws -> MinuteFrame
     func tap(_ id: String, at ms: Double) throws
+}
+
+extension MinuteEngine {
+    var canonicalProgressSupported: Bool { false }
+    func authorizeOnlineStart(requestID: String, matchID: String?) throws {
+        throw MinuteEngineError.unavailable
+    }
 }
 
 enum MinuteEngineError: LocalizedError {
