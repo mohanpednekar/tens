@@ -625,9 +625,13 @@ successful admission prerequisite. There is no local retry workflow or direct Ma
 **`auto-merge.yml` arms GitHub auto-merge once CI passes** (maintainer decision 2026-12-21, replacing
 the PR-babysitter-only rule and its `APPROVE` requirement for arming). It calls the shared
 `mohanpednekar/.github` workflow (`.github/workflows/auto-merge.yml@main`) on every `CI` completion
-and on PR pushes, label changes and draft toggles (`pull_request_target`, so main's copy of the caller runs), and looks at the PR as it is now: on a maintainer PR
+and on PR pushes, new labels and draft toggles (`pull_request`), and looks at the PR as it is now: on a maintainer PR
 whose head commit has a successful `CI` run it arms auto-merge (merge method `merge`, pinned to that
-head); otherwise it disarms. So a new push disarms it until CI passes again. Never armed: drafts, forks,
+head); otherwise it disarms. So a new push disarms it until CI passes again. Only `workflow_run` runs (main's copy of the caller)
+ever arm; the `pull_request` runs use the PR's own copy, so they may only disarm, and a PR can't loosen
+its own exclusions. A no-op `pr-ready.yml` runs when a PR is marked ready or loses a label, and its completion
+gives Auto-merge a main's-copy look, so those changes can arm without another push. (`pull_request_target` is blocked by default in public repos since 2026-12-02; every
+such run failed at startup.) Never armed: drafts, forks,
 outside contributors, `hold`/`do-not-merge`/`wip` labels, branches that workflows or agents open
 (`claude/auto-*`, `claude/team-*` (dev-team skill), `claude/heal-main-*`, `claude/self-heal-*`, `claude/babysitter-heal-*`,
 `chore/graphify-upgrade-*`, `cursor/*`, `devin/*`: they keep their never-self-merge rule), `revert-deploy/*`, `release/next` (needs `verify-pr`), and any PR that
@@ -663,7 +667,9 @@ session):
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
-- Branch protection on `main` requiring the `test` check from `ci.yml`.
+- Codex's GitHub code review turned on for this repo (the Codex side of `cross-review.yml` reads it).
+- Branch protection on `main` requiring the `test` check from `ci.yml` (and the `cross-review/codex` and
+  `cross-review/claude` statuses once they have run green).
 - "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
@@ -747,6 +753,36 @@ an issue opened by anyone outside the owner, members and collaborators (bots exc
 label, created if missing. A manual `workflow_dispatch` run labels existing open issues. Token scope is
 `issues: write` only, no secrets, and no issue text is read. It tracks `@main` on purpose, so a change to
 the shared workflow applies to every repo without a PR here; that repo holds only account-wide basics.
+
+### Cross review (`cross-review.yml`)
+
+Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/cross-review.yml@main`) on
+`pull_request_target`, and on PR comments from Codex or a maintainer (`issue_comment`), passing only
+`CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_API_KEY`. Authorship comes from commit markers (`noreply@anthropic.com` /
+`codex@openai.com`, names, Co-authored-by), then the `claude/` or `codex/` branch prefix, then the PR body; Codex
+reviews Claude's PRs, Claude reviews Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR
+without Codex commits gets Claude). Each side has its own commit status, and one with nothing to review passes as
+"Not needed":
+
+- `cross-review/codex`: the workflow doesn't run Codex. It reads the review Codex's GitHub integration already
+  posts on every PR (Mohan's ChatGPT plan, no OpenAI key), from Codex's summary comment and review threads. It
+  stays pending until Codex has finished the current head, fails if Codex couldn't finish (for example its usage
+  limit) or any unresolved Codex thread is P0/P1, and passes otherwise; P2/P3 findings never fail it. Codex
+  comments someone else edited fail it. Each Codex summary update or maintainer comment re-checks it, so after
+  fixing findings and resolving their threads, comment `@codex review`. AGENTS.md "Review guidelines" tells
+  Codex what counts as P0/P1. Codex reviews every commit the same way.
+- `cross-review/claude`: one adversarial review on the first run once ready for review; runs while a draft, and
+  every later run, are normal reviews, and the later ones re-check the adversarial review's blocking findings.
+  Blocking findings or a missing key (named) set `failure`; a plan failure, unusable model output, or a review
+  job that is cancelled or fails set `error`. Findings land in a `github-actions[bot]` PR comment, not review
+  threads.
+
+That one-adversarial rule covers Claude's cross review only: the per-head `code-reviewer` adversarial marker
+("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Dependabot and fork PRs pass as "Not
+reviewed". The PR's code is only read: the shared job removes `.claude/` (so this repo's SessionStart hook never
+runs there), takes every `CLAUDE.md`/`AGENTS.md` from the PR's base branch, runs Claude with hooks off and gives it
+a read-only token. Until both statuses are added to the Main ruleset (from the GitHub Actions app) they don't hold
+an armed auto-merge ("Auto-merge" above waits only for required checks). Details live at the top of the shared file.
 
 ### Stale cleanup (`stale.yml`)
 
