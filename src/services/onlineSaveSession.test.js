@@ -93,7 +93,7 @@ describe('online session authority gate', () => {
     await expect(session.checkpoint({
       expectedRevision: heartbeat.revision, elapsedMs: 5000,
       reduce: before => ({ ...before, progress: before.progress + '+5s' }),
-    })).rejects.toMatchObject({ code: 'server_error' })
+    })).rejects.toMatchObject({ code: 'commit_unconfirmed' })
     cloud.setUnavailable(false)
     await session.open()
     // The exact pending command was recovered; only the rest of the interval
