@@ -29,9 +29,16 @@ under a new identity-scoped record name that cannot collide with existing saves.
   change tag. Native checks reject stale/replayed transitions. Each durable command has a
   stable operation ID; after ambiguous response, re-read the same scope and confirm the exact
   operation or retry once on the unchanged tag. Never blindly create another claim or charge.
-- An ordinary checkpoint or claim sets the effective cursor to the server modification time
+- An offline claim sets the effective cursor to the new server modification time
   of that commit; writer acquisition/release preserves the preceding effective cursor. A
   claim covers the entire offered absence even when only 50% of production is credited.
+- Active progress has an explicit settled cursor. A heartbeat observes the previous commit's
+  trusted server date; the next checkpoint advances by complete 100 ms steps up to that date,
+  bounded to 5 seconds, and the native transition enforces the same bounds. Write latency and
+  fractions below one step remain unsettled rather than silently lost or double-counted. A
+  longer gap reacquires and reconciles the canonical away interval. The UI uses acknowledged
+  state only. Native write frequency, transition latency, quota/thermal cost and real-device
+  responsiveness are still rollout gates.
 - A failed or stale write cannot authorize further mutations. Account changes quarantine local
   data; retain legacy records until verified migration and never restore a backup over the
   canonical ledger. Gated integration must preserve existing save slots, Dev and Sandbox

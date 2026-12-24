@@ -224,16 +224,24 @@ const GAME_SERVICES_MAX_RETRIES = 10
             onlineSession.suspend()
             return
           }
-          const elapsed = TICK_RATE_MS / 1000
-          const mono = performance.now()
-          dispatchTick(prev => {
-            const productionPause = getManualProductionPause(prev, mono, true)
-            const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
-            const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), {
-              isActivePlay: true, observeFoundryBuffers: true, productionPause,
-            })(input)
-            const advanced = addActivePlaySeconds(elapsed)(next)
-            return productionPause ? advanced : withTierBalanceFeedback(prev, advanced, mono)
+          dispatchTick((initial, elapsedMs, buyUnit) => {
+            // Replay exactly the previously observed server interval using
+            // the same bounded live steps as the ordinary engine. No local
+            // wall time or repeated pending callback can advance the cursor.
+            const elapsed = TICK_RATE_MS / 1000
+            const mono = performance.now()
+            let state = initial
+            for (let ms = 0; ms < elapsedMs; ms += TICK_RATE_MS) {
+              const prev = state
+              const productionPause = getManualProductionPause(prev, mono, true)
+              const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
+              const next = tickGame(elapsed, autobuyerBatchFor(buyUnit), {
+                isActivePlay: true, observeFoundryBuffers: true, productionPause,
+              })(input)
+              const advanced = addActivePlaySeconds(elapsed)(next)
+              state = productionPause ? advanced : withTierBalanceFeedback(prev, advanced, mono)
+            }
+            return state
           })
           lastTickRealTime = now
           return

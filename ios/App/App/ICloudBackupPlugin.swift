@@ -912,12 +912,19 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                     throw BackupError.invalid
                 }
             } else {
-                guard next.writer == writer, next.cursorMs == nil else { throw BackupError.invalid }
+                guard next.writer == writer else { throw BackupError.invalid }
                 if next.operationKind == "offlineClaim" {
-                    guard old.operationKind == "acquire", let claim = next.claim,
+                    guard next.cursorMs == nil, old.operationKind == "acquire", let claim = next.claim,
                           claim.fromMs == cursor, claim.toMs == serverDate, next.buyUnitMode == old.buyUnitMode else { throw BackupError.backupChanged }
-                } else if old.operationKind == "acquire" {
-                    throw BackupError.invalid
+                } else {
+                    // Only a previously acknowledged server interval may be
+                    // settled. The commit's new server date is NOT credited
+                    // until a later operation accounts for that elapsed time.
+                    guard old.operationKind != "acquire", let settled = next.cursorMs,
+                          settled >= cursor, settled <= serverDate,
+                          settled - cursor <= 5_000, (settled - cursor) % 100 == 0 else {
+                        throw BackupError.invalid
+                    }
                 }
             }
         default: throw BackupError.invalid

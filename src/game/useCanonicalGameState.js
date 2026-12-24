@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parseImportedGame, serializeSaveForExport } from './storage'
-import { OnlineSaveError } from 'services/onlineSaveProtocol'
+import { ONLINE_MAX_LIVE_WINDOW_MS, OnlineSaveError } from 'services/onlineSaveProtocol'
 
-// Keep deterministic ticks bounded. Player actions flush the current batch
-// immediately. Nothing is published before a canonical acknowledgement.
-const TICK_BATCH_MS = 800
-const MAX_BATCH = 20
+// A heartbeat asks for a newer server observation, even if simulation is
+// unchanged. Nothing is published before canonical acknowledgement.
+const CHECKPOINT_INTERVAL_MS = 800
 
 export const decodeOnlineGame = payload => {
   const result = parseImportedGame(payload)
@@ -18,7 +17,9 @@ export const decodeOnlineGame = payload => {
 // over the exact acknowledged snapshot can be proposed to the session.
 export const useCanonicalGameState = ({ initialState, session, view }) => {
   const [localState, setLocalState] = useState(initialState)
+  const advance = useRef(null)
   const queued = useRef([])
+  const scheduled = useRef(false)
   const timer = useRef(null)
   const applying = useRef(false)
   const acknowledgedCandidate = useRef(null)
@@ -30,6 +31,7 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
     if (timer.current !== null) window.clearTimeout(timer.current)
     timer.current = null
     queued.current = []
+    scheduled.current = false
   }, [])
 
   useEffect(() => {
@@ -52,40 +54,55 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
     return decodeOnlineGame(confirmed.progress)
   }, [initialState, session, view?.confirmed?.progress, view?.confirmed?.revision])
 
-  const flush = useCallback(() => {
+  const flush = useCallback((heartbeat = false) => {
     const online = currentSession.current
     if (!online || !mounted.current || applying.current) return false
     const active = online.view()
-    if (active.status !== 'ready' || navigator.onLine === false) { clearQueue(); return false }
+    if (active.status !== 'ready' || navigator.onLine === false || document.visibilityState !== 'visible') {
+      clearQueue()
+      return false
+    }
     const commands = queued.current
     clearQueue()
-    if (!commands.length) return true
-    // Only one batch from the acknowledged revision may be computed. A
-    // stale command is discarded rather than rebased after handoff.
+    if (!heartbeat && commands.length === 0) return true
     if (commands.some(command => command.revision !== active.revision)) return false
+    // Authoritative time comes from the previous server observation, not
+    // the number of local interval callbacks fired or the player's wall clock.
+    const observed = active.liveWindow.elapsedMs
+    if (observed > ONLINE_MAX_LIVE_WINDOW_MS) {
+      online.suspend()
+      return false
+    }
+    const elapsedMs = advance.current ? observed : 0
     const retained = acknowledgedCandidate.current
     let candidate, payload
     let buyUnitMode = active.buyUnitMode
     try {
       candidate = retained?.payload === active.progress && retained.revision === active.revision
         ? retained.state : decodeOnlineGame(active.progress)
-      for (const command of commands) {
-        candidate = typeof command.reducer === 'function' ? command.reducer(candidate) : command.reducer
-        if (command.buyUnitMode !== undefined) buyUnitMode = command.buyUnitMode
+      // Every action starts after the latest settled tick window; the old
+      // purchase mode applies to time that preceded the action changing it.
+      if (elapsedMs > 0) candidate = advance.current(candidate, elapsedMs, active.buyUnitMode)
+      for (const { reducer, replacementBuyMode } of commands) {
+        if (reducer !== null) candidate = typeof reducer === 'function' ? reducer(candidate) : reducer
+        if (replacementBuyMode !== undefined) buyUnitMode = replacementBuyMode
       }
       payload = serializeSaveForExport(candidate)
     } catch {
       online.suspend()
       return false
     }
-    if (payload === active.progress && buyUnitMode === active.buyUnitMode) return true
+    if (!heartbeat && elapsedMs === 0 && payload === active.progress && buyUnitMode === active.buyUnitMode) return true
     applying.current = true
     const proposed = { payload, state: candidate, revision: active.revision + 1 }
     acknowledgedCandidate.current = proposed
     void online.checkpoint({
       expectedRevision: active.revision,
+      elapsedMs,
       reduce: before => {
-        if (before.progress !== active.progress || before.revision !== active.revision) throw new OnlineSaveError('stale_revision')
+        if (before.progress !== active.progress || before.revision !== active.revision ||
+            before.liveWindow.fromMs !== active.liveWindow.fromMs ||
+            before.liveWindow.observedMs !== active.liveWindow.observedMs) throw new OnlineSaveError('stale_revision')
         return { progress: payload, buyUnitMode }
       },
     }).catch(() => {
@@ -96,20 +113,36 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
     return true
   }, [clearQueue])
 
-  const enqueue = useCallback((reducer, { tick = false, buyUnitMode } = {}) => {
+  const enqueue = useCallback((reducer, replacementBuyMode) => {
     const online = currentSession.current
     if (!online) { setLocalState(reducer); return true }
     const active = online.view()
-    if (!mounted.current || applying.current || active.status !== 'ready' || navigator.onLine === false) return false
-    if (queued.current.length >= MAX_BATCH) return false
-    queued.current.push({ reducer, buyUnitMode, revision: active.revision })
-    if (!tick || queued.current.length >= MAX_BATCH) return flush()
-    if (timer.current === null) timer.current = window.setTimeout(flush, TICK_BATCH_MS)
+    if (!mounted.current || applying.current || active.status !== 'ready' ||
+        navigator.onLine === false || document.visibilityState !== 'visible') return false
+    // React capture, bubbling and the player action can issue several pure
+    // reducers in one turn. Commit them together; a bookkeeping mutation
+    // must not steal authority from the actual button click.
+    queued.current.push({ reducer, replacementBuyMode, revision: active.revision })
+    if (!scheduled.current) {
+      scheduled.current = true
+      queueMicrotask(() => {
+        if (!scheduled.current) return
+        scheduled.current = false
+        flush()
+      })
+    }
     return true
   }, [flush])
-
   const dispatch = useCallback(reducer => enqueue(reducer), [enqueue])
-  const tick = useCallback(reducer => enqueue(reducer, { tick: true }), [enqueue])
-  const setCanonicalBuyUnitMode = useCallback((enabled, reducer) => enqueue(reducer, { buyUnitMode: Boolean(enabled) }), [enqueue])
+  const tick = useCallback(reducer => {
+    const online = currentSession.current
+    if (!online) return false
+    advance.current = reducer
+    if (!mounted.current || applying.current || online.view().status !== 'ready' ||
+        navigator.onLine === false || document.visibilityState !== 'visible') return false
+    if (timer.current === null) timer.current = window.setTimeout(() => flush(true), CHECKPOINT_INTERVAL_MS)
+    return true
+  }, [flush])
+  const setCanonicalBuyUnitMode = useCallback((enabled, reducer) => enqueue(reducer, Boolean(enabled)), [enqueue])
   return { state: session ? canonicalState : localState, dispatch, tick, setCanonicalBuyUnitMode }
 }

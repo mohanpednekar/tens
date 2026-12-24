@@ -4,6 +4,10 @@
 // A cloud transport must atomically compare its record version before writing.
 
 export const ONLINE_SAVE_FORMAT = 1
+// One active checkpoint may settle only previously observed server time.
+// Longer gaps must re-enter canonical offline reconciliation.
+export const ONLINE_LIVE_STEP_MS = 100
+export const ONLINE_MAX_LIVE_WINDOW_MS = 5000
 const isSafeInt = n => Number.isSafeInteger(n) && n >= 0
 const isId = s => typeof s === 'string' && s.length > 0 && s.length <= 128
 const isTimestamp = t => Number.isSafeInteger(t) && t > 0
@@ -30,9 +34,10 @@ export const validateOnlineEnvelope = value => {
   return value
 }
 
-// A null cursor means progress was committed at the server modification date.
-// Acquiring or releasing ownership does not advance gameplay, so preserve the
-// previous effective cursor explicitly across those non-gameplay commits.
+// A null cursor means progress was committed at the server modification date
+// (initialization or a completed offline choice). Active checkpoints carry
+// the exact settled cursor explicitly; the server modification date is only
+// an observation. Acquiring/releasing ownership preserves the settled cursor.
 export const onlineCursor = snapshot => {
   invariant(snapshot?.envelope != null && isTimestamp(snapshot.savedAtMs))
   const envelope = validateOnlineEnvelope(snapshot.envelope)
@@ -68,13 +73,24 @@ const requireWriter = (snapshot, { writer, epoch }) => {
   return envelope
 }
 
-export const prepareOnlineCheckpoint = (snapshot, { writer, epoch, operationId, progress, buyUnitMode = snapshot.envelope.buyUnitMode }) => {
+export const onlineCheckpointWindow = snapshot => {
+  const fromMs = onlineCursor(snapshot)
+  const observedMs = snapshot.savedAtMs
+  invariant(observedMs >= fromMs, 'invalid_server_time')
+  const elapsedMs = Math.floor((observedMs - fromMs) / ONLINE_LIVE_STEP_MS) * ONLINE_LIVE_STEP_MS
+  return { fromMs, observedMs, elapsedMs }
+}
+
+export const prepareOnlineCheckpoint = (snapshot, { writer, epoch, operationId, progress, elapsedMs = 0, buyUnitMode = snapshot.envelope.buyUnitMode }) => {
   const previous = requireWriter(snapshot, { writer, epoch })
   // The initial ownership acquisition must reconcile its entire away interval
   // before any ordinary tick, mutation or checkpoint can be published.
   invariant(previous.operationKind !== 'acquire', 'offline_claim_required')
+  const window = onlineCheckpointWindow(snapshot)
+  invariant(isSafeInt(elapsedMs) && elapsedMs % ONLINE_LIVE_STEP_MS === 0 &&
+    elapsedMs <= window.elapsedMs && elapsedMs <= ONLINE_MAX_LIVE_WINDOW_MS, 'invalid_live_interval')
   return validateOnlineEnvelope({
-    ...previous, revision: nextRevision(previous), cursorMs: null, progress, buyUnitMode,
+    ...previous, revision: nextRevision(previous), cursorMs: window.fromMs + elapsedMs, progress, buyUnitMode,
     operationId, operationKind: 'checkpoint', claim: null,
   })
 }

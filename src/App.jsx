@@ -256,21 +256,39 @@ function App({ onlineSession = null, onlineView = null } = {}) {
   }
   const [revealingFirstPing, setRevealingFirstPing] = useState(false)
   const firstPingPressed = useRef(false)
+  const canonicalFirstPingPending = useRef(false)
   const showingFirstPing = awaitingFirstPing || revealingFirstPing
   const firstPing = () => {
     if (!awaitingFirstPing || firstPingPressed.current) return
     firstPingPressed.current = true
     passOpeningPingFocus.current = document.activeElement === pingButton.current
-    setRevealingFirstPing(true)
-    game.actions.tapIntroBit()
+    if (game.onlineAuthoritative) {
+      // The 0→1 animation is a successful game mutation, not an optimistic
+      // loading indicator. Never show it until actual canonical progress ack.
+      canonicalFirstPingPending.current = true
+      if (!game.actions.tapIntroBit()) {
+        canonicalFirstPingPending.current = false
+        firstPingPressed.current = false
+      }
+    } else {
+      setRevealingFirstPing(true)
+      game.actions.tapIntroBit()
+    }
   }
+  useLayoutEffect(() => {
+    if (!game.onlineAuthoritative || !canonicalFirstPingPending.current ||
+        onlineView?.status !== 'ready') return
+    canonicalFirstPingPending.current = false
+    if (intro.bits > 0 && !awaitingFirstPing) setRevealingFirstPing(true)
+    else firstPingPressed.current = false
+  }, [game.onlineAuthoritative, onlineView?.status, intro.bits, awaitingFirstPing])
   useEffect(() => {
     if (!revealingFirstPing) return undefined
     const timeout = setTimeout(() => setRevealingFirstPing(false), FIRST_PING_REVEAL_MS)
     return () => clearTimeout(timeout)
   }, [revealingFirstPing])
   useEffect(() => {
-    if (awaitingFirstPing && !revealingFirstPing) firstPingPressed.current = false
+    if (awaitingFirstPing && !revealingFirstPing && !canonicalFirstPingPending.current) firstPingPressed.current = false
   }, [awaitingFirstPing, revealingFirstPing])
   const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
   const changeAchievementGesture = (gesture, enabled) => {

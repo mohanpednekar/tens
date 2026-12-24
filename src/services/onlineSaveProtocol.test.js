@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, prepareOnlineCheckpoint,
+import { acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, prepareOnlineCheckpoint,
   prepareOnlineOfflineClaim, reconcileOnlineOperation, releaseOnlineWriter, validateOnlineEnvelope } from './onlineSaveProtocol'
 
 const snapshot = (envelope, savedAtMs) => ({ envelope, savedAtMs })
@@ -29,7 +29,32 @@ describe('canonical online save protocol', () => {
     expect(onlineCursor(settled)).toBe(13000)
     const next = prepareOnlineCheckpoint(settled, { writer: 'phone', epoch: 1, operationId: 'tick', progress: 'new' })
     expect(next.revision).toBe(3)
-    expect(next.cursorMs).toBeNull()
+    expect(next.cursorMs).toBe(13000)
+  })
+
+  it('never drops write latency or double-counts an unsettled live interval', () => {
+    const phone = owned()
+    const settled = snapshot(claim(phone), 13000)
+    const heartbeat = snapshot(prepareOnlineCheckpoint(settled, {
+      writer: 'phone', epoch: 1, operationId: 'heartbeat', progress: settled.envelope.progress,
+    }), 13850)
+    expect(onlineCursor(heartbeat)).toBe(13000)
+    expect(onlineCheckpointWindow(heartbeat).elapsedMs).toBe(800)
+    const ticked = snapshot(prepareOnlineCheckpoint(heartbeat, {
+      writer: 'phone', epoch: 1, operationId: 'live', progress: 'advanced-800ms', elapsedMs: 800,
+    }), 14620)
+    // Fractional and in-flight time stay available for the next checkpoint.
+    expect(onlineCursor(ticked)).toBe(13800)
+    expect(onlineCheckpointWindow(ticked).elapsedMs).toBe(800)
+    for (const invalid of [-100, 1, 900, 5001, Number.NaN]) {
+      expect(() => prepareOnlineCheckpoint(ticked, {
+        writer: 'phone', epoch: 1, operationId: 'invalid', progress: 'bad', elapsedMs: invalid,
+      })).toThrow('invalid_live_interval')
+    }
+    const cleared = snapshot(releaseOnlineWriter(ticked, { writer: 'phone', epoch: 1, operationId: 'release' }), 15000)
+    const next = owned(cleared, 'pad', 16000)
+    expect(onlineCursor(next)).toBe(13800)
+    expect(claim(next).claim).toEqual({ fromMs: 13800, toMs: 16000, percent: 50 })
   })
 
   it('requires full reward eligibility and never calculates a second payout from the committed claim', () => {

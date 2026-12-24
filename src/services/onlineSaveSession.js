@@ -1,5 +1,5 @@
 import {
-  acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, OnlineSaveError,
+  acquireOnlineWriter, initializeOnlineEnvelope, onlineCursor, onlineCheckpointWindow, OnlineSaveError,
   prepareOnlineCheckpoint, prepareOnlineOfflineClaim, reconcileOnlineOperation,
   releaseOnlineWriter, validateOnlineEnvelope,
 } from './onlineSaveProtocol.js'
@@ -91,6 +91,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
     ...(status === 'ready' && current?.envelope ? {
       progress: current.envelope.progress, revision: current.envelope.revision,
       buyUnitMode: current.envelope.buyUnitMode,
+      liveWindow: onlineCheckpointWindow(current),
     } : {}),
   })
   const publish = (next, code = null, nextOffer = null) => {
@@ -264,19 +265,19 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
     // provided acknowledged payload and revision only; commit before gameplay
     // sees the resulting state. No timer or action can run during startup,
     // pending choices, failed writes, account changes or another writer.
-    checkpoint: ({ expectedRevision, reduce }) => guarded(async requireCurrent => {
+    checkpoint: ({ expectedRevision, elapsedMs = 0, reduce }) => guarded(async requireCurrent => {
       if (status !== 'ready' || !current) fail('online_not_ready')
       if (current.envelope.revision !== expectedRevision || typeof reduce !== 'function') fail('stale_revision')
       const parent = current
       publish('settling')
       const candidate = reduce({
         progress: parent.envelope.progress, buyUnitMode: parent.envelope.buyUnitMode,
-        revision: parent.envelope.revision,
+        revision: parent.envelope.revision, liveWindow: onlineCheckpointWindow(parent),
       })
       if (!candidate || typeof candidate.progress !== 'string' || typeof candidate.buyUnitMode !== 'boolean') fail('invalid_online_save')
       await commit(parent, prepareOnlineCheckpoint(parent, {
         writer: parent.writer, epoch: parent.envelope.epoch, operationId: makeId(),
-        progress: candidate.progress, buyUnitMode: candidate.buyUnitMode,
+        progress: candidate.progress, buyUnitMode: candidate.buyUnitMode, elapsedMs,
       }))
       requireCurrent()
       publish('ready')

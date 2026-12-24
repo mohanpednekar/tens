@@ -80,6 +80,31 @@ describe('online session authority gate', () => {
     expect(ready.progress).toBe('seed+10*100+10*50')
   })
 
+  it('keeps the unsettled server interval across a lost live acknowledgement and handoff', async () => {
+    const cloud = cloudHarness()
+    const session = setup(cloud)
+    await session.open()
+    await session.chooseOffline({ percent: 50 })
+    let ready = session.view()
+    expect(ready.liveWindow.elapsedMs).toBe(0)
+    const heartbeat = await session.checkpoint({ expectedRevision: ready.revision, reduce: state => state })
+    expect(heartbeat.liveWindow.elapsedMs).toBe(10000)
+    cloud.loseNextAck()
+    await expect(session.checkpoint({
+      expectedRevision: heartbeat.revision, elapsedMs: 5000,
+      reduce: before => ({ ...before, progress: before.progress + '+5s' }),
+    })).rejects.toMatchObject({ code: 'server_error' })
+    cloud.setUnavailable(false)
+    await session.open()
+    // The exact pending command was recovered; only the rest of the interval
+    // is included in the next offline offer (never replay the settled 5 sec).
+    expect(session.view().offer.fromMs).toBe(heartbeat.liveWindow.fromMs + 5000)
+    const live = cloud.writes.map(JSON.parse).filter(op => op.operationKind === 'checkpoint')
+    expect(live).toHaveLength(2)
+    expect(live[1].cursorMs).toBe(heartbeat.liveWindow.fromMs + 5000)
+    expect(session.view().offer.progress).toContain('+5s')
+  })
+
   it('requires explicit completion for the full reward and does not send an unauthorized claim', async () => {
     const cloud = cloudHarness()
     const session = setup(cloud)

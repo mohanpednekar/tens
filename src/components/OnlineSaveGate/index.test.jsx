@@ -1,16 +1,17 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import OnlineSaveGate from './index'
+import App from '../../App'
 import { createInitialGameState } from 'game/engine'
-import { serializeSaveForExport } from 'game/storage'
+import { parseImportedGame, serializeSaveForExport } from 'game/storage'
 import { createOnlineSaveClient } from 'services/onlineSaveClient'
 import { createOnlineOperationJournal, createOnlineSaveSession } from 'services/onlineSaveSession'
 import { initializeOnlineEnvelope } from 'services/onlineSaveProtocol'
 
 vi.mock('services/onlineSaveBootstrap', () => ({ connectNativeOnlineSave: vi.fn() }))
 
-const makeHarness = (delayClaim = false) => {
+const makeHarness = (delayClaim = false, serverStepMs = 2 * 3600 * 1000) => {
   const payload = serializeSaveForExport(createInitialGameState())
   const envelope = initializeOnlineEnvelope({ progress: payload, operationId: 'init' })
   let record = { accountToken: 'cloud', playerToken: 'gamekit', writer: 'phone',
@@ -18,15 +19,22 @@ const makeHarness = (delayClaim = false) => {
   const values = new Map()
   let resolveClaim
   const claimGate = new Promise(resolve => { resolveClaim = resolve })
+  let checkpointGate = null
+  let resolveCheckpoint
   let id = 0
   const backend = {
     onlineRead: vi.fn(async () => record),
     onlineCommit: vi.fn(async request => {
       const next = JSON.parse(request.payload)
       if (delayClaim && next.operationKind === 'offlineClaim') await claimGate
+      if (checkpointGate && next.operationKind === 'checkpoint') {
+        const gate = checkpointGate
+        checkpointGate = null
+        await gate
+      }
       if (request.version !== record.version) throw { code: 'backup_changed' }
       record = { ...record, version: String(Number(record.version) + 1), payload: request.payload,
-        savedAtMs: record.savedAtMs + 2 * 3600 * 1000 }
+        savedAtMs: record.savedAtMs + serverStepMs }
       return record
     }),
   }
@@ -38,10 +46,17 @@ const makeHarness = (delayClaim = false) => {
     makeId: () => `op-${++id}`,
     simulateOffline: progress => progress,
   })
-  return { session, backend, resolveClaim, connect: async () => ({ session, inspectMigration: vi.fn() }) }
+  return { session, backend, resolveClaim,
+    delayCheckpoint: () => { checkpointGate = new Promise(resolve => { resolveCheckpoint = resolve }) },
+    resumeCheckpoint: () => resolveCheckpoint(),
+    committedProgress: () => parseImportedGame(JSON.parse(record.payload).progress).state,
+    connect: async () => ({ session, inspectMigration: vi.fn() }) }
+
 }
 const renderGame = () => <button>Actual gameplay</button>
 const WATCH = 'Watch a video for 100% speed on your time away'
+
+afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('visible authoritative online startup', () => {
   it('requires a visible 50% decision and does not mount gameplay until the cloud commit acknowledges', async () => {
@@ -78,4 +93,33 @@ describe('visible authoritative online startup', () => {
     expect(claims).toHaveLength(1)
     expect(claims[0].claim.percent).toBe(100)
   })
+
+  it('drives the real App first Ping only after canonical acknowledgement, never from local save', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    vi.stubGlobal('matchMedia', vi.fn(query => ({
+      matches: false, media: query, onchange: null, addEventListener: vi.fn(),
+      removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    })))
+    const legacy = JSON.stringify({ intro: { bits: 7 } })
+    localStorage.setItem('tens_game_state', legacy)
+    const h = makeHarness(false, 100)
+    render(<OnlineSaveGate namespace="alpha" connect={h.connect}
+      renderGame={({ session, view }) => <App onlineSession={session} onlineView={view} />}
+      monetization={{ adsAvailable: false }} />)
+    const prelude = await screen.findByRole('dialog', { name: 'One bit left' })
+    await userEvent.click(within(prelude).getByRole('button', { name: 'Start' }))
+    const ping = await screen.findByRole('button', { name: 'ping to generate a bit' })
+    expect(ping).toBeVisible()
+    expect(h.committedProgress().intro.bits).toBe(0)
+    h.delayCheckpoint()
+    await userEvent.click(ping)
+    expect(h.committedProgress().intro.bits).toBe(0)
+    expect(screen.queryByText('0 → 1 bit')).not.toBeInTheDocument()
+    expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+    await act(async () => h.resumeCheckpoint())
+    expect(await screen.findByText('0 → 1 bit')).toBeVisible()
+    expect(h.committedProgress().intro.bits).toBe(1)
+    expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+  })
+
 })
