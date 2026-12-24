@@ -53,6 +53,7 @@ import {
   isGlobalTickspeedAffordable,
   isGlobalTickspeedMultiplierUnlocked,
   isLowerDiskSizePending,
+  isCapacityUpgradeHeldForBitrate,
   isMemoryCapacityUpgradeArmable,
   isProductionFrozen,
   isProvisionDiskTurnAvailable,
@@ -145,7 +146,7 @@ const foundryActions = state => {
   const replay = getFoundryReplayActions(state)
   if (!intro.byteCreated) return !replay.compile && bits >= INTRO_BYTE_COMBINE_COST ? [ATTENTION_HIGH] : []
   const actions = []
-  const capacityReady = !replay.capacity && isMemoryCapacityUpgradeArmable(state) && bits >= intro.capacity
+  const capacityReady = !replay.capacity && !isCapacityUpgradeHeldForBitrate(state) && isMemoryCapacityUpgradeArmable(state) && bits >= intro.capacity
   const bitrateReady = !replay.bitrate && isSpeedUpgradeArmable(state) && bits >= getSpeedUpgradeCostBits(intro)
   // A full buffer is not itself another action. Prioritize one feasible Data Stream
   // action only when the buffer actually stalls, not when it is still churning.

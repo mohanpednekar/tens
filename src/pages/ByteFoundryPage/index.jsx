@@ -19,7 +19,7 @@ import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import StatCard from 'components/StatCard'
 import { SidePanelItem, SidePanelLayout, SidePanelTop, useSidePanelWide } from 'components/SidePanel'
-import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable, getNextIntroCapacity, isStarterDiskAvailable, isAchievementConditionMet, isIntroUpgradePacingActive } from 'game/engine'
+import { getDataStreamSpeedExponent, getDiskLadderSizeBits, getUnlockedDiskSteps, isDiskSizeUnlockAvailable, formatBitsInNearestUnit, formatOfflineDuration, formatDiskSize, formatDiskSizeInPoolUnit, formatMemoryAmount, formatMemoryAmountStable, formatPoolBalance, formatSpeedText, formatThreeSignificant, formatPoolBalanceStable, getDataStreamBaseMultiplierPercent, getDataStreamDeliveredRate, getDataStreamMultiplierPercent, getDataStreamTapMultiplier, getComputeBoostMultiplier, getComputeBoostPoolMultiplier, getFillCurveSeconds, getRunningUpgradeDraw, getDiskCost, getDiskProvisionPassesCollected, getDiskProvisionPassesRequired, getDiskRedeemTierName, getDiskSize, getDiskSizesToShow, getPresentedDiskSize, isLowerDiskSizePending, getIntroProductionRate, getMemoryUnit, getPoolBufferBits, getPoolBufferCapacity, getPoolCacheReservationBits, getPoolIndexForDiskSize, getPoolMultiplierPercent, getPoolEffectMultiplier, getPoolBaseMultiplierPercent, getPoolTapBonusPercent, getPoolTapMultiplier, getPoolAvailableFillRate, getStoragePoolBandwidth, isStoragePoolRebuilding, getStoragePoolCount, getVisibleStoragePoolCount, isDataLakePoolDrainAvailable, isFoundryBufferChurningAtCapacity, isDiskLadderExhaustedForActivePools, isMemoryCapacityUpgradeArmable, isSpeedUpgradeArmable, isBitrateSyncedToCapacity, isProvisionDiskAvailable, isProvisionDiskTurnAvailable, isStorageUnlocked, isLaterPoolProvisioningLocked, isSleepModeCapRaisable, getNextIntroCapacity, isStarterDiskAvailable, isAchievementConditionMet, isIntroUpgradePacingActive, isCapacityUpgradeHeldForBitrate } from 'game/engine'
 import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, TIER_DEFINITIONS } from 'game/layers'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
@@ -1068,7 +1068,8 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
         ? 0
         : clampPercent((diskPassesExact / diskPassesRequired) * 100)
   const diskRedeemTierName = getDiskRedeemTierName(state, diskSize)
-  const capacityUpgradeArmable = isMemoryCapacityUpgradeArmable(state)
+  const capacityHeld = isCapacityUpgradeHeldForBitrate(state)
+  const capacityUpgradeArmable = !capacityHeld && isMemoryCapacityUpgradeArmable(state)
   const speedUpgradeArmable = isSpeedUpgradeArmable(state)
   const capacityUpgradeQueued = Boolean(intro.capacityUpgradeQueued)
   const speedUpgradeQueued = Boolean(intro.speedUpgradeQueued)
@@ -1575,7 +1576,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                     onClick={actions.pickIntroCapacityMilestone}
                     title={capacityUpgradeArmable
                       ? `Pull the Data Stream's base Bitrate into the upgrade; its bar filling doubles Capacity${bitrateSynced ? ' and raises Bitrate with it' : ''}`
-                      : 'Capacity is already at its maximum'}
+                      : capacityHeld ? 'Upgrade Bitrate first: it is much quicker' : 'Capacity is already at its maximum'}
                     aria-description={capacityUpgradeArmable ? `Costs ${formatBitsInNearestUnit(capacityUpgradeCost)}; capacity ${nextCapacityText}${bitrateSynced ? ` and bitrate ${nextRateText}` : ''} after upgrading` : undefined}
                     type="button"
                     variant={capacityUpgradeArmable ? 'prestige' : 'neutral'}
@@ -1585,7 +1586,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
                       <MilestoneCostLine>
                         {capacityUpgradeArmable
                           ? `${COST_ICON} ${formatBitsInNearestUnit(capacityUpgradeCost)} · holds ${capacityStepText}${bitrateSynced ? ` · 📶 ${speedGainText}` : ''}`
-                          : 'Max capacity'}
+                          : capacityHeld ? 'Upgrade Bitrate first' : 'Max capacity'}
                       </MilestoneCostLine>
                     </MilestoneButtonContent>
                   </Button>

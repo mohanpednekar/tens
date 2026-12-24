@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import * as boostEngine from 'game/engine'
 import {
+  getMoneyPerSecond,
+  isCapacityUpgradeHeldForBitrate,
+  isFirstFactoryRun,
   activateComputeBoost,
   detectAchievements,
   getChargerUnlockProgress,
@@ -13922,5 +13925,44 @@ describe('isSleepModeCapRaisable', () => {
     expect(isSleepModeCapRaisable({ ...base, purge: { count: 0 }, era: { count: 1 } })).toBe(true)
     expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 4 })).toBe(true)
     expect(isSleepModeCapRaisable({ ...base, sleepModeCapLevel: 5 })).toBe(false)
+  })
+})
+
+describe('first Factory run boost', () => {
+  const firstRun = (overrides = {}) => {
+    const base = createInitialGameState()
+    return {
+      ...base,
+      owned: { ...base.owned, tier01: 8 },
+      resources: { ...base.resources, tier01: 8 },
+      intro: { ...base.intro, byteCreated: true, mainGameUnlocked: true, disksBuiltTotal: { 8000: 1 }, capacity: 8192, speedCapacity: 8 },
+      ...overrides,
+    }
+  }
+
+  it('multiplies Kilobytes output by ten until the first Scale Up, Purge or Reboot', () => {
+    expect(isFirstFactoryRun(firstRun())).toBe(true)
+    const later = [
+      firstRun({ scaleUpCount: 1 }),
+      firstRun({ overclockCount: 1 }),
+      firstRun({ purge: { ...createInitialGameState().purge, count: 1 } }),
+      firstRun({ era: { ...createInitialGameState().era, count: 1 } }),
+      firstRun({ runLevers: { production: 1 } }),
+    ]
+    later.forEach(state => expect(isFirstFactoryRun(state)).toBe(false))
+    expect(isFirstFactoryRun(createInitialGameState())).toBe(false)
+    expect(getMoneyPerSecond(firstRun())).toBe(10 * getMoneyPerSecond(firstRun({ scaleUpCount: 1 })) / getTierScaleUpMultiplier(firstRun({ scaleUpCount: 1 }), 'tier01'))
+  })
+
+  it('credits the boosted amount on a tick', () => {
+    const bytes = state => tickGame(1)(state).resources.base - state.resources.base
+    expect(bytes(firstRun())).toBeGreaterThan(0)
+    expect(bytes(firstRun())).toBe(getMoneyPerSecond(firstRun()))
+  })
+
+  it('holds Upgrade Capacity until Bitrate has caught up', () => {
+    expect(isCapacityUpgradeHeldForBitrate(firstRun())).toBe(true)
+    expect(isCapacityUpgradeHeldForBitrate(firstRun({ intro: { ...firstRun().intro, speedCapacity: 8192 } }))).toBe(false)
+    expect(isCapacityUpgradeHeldForBitrate(firstRun({ scaleUpCount: 1 }))).toBe(false)
   })
 })

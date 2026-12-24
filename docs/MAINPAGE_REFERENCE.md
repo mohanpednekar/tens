@@ -145,9 +145,10 @@ pool 1's card reveal simultaneously — a later gate than `revealed`'s own 8000-
 Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after Reformat) reprovision themselves (`tickAutoProvisionLowerDiskSizes`), keeping the newest offer disabled. The upper green fill is the current disk's actual refill, with phase, usable bandwidth and an ETA for that disk only; the timer is absent while waiting for Staging, earlier/pool-local recovery, or capacity. The lower same-height segmented bar is the restored disk count for the current size (`disksBuiltTotal`, capped at nine), so spending a restored disk does not reduce the count. A legacy timed array job stays on its own timer rather than showing either paid passes or these two Reformat bars. Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
 location regardless of which pool the offer belongs to — no per-pool copy, no fallback slot), hidden
 only while `isStoragePoolRebuilding(state, diskPoolIndex)`. Upgrade Data Stream itself shows only
-relative gains (current values are on the tile): `🏷️ <current Capacity (= cost)> · 📦 ×2 · ⚡ ×<speed
-ratio>` (🏷️ is the game's cost icon — `COST_ICON` in `components/icons.js`, shared with Data Lake Boosters and Provision Disk) (Capacity button: `🏷️ <Capacity (= cost)> · 📦 ×2`; Speed button: `🏷️ <Speed basis (= cost)> · ⚡ ×<ratio>`, ratio = `getIntroProductionRate` at the doubled basis ÷ now ≈ ×1.68),
-`📦 Max capacity` at the cap; its `aria-description` carries the cost and absolute next Capacity and Speed, and
+relative gains (current values are on the tile; 🏷️ is the game's cost icon — `COST_ICON` in `components/icons.js`, shared with
+Data Lake Boosters and Provision Disk). Capacity button: `🏷️ <cost> · holds ×<step>` (×10 below 1 KiB, else ×2); Bitrate button:
+`🏷️ <cost> · ×<ratio> faster`. At the cap the line reads `Max capacity`; in the first Factory run, while Bitrate is behind, the Capacity
+button is disabled and reads `Upgrade Bitrate first`. The `aria-description` carries the cost and absolute next Capacity and Speed, and
 the armed status line shows them too. Its
 visible label always tracks
 `getDiskSize(state)` — an independent gapless Byte power-of-ten ladder (`DISK_LADDER_BASE_SIZE_BITS` ×
@@ -1167,3 +1168,5 @@ Pool, Lake and Cells titles each toggle only their own section. Opening another 
 
 See the "Once unlocked" bullet under **Power page**: nodes with held-count dots and their Charger on the
 header line, 8→1 / ⚡ Charge on a dashed connector to the next tier, presets only on the selected node.
+
+In the first Factory run the Factory page shows one line above the tier rows (`FirstRunNote`): Kilobytes make ×10 until the first Scale Up.

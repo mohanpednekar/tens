@@ -555,6 +555,8 @@ export const INTRO_CAPACITY_DOUBLING_STEP = 2
 // Upgrade Capacity below the 1 KiB Storage unlock multiplies by this instead (1 B → 10 B → 100 B → 1 KiB),
 // so the opening is three jumps rather than ten doublings. See getNextIntroCapacity in engine.js.
 export const INTRO_OPENING_CAPACITY_STEP = 10
+// Kilobytes output multiplier for the first Factory run only: it ends at the first Scale Up (see isFirstFactoryRun).
+export const FIRST_RUN_PRODUCTION_MULTIPLIER = 10
 // Shared binary-unit ladder step for Data Stream Buffer display ONLY — 1 KiB = 1024 Bytes (vs. a
 // Disk's own SI 1 KB = 1000 Bytes; see MEMORY_BINARY_UNIT_SYMBOLS/getMemoryUnit in engine.js). The
 // Data Stream card's own balance/Buffer figure stays binary-denominated — this step governs that

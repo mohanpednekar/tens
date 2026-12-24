@@ -102,6 +102,14 @@ export const reveal = keyframes`
 // TierNameTrigger, in the 'name' area) is the only trigger (no whole-tile click) — a React-controlled
 // disclosure rather than native <details>/<summary>, see openTierDetailIds in MainPage for why.
 // The per-tier autobuyer status badge is gone from this row (status lives on Firmware).
+// Says that the first Factory run's Kilobytes boost is on, and when it ends.
+export const FirstRunNote = styled.p`
+  margin: 0;
+  text-align: center;
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.8rem;
+`
+
 // Column headings, on the same grid as TierLine.
 export const TierColumns = styled.div`
   display: grid;

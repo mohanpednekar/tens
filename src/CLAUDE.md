@@ -269,6 +269,7 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   Build Disk (engine: provision) appears at KB. **Tap bonuses speed both refills and consumers** ×(1 + bonus%),
   decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
+- **First Factory run:** until the first Scale Up, Kilobytes make ×`FIRST_RUN_PRODUCTION_MULTIPLIER` (`isFirstFactoryRun`; apply it wherever tier01 output is computed or previewed) and Upgrade Capacity waits for Bitrate.
 - **Opening pacing:** below 1 KiB Upgrade Capacity is ×10 (`getNextIntroCapacity`: 1 B → 10 B → 100 B → 1 KiB; owner's call).
   In the opening only, starting a Data Stream upgrade pours the stored bits in at once (`pourStoredBitsIntoUpgrade`).
   In the KB-pool phase a player-armed, runnable disk build takes up to half the stream from an upgrade bar. The first disk installs free
