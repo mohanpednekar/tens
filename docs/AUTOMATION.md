@@ -663,9 +663,9 @@ session):
   `main-ci-heal.yml`'s `gh run rerun` / `gh run watch`; workflow-level `permissions: actions: write`
   only covers `GITHUB_TOKEN`), alongside
   `CLAUDE_CODE_OAUTH_TOKEN`.
-- The `OPENAI_API_KEY` repo secret, for the Codex side of `cross-review.yml`.
-- Branch protection on `main` requiring the `test` check from `ci.yml` (and the `cross-review` status once it
-  has run green).
+- Codex's GitHub code review turned on for this repo (the Codex side of `cross-review.yml` reads it).
+- Branch protection on `main` requiring the `test` check from `ci.yml` (and the `cross-review/codex` and
+  `cross-review/claude` statuses once they have run green).
 - "Allow auto-merge" in Settings → General **on** (`auto-merge.yml` arms auto-merge — see
   "Auto-merge"; verified on every run by the #62 checklist step, which un-ticks it if it is turned off).
 - "Require review from Code Owners" in that same branch-protection rule, so the `.github/CODEOWNERS`
@@ -753,20 +753,32 @@ the shared workflow applies to every repo without a PR here; that repo holds onl
 ### Cross review (`cross-review.yml`)
 
 Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/cross-review.yml@main`) on
-`pull_request_target`, passing only `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`.
-Authorship comes from commit markers (`noreply@anthropic.com` / `codex@openai.com`, names, Co-authored-by),
-then the `claude/` or `codex/` branch prefix, then the PR body; Codex reviews Claude's PRs, Claude reviews
-Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR without Codex commits gets Claude).
-It sets the commit status `cross-review` (pending while running). Each PR gets one adversarial review on its
-first run once ready for review; runs while a draft, and every later run, are normal reviews, and the later
-ones re-check the adversarial review's blocking findings. That one-adversarial rule covers the cross review only: the
-per-head `code-reviewer` adversarial marker ("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Blocking findings or a missing key (named) set
-`failure`; a plan failure, unusable model output, or a review job that is cancelled or fails set `error`. Findings land in a
-`github-actions[bot]` PR comment, not review threads, so they never block on conversation resolution.
-Dependabot and fork PRs pass as "Not reviewed". The PR's code is only read: the shared job removes `.claude/`
-(so this repo's SessionStart hook never runs there), takes every `CLAUDE.md`/`AGENTS.md` from the PR's base branch, runs Claude with hooks off and gives the
-reviewers a read-only token. Until `cross-review` is added to the Main ruleset it doesn't hold an armed
-auto-merge ("Auto-merge" above waits only for required checks). Details live at the top of the shared file.
+`pull_request_target`, and on PR comments from Codex or a maintainer (`issue_comment`), passing only
+`CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_API_KEY`. Authorship comes from commit markers (`noreply@anthropic.com` /
+`codex@openai.com`, names, Co-authored-by), then the `claude/` or `codex/` branch prefix, then the PR body; Codex
+reviews Claude's PRs, Claude reviews Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR
+without Codex commits gets Claude). Each side has its own commit status, and one with nothing to review passes as
+"Not needed":
+
+- `cross-review/codex`: the workflow doesn't run Codex. It reads the review Codex's GitHub integration already
+  posts on every PR (Mohan's ChatGPT plan, no OpenAI key), from Codex's summary comment and review threads. It
+  stays pending until Codex has finished the current head, fails if Codex couldn't finish (for example its usage
+  limit) or any unresolved Codex thread is P0/P1, and passes otherwise; P2/P3 findings never fail it. Codex
+  comments someone else edited fail it. Each Codex summary update or maintainer comment re-checks it, so after
+  fixing findings and resolving their threads, comment `@codex review`. AGENTS.md "Review guidelines" tells
+  Codex what counts as P0/P1. Codex reviews every commit the same way.
+- `cross-review/claude`: one adversarial review on the first run once ready for review; runs while a draft, and
+  every later run, are normal reviews, and the later ones re-check the adversarial review's blocking findings.
+  Blocking findings or a missing key (named) set `failure`; a plan failure, unusable model output, or a review
+  job that is cancelled or fails set `error`. Findings land in a `github-actions[bot]` PR comment, not review
+  threads.
+
+That one-adversarial rule covers Claude's cross review only: the per-head `code-reviewer` adversarial marker
+("Pull requests" in `CLAUDE.md`) stays as it is (Mohan, 2026-12-21). Dependabot and fork PRs pass as "Not
+reviewed". The PR's code is only read: the shared job removes `.claude/` (so this repo's SessionStart hook never
+runs there), takes every `CLAUDE.md`/`AGENTS.md` from the PR's base branch, runs Claude with hooks off and gives it
+a read-only token. Until both statuses are added to the Main ruleset (from the GitHub Actions app) they don't hold
+an armed auto-merge ("Auto-merge" above waits only for required checks). Details live at the top of the shared file.
 
 ### Stale cleanup (`stale.yml`)
 
