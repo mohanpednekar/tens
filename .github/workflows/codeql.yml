@@ -16,15 +16,22 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-  schedule:
-    - cron: '34 6 * * 5'
+  workflow_call:
+    inputs:
+      swift-only:
+        type: boolean
+        default: false
+      admitted_attempt:
+        type: string
+        default: ''
+  workflow_dispatch: # Linux only
 
 jobs:
   analyze:
+    if: ${{ !inputs.swift-only || inputs.admitted_attempt == format('{0}', github.run_attempt) }}
     name: Analyze (${{ matrix.language }})
-    # Swift (macOS runner + Xcode build) is slow, so it runs post-merge (push/schedule) only, never on
-    # PRs (the matrix below omits it on pull_request); failures are handled via follow-up PRs /
-    # autonomous maintenance.
+    # Swift is called only by the centrally admitted weekly review or release candidate. Direct PR,
+    # main and manual runs have only Linux matrix legs.
     # Runner size impacts CodeQL analysis time. To learn more, please see:
     #   - https://gh.io/recommended-hardware-resources-for-running-codeql
     #   - https://gh.io/supported-runners-and-hardware-resources
@@ -47,7 +54,7 @@ jobs:
       matrix:
         # `matrix` isn't available in a job-level `if`, so the Swift leg is dropped from the matrix itself
         # on pull_request (post-merge only).
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"}]' || '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"},{"language":"swift","build-mode":"manual"}]') }}
+        include: ${{ fromJSON(inputs.swift-only && '[{"language":"swift","build-mode":"manual"}]' || '[{"language":"actions","build-mode":"none"},{"language":"java-kotlin","build-mode":"none"},{"language":"javascript-typescript","build-mode":"none"}]') }}
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
@@ -110,3 +117,58 @@ jobs:
       uses: github/codeql-action/analyze@v4
       with:
         category: "/language:${{matrix.language}}"
+        # GitHub rejects advanced SARIF ingestion while its default setup is enabled.
+        # Linux default scanning remains unchanged. The centrally admitted Swift job
+        # retains the actual CodeQL analysis and a fail-closed result gate instead.
+        upload: ${{ matrix.language == 'swift' && 'never' || 'always' }}
+        output: ${{ runner.temp }}/codeql-results
+        wait-for-processing: ${{ matrix.language != 'swift' }}
+
+    - name: Preserve Swift CodeQL evidence
+      if: matrix.language == 'swift'
+      uses: actions/upload-artifact@v7
+      with:
+        name: swift-codeql-sarif-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/codeql-results/**/*.sarif
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Gate Swift findings
+      if: matrix.language == 'swift'
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import json, os, pathlib, sys
+        root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "codeql-results"
+        files = sorted(root.rglob("*.sarif"))
+        if not files:
+            sys.exit("Swift CodeQL did not produce a SARIF result.")
+        findings = []
+        runs = 0
+        for file in files:
+            document = json.loads(file.read_text(encoding="utf-8"))
+            if document.get("version") != "2.1.0" or not isinstance(document.get("runs"), list) or not document["runs"]:
+                sys.exit(f"Invalid or empty SARIF report: {file.name}")
+            for run in document["runs"]:
+                runs += 1
+                if run.get("tool", {}).get("driver", {}).get("name") != "CodeQL":
+                    sys.exit(f"Unexpected SARIF tool: {file.name}")
+                if any(i.get("executionSuccessful") is False for i in run.get("invocations", [])):
+                    sys.exit(f"CodeQL reported an incomplete execution: {file.name}")
+                results = run.get("results")
+                if not isinstance(results, list):
+                    sys.exit(f"Missing SARIF results: {file.name}")
+                for result in results:
+                    # Do not silently ignore findings, including suppressed findings.
+                    if not isinstance(result, dict):
+                        sys.exit(f"Malformed SARIF result: {file.name}")
+                    findings.append(str(result.get("ruleId", "unknown rule")))
+        summary = f"Swift CodeQL: {runs} report run(s), {len(findings)} finding(s). Full SARIF is in this Actions run's artifact."
+        print(summary)
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            out.write(summary + "\n")
+        if findings:
+            for rule in sorted(set(findings)):
+                print(f"Finding rule: {rule!r}")
+            sys.exit("Swift findings require review; the native gate did not pass.")
+        PY

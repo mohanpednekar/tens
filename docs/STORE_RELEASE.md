@@ -208,7 +208,7 @@ Claude to run it (`store-release` skill).
   They do not populate Tens Public, edit the App Store listing or submit for App Review.
 - **Pre-1.0 manual TestFlight** skips App Store listing, images and release notes; an explicit
   `ios_action: submit` keeps its existing review behavior and listing choice.
-- **Manual dispatch** — platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
+- **Manual dispatch** — request iOS work via the shared queue (no direct Mac reruns); Android-only dispatch remains local. Inputs: platforms, Play track (`internal`/`alpha` = closed/`beta` = open/`production`/
   `none`), status (`draft` until first publish), staged rollout fraction, iOS action (`testflight`/
   `submit`/`none`), listing on/off. Uploads the signed AAB as an artifact (not in promote mode).
 - **Promote** a tested Play build: `play_promote_from` (`internal`/`alpha`/`beta`) + `play_track`
@@ -220,7 +220,7 @@ Claude to run it (`store-release` skill).
   from a local `fastlane android promote ... version_code:<code>` (the dispatch uses the checkout's code). The Play side of "ship it" is always a
   promotion, never a production upload of the same version.
 
-Production promotion and App Review submission are deliberately manual dispatches. `ios_action: submit` with
+Production promotion and App Review submission remain deliberately manual; an iOS dispatch must be centrally admitted. A signed production candidate requires exact native and Swift checks before the archive. `ios_action: submit` with
 `upload_listing` off submits the version already prepared in App Store Connect: it must exist and
 match the checkout's version (it is never created or renumbered in that mode). Both jobs run in
 the `store-release` GitHub environment: add required reviewers there (Settings → Environments) so
@@ -230,14 +230,14 @@ store secrets into that environment. App Review submission only considers App St
 ## iOS testing groups and release timing
 
 - **Tens Dev (Alpha):** Experimental features and developer tools stay here. Successful CI on main can publish Internal Only builds automatically.
-- **Tens Nightly (internal invite only):** At 00:07 UTC (05:37 IST), assign the latest confirmed, non-expired Internal Only build from Tens Dev. No rebuild and no public link. If the build is unchanged and already assigned, do nothing. Keep Apple's all-build automatic distribution off for this group, and invite only named internal testers.
+- **Tens Nightly (internal invite only):** once daily, the shared queue pins the latest confirmed Internal Only Dev receipt, validates the exact source with the iPhone and Watch simulator builds, then assigns that exact valid build to Nightly only when the checks pass. No rebuild or public link; an exact already-validated and promoted receipt skips repeat Mac work. Keep Apple's all-build automatic distribution off and invite only named internal testers.
 - **Release Candidate (private):** Test the exact production binary before submission. An upload or assignment to this group does not qualify it for Tens Public.
 - **Tens Public (Beta):** After App Store Connect confirms an App Review submission, take the exact build ID from that version's Build section and add that same binary to Tens Public. Match the marketing version and build number as a cross-check. Do not use a main snapshot, a rebuild, a draft submission, or a candidate that was rejected or withdrawn. Remove superseded beta-only builds from Tens Public without expiring or deleting them globally. Beta App Review is separate; use the build only after Apple clears it for external testing and enable testing for the group if needed.
 - **Production:** For updates after the premiere, select automatic release **no earlier than seven days after actual submission**, using the release owner's local time (Asia/Kolkata). If review takes longer, release follows approval. Confirm the saved date and submission receipt; do not change the premiere's existing release setting.
 
 The public group has no nightly or manual CI snapshot path. Public promotion uses App Store Connect; it does not make a new binary. Record the App Review receipt, build ID, TestFlight status and saved release floor in the release handoff.
 
-Keep an internal group named exactly **Tens Dev**. Automatic distribution verifies successful same-repository push CI at the exact latest main SHA and records the upload and assignment in `automation/testflight-internal`. This is a private, secret-free state branch, not a release tag. For an internal delivery repair, verify the exact upload and run:
+Keep an internal group named exactly **Tens Dev**. Automatic distribution verifies successful same-repository push CI at the exact admitted main SHA and records the upload and assignment in `automation/testflight-internal`. This is a private, secret-free state branch, not a release tag. For an internal delivery repair, verify the exact upload and run:
 
 ```sh
 bundle exec fastlane ios internal_beta version:26.12.17 build_number:218
@@ -575,3 +575,4 @@ count as approval of the 1.0 listing.
 [Apple: screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) ·
 [Apple: App Preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/) ·
 [Apple: accurate metadata and real gameplay](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata)
+
