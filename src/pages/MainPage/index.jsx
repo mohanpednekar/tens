@@ -568,7 +568,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
         ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
         ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
-        ['⚙ Faster', 'Spends units of that tier to make it deliver more often.'],
+        ['⚙ Speed up', 'Spends units of that tier to make it deliver more often.'],
         ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
       ]} />
 
@@ -905,7 +905,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           // (TICKSPEED_PRODUCTION_STEP) and implied by the button itself; the full "+10% faster
           // ticks" sentence still lives in tickspeedLabel/title above for assistive tech and
           // anyone who expands the tooltip.
-          const tickspeedVisibleLabel = `⚙ Faster ${formatCost(tickspeedCost, tier.id)}`
+          const tickspeedVisibleLabel = `⚙ ${formatCost(tickspeedCost, tier.id)}`
           // Live "how close am I" meter for the tickspeed button, even while disabled.
           const tickspeedProgressPercent = progressPercent(resources, tickspeedRequirement)
           // A greyed Buy button says how long until it is affordable, so waiting never reads as broken.
