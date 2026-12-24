@@ -774,7 +774,7 @@ the moment the tier itself is unlocked, with **no** autobuyer-unlock or PP prere
 tier's own delivery frequency by another 10% (`getTickspeedProductionMultiplier`, divided into the
 tier's effective period rather than multiplied into its production credit — see "Tier production
 tickspeed" below); it changes **neither** the amount delivered per batch **nor** autobuyer
-purchase-attempt frequency (that rate is flat). Visible text is `⚙ Faster {cost} {symbol}` — a single ⚙
+purchase-attempt frequency (that rate is flat). Visible text is `⚙ {cost} {symbol}` — a single ⚙
 icon (matching the tier tickspeed autobuyer's own icon-only status icon on Firmware → Automation)
 identifies the button as the tickspeed control; no separate icon marks the marginal effect, since
 it's always exactly `TICKSPEED_PRODUCTION_STEP` (every level adds the same fixed 10% step) and

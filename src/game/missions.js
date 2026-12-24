@@ -2,7 +2,7 @@ import {
   FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getScaleUpRequirement, getScaleUpTargetTier,
   getMissionUses, isMissionUseKey, MISSION_USE_LIMIT,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isCapacityUpgradeHeldForBitrate, isSpeedUpgradeArmable, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isIntroUpgradePacingActive, isStorageUnlocked, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isCapacityUpgradeHeldForBitrate, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
 import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
@@ -204,6 +204,33 @@ export const isMissionDone = (state, id) => {
   if (isMissionUseKey(key)) return getMissionUses(state, key) >= MISSION_USE_LIMIT
   return state.guides?.missions?.done?.[id] === true
 }
+
+// "How it works": the screen's nouns, verbs and how they feed each other, one [term, text] pair each.
+// Read by the page's own header and, on phones, by the group header that stands in for it.
+export const getPageHelp = (page, state) => {
+  if (page === 'game') return FACTORY_HELP
+  const intro = state.intro
+  if (page !== 'foundry' || !intro?.byteCreated) return undefined
+  return [
+    ['Bits', 'Your money. The Data Stream collects them on its own.'],
+    ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
+    ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
+    ['Upgrades', isIntroUpgradePacingActive(intro) ? 'They take your stored bits at once, then new ones as they arrive.' : 'They draw bits from the stream until their bar fills.'],
+    ...(isStorageUnlocked(state) ? [
+      ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
+      ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
+    ] : []),
+    ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
+  ]
+}
+
+const FACTORY_HELP = [
+  ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
+  ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
+  ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
+  ['⚙ Speed up', 'Spends units of that tier to make it deliver more often.'],
+  ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
+]
 
 export const getProgressionMission = state => {
   const current = deriveMission(state)

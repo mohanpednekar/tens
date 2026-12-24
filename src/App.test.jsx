@@ -1178,7 +1178,26 @@ test('the Factory has one How it works panel and one row of column headings', ()
   seedMainGameState()
   render(<App />)
   expect(screen.getAllByRole('button', { name: /how it works/i })).toHaveLength(1)
+  const help = screen.getByRole('button', { name: /how it works/i })
+  expect(screen.queryByRole('dialog', { name: 'How it works' })).not.toBeInTheDocument()
+  fireEvent.click(help)
+  expect(screen.getByRole('dialog', { name: 'How it works' })).toHaveTextContent('A generator.')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'How it works' })).not.toBeInTheDocument()
   expect(screen.getAllByText('Speed up')).toHaveLength(1)
+})
+
+test('a phone Factory page under a shared group header keeps its ? button', () => {
+  const width = window.innerWidth
+  Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true })
+  try {
+    seedMainGameState({ purge: { count: 3, points: 50 } })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: /how it works/i }))
+    expect(screen.getByRole('dialog', { name: 'How it works' })).toBeInTheDocument()
+  } finally {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
+  }
 })
 
 test('the Buy button shows the tier\'s completed-level count beside the cart icon', () => {

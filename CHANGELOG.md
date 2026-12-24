@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A ❓ How it works panel on the Byte Foundry and Byte Factory explains what each thing is and how they connect.
+- A ? button in the top corner of the Byte Foundry and Byte Factory opens How it works: what each thing is and how they connect. The panel and other details popovers now sit above the Factory balances.
 - A locked Buy button now shows how long until you can afford it.
 - The first disk now installs free with one tap.
 
@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Every Bitrate upgrade now doubles the speed at first (1, 2, 4, 8 B/s …, shown in KiB/s and MiB/s as it grows) and, after the opening, costs 2, 8, 32, 125, 500 B, 2 KB …. Saves move up to the next step, never down.
 - In the opening and your first Factory run, Upgrade Capacity waits until Bitrate has caught up.
 - While the Data Stream is under 1 KB, before your first disk, its upgrades take your stored bits at once, so saving up pays off.
-- Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, "⚙ Faster" on tier speed, and "Tap to speed up" on pools.
+- Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, and "Tap to speed up" on pools.
 
 ### Fixed
 
