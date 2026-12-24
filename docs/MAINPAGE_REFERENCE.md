@@ -71,9 +71,9 @@ integer and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS`, 5 real secon
 exists, since before that the Buffer is always exactly 8 bits/1 Byte with nothing meaningful to
 denominate in yet, then B/KiB/MiB/…/QiB by 1024 each step once it does, extending
 `TIER_DEFINITIONS`' own tier symbols with an "i") — plus a hidden `role="progressbar"`
-(`aria-label="data stream bit balance"`). Its second line is a `CapacityBonusRow` (📦 Capacity left, a narrow tap-bonus bar centered, "+x% 👆" right — or, while no bonus is active, "⏳ time to full" (`getBufferSecondsToFull`: (capacity/rate)·e^(−a)·(e^b − e^(b·fill))/b with a = ln(MAX/100), b = ln(MAX/MIN), the integral of the log-linear fill-multiplier curve, assuming nothing else draws from the buffer) — bar and text only while a bonus is active; the fill multiplier itself is the tinted ⚡ Speed figure, see "Fill-based Speed/Bandwidth multiplier" in CLAUDE.md), — replacing an earlier corner needle-speedometer that
-took too much vertical space. The production rate, shown as its EFFECTIVE value (base × fill multiplier, 3 significant digits, tinted red→blue→green) — `` `⚡ ${formatSpeedText(formatBitsInNearestUnit(rate × multiplier))}/s` `` (e.g. "⚡ 4
-bits/s" below 1 Byte/sec, "⚡ 1 B/s" at/above it, "⚡ 2 KiB/s" once the rate itself crosses the next
+(`aria-label="data stream bit balance"`). Its second line is a `CapacityBonusRow` ("max N" Capacity left, a narrow tap-bonus bar centered, "+x% 👆" right — or, while no bonus is active and the first Byte exists (nothing fills the stream on its own before that), "⏳ time to full" (`getBufferSecondsToFull`: (capacity/rate)·e^(−a)·(e^b − e^(b·fill))/b with a = ln(MAX/100), b = ln(MAX/MIN), the integral of the log-linear fill-multiplier curve, assuming nothing else draws from the buffer) — bar and text only while a bonus is active; the fill multiplier itself is the tinted 📶 Speed figure, see "Fill-based Speed/Bandwidth multiplier" in CLAUDE.md), — replacing an earlier corner needle-speedometer that
+took too much vertical space. The production rate, shown as its EFFECTIVE value (base × fill multiplier, 3 significant digits, tinted red→blue→green) — `` `📶 ${formatSpeedText(formatBitsInNearestUnit(rate × multiplier))}/s` `` (e.g. "📶 4
+bits/s" below 1 Byte/sec, "📶 1 B/s" at/above it, "📶 2 KiB/s" once the rate itself crosses the next
 binary-unit threshold — the SAME binary B/KiB/MiB/… ladder the balance line above it renders in) —
 appears in the title row rather than a footer; Capacity appears in the row below the title (the balance line shows the balance only). There
 is no segmented block-bar rate meter any more (an earlier 8-block segmented `role="progressbar"` version was replaced once the bar
@@ -489,7 +489,7 @@ live inside the selected tier):
   model"). Cost-block progress is no longer a `+n/8` string on the Buy button — it lives on the
   button as the dual-tone fill (`$progress` / `$secondaryProgress`) plus a `VisuallyHidden`
   `role="progressbar"` and the Buy `aria-label` (`N of {blockSize} purchased toward the next`).
-  The icon slot (`BuyButtonIcon`) shows `🛒` + the completed-level count; in Buy max mode, while a
+  The icon slot (`BuyButtonIcon`) shows `🛒` + the completed-level count (plus `⏳` and the wait while unaffordable); in Buy max mode, while a
   click would buy N full levels, `+N` is suffixed straight onto it at `font-weight: 800`
   (`BuyLevelExtra`, e.g. `🛒 42+3`; no hue — it always sits on the warn/good fill, where a tint fails AA). The cost label (`BuyButtonCostLabel`, a `styled(ButtonLabel)`)
   is right-aligned, so every row's cost ends at the same x. Costs keep their `b`/`B` unit (Bits vs
@@ -773,7 +773,7 @@ the moment the tier itself is unlocked, with **no** autobuyer-unlock or PP prere
 tier's own delivery frequency by another 10% (`getTickspeedProductionMultiplier`, divided into the
 tier's effective period rather than multiplied into its production credit — see "Tier production
 tickspeed" below); it changes **neither** the amount delivered per batch **nor** autobuyer
-purchase-attempt frequency (that rate is flat). Visible text is `⚙ {cost} {symbol}` — a single ⚙
+purchase-attempt frequency (that rate is flat). Visible text is `⚙ Faster {cost} {symbol}` — a single ⚙
 icon (matching the tier tickspeed autobuyer's own icon-only status icon on Firmware → Automation)
 identifies the button as the tickspeed control; no separate icon marks the marginal effect, since
 it's always exactly `TICKSPEED_PRODUCTION_STEP` (every level adds the same fixed 10% step) and

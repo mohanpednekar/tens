@@ -9,15 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A ❓ How it works panel on the Byte Foundry and Byte Factory explains what each thing is and how they connect.
+- A locked Buy button now shows how long until you can afford it.
+- The first disk now installs free with one tap.
+
 ### Changed
 
-### Deprecated
-
-### Removed
+- Reaching 1 KiB takes three ×10 Capacity upgrades instead of ten doublings, so the opening is about a minute.
+- While the Data Stream is under 1 KiB, before your first disk, its upgrades take your stored bits at once, so saving up pays off.
+- Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, "⚙ Faster" on tier speed, and "Tap to speed up" on pools.
 
 ### Fixed
 
-### Security
+- The game no longer runs at a tenth of its speed while its tab is in the background.
+- A running upgrade no longer stops a disk you asked for from being built.
+- The Data Stream no longer shows a fill-time estimate before your first Byte, when only Ping fills it.
 
 
 ## [0.71.0] - 2026-12-24

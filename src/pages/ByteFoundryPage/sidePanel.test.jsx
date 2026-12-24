@@ -195,7 +195,7 @@ test('while a disk is provisioning, the Data Stream and Provision Disk sit side 
   const { container, rerender } = render(ui(twoPools(building)))
   const top = container.querySelector('[data-side-panel-top]')
   const stream = screen.getByRole('region', { name: 'Data Stream' })
-  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  const provision = screen.getByRole('region', { name: 'Disks' })
   expect(top).toContainElement(stream)
   expect(top).toContainElement(provision)
   expect(top).toContainElement(screen.getByRole('heading', { name: 'Byte Foundry' }))
@@ -226,7 +226,7 @@ test('the offline notice stays first in reading order when the top row is lifted
 test('in portrait and off iPad the Data Stream and Provision Disk stay in the column while provisioning', async () => {
   const { container, unmount } = render(ui(twoPools(building), false))
   expect(container.querySelector('[data-side-panel-top]')).toBeNull()
-  expect(container.querySelector('[data-side-panel-main]')).toContainElement(screen.getByRole('region', { name: 'Provision Disk' }))
+  expect(container.querySelector('[data-side-panel-main]')).toContainElement(screen.getByRole('region', { name: 'Disks' }))
   unmount()
   render(ui(twoPools(building)))
   const stream = screen.getByRole('region', { name: 'Data Stream' })
@@ -245,7 +245,7 @@ test('a focused Provision Disk keeps focus when provisioning starts and stops', 
   const armed = { ...idle, diskBuildQueued: true }
   expect(getProvisioningPoolIndex(twoPools(idle).state)).toBeNull()
   const { container, rerender } = render(ui(twoPools(idle)))
-  const provision = screen.getByRole('region', { name: 'Provision Disk' })
+  const provision = screen.getByRole('region', { name: 'Disks' })
   const button = within(provision).getAllByRole('button')[0]
   button.focus()
   expect(document.activeElement).toBe(button)

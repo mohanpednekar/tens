@@ -73,6 +73,9 @@ afterEach(() => {
 // there, so <App /> lands on ByteFoundryPage. Seeding tens_game_state with an explicit (still-
 // gated) `intro` object below reproduces later Byte Foundry states without tapping/combining/
 // investing by hand.
+// A save that has already used a disk, so the free first-disk install is no longer on offer.
+const PAST_STARTER_DISK = { poolExponentBonuses: { 1: 1 } }
+
 const seedIntroState = (introOverrides = {}, otherOverrides = {}) => {
   const intro = {
     bits: 0,
@@ -98,6 +101,13 @@ const seedIntroState = (introOverrides = {}, otherOverrides = {}) => {
     ...otherOverrides,
   }))
 }
+
+it('shows no time-to-full estimate before the first Byte, when only Ping fills the stream', () => {
+  seedIntroState({ bits: 3 })
+  render(<App />)
+  expect(screen.getByRole('button', { name: 'ping to generate a bit' })).toBeInTheDocument()
+  expect(screen.queryByTitle(/Estimated time until this buffer is full/)).not.toBeInTheDocument()
+})
 
 describe('Data Stream and upgrade speed details popovers', () => {
   const seedStream = intro => {
@@ -175,7 +185,7 @@ describe('pool speed details popover', () => {
       expect(within(dialog).getByText(label)).toBeInTheDocument()
     }
     const deliveredRate = within(dialog).getByText('Fill bandwidth now').nextElementSibling
-    expect(deliveredRate).toHaveTextContent(speed.textContent.replace(/^⚡ /, ''))
+    expect(deliveredRate).toHaveTextContent(speed.textContent.replace(/^📶 /, ''))
     expect(screen.queryByLabelText('pool 1 fill-based bandwidth multiplier ping bonus')).not.toBeInTheDocument()
   })
 
@@ -626,12 +636,12 @@ describe('Byte Foundry Storage', () => {
   const openStorage = openFoundry
   const openDisks = openFoundry
 
-  test('Provision Disk is visible on ByteFoundryPage once the Byte generator exists', () => {
-  // A Data Stream with Capacity at the disk-unlock threshold reveals Storage and Provision Disk.
+  test('the free first disk is offered on ByteFoundryPage once Storage opens, and installs on one tap', () => {
+  // A Data Stream with Capacity at the disk-unlock threshold reveals Storage and the first disk.
     seedIntroState({ bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
-    expect(screen.getByText(/Provisioning uses data from this Storage Pool/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /install first disk/i })).toHaveTextContent('Install 1 KB Disk')
+    expect(screen.queryByRole('button', { name: /build disk/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /open storage/i })).not.toBeInTheDocument()
     // Building the next disk stays on ByteFoundryPage itself — Data Stream + Storage are continuous.
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
@@ -650,20 +660,20 @@ describe('Byte Foundry Storage', () => {
   })
 
   test('Provision Disk is startable with an empty pool buffer — clicking arms a buffer-funded build that spends nothing yet', () => {
-    seedIntroState({ bits: 0, capacity: currentBankCost, byteCreated: true })
+    seedIntroState({ bits: 0, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).toHaveTextContent('1 KB')
     expect(buildButton).not.toBeDisabled()
     expect(buildButton).toHaveTextContent(/Ready · /)
-    expect(buildButton).not.toHaveTextContent(/Queued|Provisioning/)
-    expect(buildButton).toHaveTextContent('Provision 1 KB Disk')
-    expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
+    expect(buildButton).not.toHaveTextContent(/Queued|Building/)
+    expect(buildButton).toHaveTextContent('Build 1 KB Disk')
+    expect(screen.queryByRole('progressbar', { name: 'Current disk build pass' })).not.toBeInTheDocument()
     fireEvent.click(buildButton)
-    expect(screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })).toHaveAttribute('aria-valuenow', '0')
-    expect(screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })).toHaveAttribute('aria-valuetext', '0 of 1 passes')
-    expect(screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' }).querySelector('[data-provision-pass-segments]').children).toHaveLength(1)
+    expect(screen.getByRole('progressbar', { name: 'Current disk build pass' })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('progressbar', { name: 'Disk build passes completed' })).toHaveAttribute('aria-valuetext', '0 of 1 passes')
+    expect(screen.getByRole('progressbar', { name: 'Disk build passes completed' }).querySelector('[data-provision-pass-segments]').children).toHaveLength(1)
     const savedState = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(savedState.intro.diskBuildQueued).toBe(true)
     expect(buildButton).toHaveTextContent(/⏳.*1 KB Disk…/)
@@ -675,19 +685,19 @@ describe('Byte Foundry Storage', () => {
   test.each([[2, 0, 2], [2.4, 40, 2], [2.9999, 99, 2], [3, 0, 3]])('paid provisioning shows separate current and completed bars at %s funded passes', (funding, currentPercent, completedPasses) => {
     // 8 built → this is the 9th disk (9 passes); only whole passes advance the second bar.
     seedIntroState({
-      bits: 0, capacity: currentBankCost, byteCreated: true,
+      bits: 0, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK,
       disksBuiltTotal: { [currentBankSize]: DISK_ARRAY_LADDER_CAP - 1 },
       diskProvisionPasses: { [currentBankSize]: funding },
       diskBuildQueued: true,
     })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).toHaveTextContent(/⏳.*1 KB Disk…/)
-    expect(buildButton).toHaveTextContent(/⚡.*\/s/)
+    expect(buildButton).toHaveTextContent(/📶.*\/s/)
     expect(buildButton).not.toHaveTextContent(/tap to queue|Ready/)
-    const current = screen.getByRole('progressbar', { name: 'Current disk provisioning pass' })
-    const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
+    const current = screen.getByRole('progressbar', { name: 'Current disk build pass' })
+    const passes = screen.getByRole('progressbar', { name: 'Disk build passes completed' })
     expect(current).toHaveAttribute('aria-valuenow', String(currentPercent))
     expect(parseFloat(buildButton.style.getPropertyValue('--fill-start'))).toBeCloseTo((funding - Math.floor(funding)) * 100, 5)
     expect(buildButton).toHaveTextContent(`${currentPercent}%`)
@@ -716,7 +726,7 @@ describe('Byte Foundry Storage', () => {
     // SI scale, shown as "9 KB" rather than Memory's binary scale or a raw bit count — a Disk's
     // build cost is a Disk-denominated amount, so it renders on the same SI scale as the Disk's own
     // size right next to it, not Memory's binary Sacrifice-ladder scale.
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).toHaveTextContent('9 KB')
     expect(buildButton).not.toHaveTextContent('72,000')
   })
@@ -732,17 +742,17 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).toHaveTextContent('0/9')
   })
 
   test('Provision Disk omits the pass count for a single-pass disk — nothing to clarify', () => {
     // A fresh array's very first disk needs just 1 pass, so its idle label stays the simple
     // "Provision <size> Disk (<cost>)" form rather than a redundant "0/1".
-    seedIntroState({ bits: currentBankCost - 1, capacity: currentBankCost, byteCreated: true })
+    seedIntroState({ bits: currentBankCost - 1, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).not.toHaveTextContent('0/1')
   })
 
@@ -751,12 +761,12 @@ describe('Byte Foundry Storage', () => {
     // disk whose real ordinal only needs 1 pass now — the raw stored value (5) exceeds what's
     // required (1); the label must clamp what it SHOWS to "1/1", never the literal stored "5/1".
     seedIntroState({
-      bits: 0, capacity: currentBankCost, byteCreated: true ,
+      bits: 0, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK ,
       diskProvisionPasses: { [currentBankSize]: 5 },
     })
     render(<App />)
 
-    const passes = screen.getByRole('progressbar', { name: 'Disk provisioning passes completed' })
+    const passes = screen.getByRole('progressbar', { name: 'Disk build passes completed' })
     expect(passes).toHaveTextContent('1/1')
     expect(passes).not.toHaveTextContent('5/1')
   })
@@ -859,7 +869,7 @@ describe('Byte Foundry Storage', () => {
       // Above pool 2's own capacity-unlock threshold (1 MiB/8,388,608 bits — getVisibleStoragePoolCount)
       // in addition to INTRO_DISK_UNLOCK_CAPACITY, so pool 2's own card actually renders.
       capacity: 1024 * 1024 * BITS_PER_BYTE,
-      byteCreated: true,
+      byteCreated: true, ...PAST_STARTER_DISK,
       unlockedDiskSteps: 30,
       disksBuiltTotal: { [currentBankSize]: DISK_ARRAY_LADDER_CAP, [size10kb]: DISK_ARRAY_LADDER_CAP, [size100kb]: DISK_ARRAY_LADDER_CAP },
     })
@@ -893,11 +903,11 @@ describe('Byte Foundry Storage', () => {
     expect(screen.queryByRole('group', { name: /^1 mb disks$/i })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /expand pool 1/i }))
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
+    const provisionButton = screen.getByRole('button', { name: /build disk/i })
     expect(provisionButton).toHaveTextContent('1 MB')
     expect(provisionButton).not.toHaveTextContent('All Pools Complete')
     // Lives in its own Provision Disk card, independent of the Data Stream card and every pool card.
-    expect(screen.getByRole('region', { name: 'Provision Disk' })).toContainElement(provisionButton)
+    expect(screen.getByRole('region', { name: 'Disks' })).toContainElement(provisionButton)
     expect(screen.getByRole('region', { name: 'Data Stream' })).not.toContainElement(provisionButton)
     expect(pool2).not.toContainElement(provisionButton)
     // The Data Stream balance line already reads "<bits> / <capacity>" — no separate "Buffer"
@@ -910,7 +920,7 @@ describe('Byte Foundry Storage', () => {
   test('Provision Disk stays hidden after Compile until the KB pool unlocks', () => {
     seedIntroState({ bits: 0, byteCreated: true })
     render(<App />)
-    expect(screen.queryByRole('button', { name: /provision disk/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /build disk/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: /foundry speed/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Data Stream', exact: true })).not.toBeInTheDocument()
   })
@@ -993,7 +1003,7 @@ describe('Byte Foundry Storage', () => {
 
   test('Reformat separates the current fill and the number of disks restored, including a disk the Factory already spent', () => {
     seedIntroState({
-      bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
+      bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, ...PAST_STARTER_DISK,
       unlockedDiskSteps: 2,
       disks: { [currentBankSize]: 2 },
       disksBuiltTotal: { [currentBankSize]: 3 },
@@ -1002,17 +1012,17 @@ describe('Byte Foundry Storage', () => {
       poolBuffers: { 1: currentBankSize },
     })
     render(<App />)
-    const button = screen.getByRole('button', { name: /provision disk/i })
+    const button = screen.getByRole('button', { name: /build disk/i })
     expect(button).toBeDisabled()
     expect(button).toHaveTextContent(/1 KB disks.*Reprovisioning.*40%/)
     expect(button).toHaveTextContent(/⏳\s*\d/)
-    expect(button).toHaveTextContent('⚡')
+    expect(button).toHaveTextContent('📶')
     expect(screen.getByRole('progressbar', { name: 'Current disk refill during reprovisioning' })).toHaveAttribute('aria-valuenow', '40')
     const restored = screen.getByRole('progressbar', { name: '1 KB disks restored' })
     expect(restored).toHaveAttribute('aria-valuetext', '3 of 9 disks restored')
     expect(restored).toHaveTextContent('3/9')
     expect(restored.querySelectorAll('[data-reprovision-disk-segments] > span')).toHaveLength(9)
-    expect(screen.queryByRole('progressbar', { name: 'Current disk provisioning pass' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar', { name: 'Current disk build pass' })).not.toBeInTheDocument()
   })
 
   test('the rebuild status says it is waiting for an earlier pool while that pool\'s reset rebuild still holds the lock', () => {
@@ -1028,7 +1038,7 @@ describe('Byte Foundry Storage', () => {
       dataLakes: { 1: { rebuilding: true } },
     })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for earlier pool/))
+    expect(screen.getByRole('button', { name: /build disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for earlier pool/))
   })
 
   test('the rebuild status says it is waiting for staging while the pool buffer cannot fund it, automatic once it can', () => {
@@ -1041,7 +1051,7 @@ describe('Byte Foundry Storage', () => {
     })
     seed({})
     const { unmount } = render(<App />)
-    const waitingButton = screen.getByRole('button', { name: /provision disk/i })
+    const waitingButton = screen.getByRole('button', { name: /build disk/i })
     expect(waitingButton).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · waiting for staging/))
     expect(waitingButton).not.toHaveTextContent('⏳')
     unmount()
@@ -1056,7 +1066,7 @@ describe('Byte Foundry Storage', () => {
       poolBuffers: { 1: currentBankSize / 2 },
     })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · automatic/))
+    expect(screen.getByRole('button', { name: /build disk/i })).toHaveAttribute('aria-description', expect.stringMatching(/Rebuilding .* first · automatic/))
   })
 
   test('a queued Provision Disk waiting behind Disk Fill never claims "now" for its time', () => {
@@ -1068,7 +1078,7 @@ describe('Byte Foundry Storage', () => {
       diskBuildQueued: true,
     })
     render(<App />)
-    const button = screen.getByRole('button', { name: /provision disk/i })
+    const button = screen.getByRole('button', { name: /build disk/i })
     expect(button).toHaveAttribute('aria-description', expect.stringMatching(/after disk fill/))
     expect(button).not.toHaveTextContent('now')
     expect(button).not.toHaveTextContent('—')
@@ -1085,21 +1095,21 @@ describe('Byte Foundry Storage', () => {
       disks: full,
     })
     render(<App />)
-    const button = screen.getByRole('button', { name: /provision disk/i })
+    const button = screen.getByRole('button', { name: /build disk/i })
     expect(button).toHaveTextContent('Waiting for pool capacity')
-    expect(button).not.toHaveTextContent('⚡')
+    expect(button).not.toHaveTextContent('📶')
     expect(button).not.toHaveTextContent('⏳')
     expect(screen.getByRole('progressbar', { name: '1 MB disks restored' })).toHaveTextContent('0/9')
   })
 
   test('the disk being provisioned is drawn as a radial progressbar; a rebuild is labelled distinctly', () => {
     seedIntroState({
-      bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true,
+      bits: 0, capacity: INTRO_DISK_UNLOCK_CAPACITY, byteCreated: true, ...PAST_STARTER_DISK,
       disksBuiltTotal: { [currentBankSize]: 4 }, disks: { [currentBankSize]: 2 },
       diskBuildQueued: true, diskProvisionPasses: { [currentBankSize]: 2.4 },
     })
     const { unmount } = render(<App />)
-    const active = screen.getByRole('progressbar', { name: /provisioning 1 kb disk/i })
+    const active = screen.getByRole('progressbar', { name: /building 1 kb disk/i })
     expect(active).toHaveAttribute('aria-valuenow', '48') // 2.4 of 5 passes
     expect(active.getAttribute('style')).toMatch(/conic-gradient/)
     unmount()
@@ -1125,7 +1135,7 @@ describe('Byte Foundry Storage', () => {
       disksBuiltTotal: { [currentBankSize]: 3 },
     })
     render(<App />)
-    expect(screen.getByRole('button', { name: /provision disk/i })).toHaveTextContent(/1 KB → 10 KB/)
+    expect(screen.getByRole('button', { name: /build disk/i })).toHaveTextContent(/1 KB → 10 KB/)
     expect(screen.getByRole('progressbar', { name: '1 KB disks restored' })).toHaveTextContent('3/9')
   })
 
@@ -1136,7 +1146,7 @@ describe('Byte Foundry Storage', () => {
       disksBuiltTotal: { [currentBankSize]: DISK_ARRAY_LADDER_CAP },
     })
     render(<App />)
-    expect(screen.queryByRole('button', { name: /^provision disk/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^build disk/i })).not.toBeInTheDocument()
     const unlockButton = screen.getByRole('button', { name: /reformat to unlock disk size/i })
     expect(unlockButton).toHaveTextContent('10 KB')
 
@@ -1173,33 +1183,33 @@ describe('Byte Foundry Storage', () => {
     expect(screen.queryByRole('region', { name: 'pool 2' })).not.toBeInTheDocument()
     // The disk ladder has already advanced to pool 2's first size (1 MB) — Provision Disk lives in
     // the Data Stream card, so it stays reachable before pool 2's own card is visible.
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
+    const provisionButton = screen.getByRole('button', { name: /build disk/i })
     expect(provisionButton).toHaveTextContent('1 MB')
     expect(screen.getByRole('region', { name: 'pool 1' })).not.toContainElement(provisionButton)
   })
 
   test('Provision Disk stays visible while the pool its current offer belongs to is rebuilding, and a click queues the build', () => {
     seedIntroState({
-      bits: 0, poolBuffers: { 1: currentBankSize }, capacity: currentBankCost, byteCreated: true,
+      bits: 0, poolBuffers: { 1: currentBankSize }, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK,
       diskCache: { [currentBankSize]: currentBankSize },
       dataLakes: { 1: { rebuilding: true } },
     })
     render(<App />)
 
     expect(screen.getByRole('region', { name: 'pool 1' })).toBeInTheDocument()
-    const provisionButton = screen.getByRole('button', { name: /provision disk/i })
+    const provisionButton = screen.getByRole('button', { name: /build disk/i })
     fireEvent.click(provisionButton)
     expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.diskBuildQueued).toBe(true)
   })
 
   test('Provision Disk arms its buffer-funded build on click — the consolidated Upgrade Data Stream is the LOWER-priority action', () => {
-    seedIntroState({ bits: 0, capacity: currentBankCost, byteCreated: true })
+    seedIntroState({ bits: 0, capacity: currentBankCost, byteCreated: true, ...PAST_STARTER_DISK })
     render(<App />)
 
-    const buildButton = screen.getByRole('button', { name: /provision disk/i })
+    const buildButton = screen.getByRole('button', { name: /build disk/i })
     expect(buildButton).not.toBeDisabled()
     expect(buildButton).toHaveTextContent(/🏦.*Ready · /)
-    expect(screen.getByRole('region', { name: 'Provision Disk' })).toContainElement(buildButton)
+    expect(screen.getByRole('region', { name: 'Disks' })).toContainElement(buildButton)
     fireEvent.click(buildButton)
     const savedState = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(savedState.intro.diskBuildQueued).toBe(true)
@@ -1290,7 +1300,7 @@ describe('Byte Foundry Storage', () => {
     })
     render(<App />)
 
-    expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /build disk/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^10 kb disks$/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/1 kb disk pulling into Kilobytes/i)).toBeInTheDocument()
@@ -1313,7 +1323,7 @@ describe('Byte Foundry Storage', () => {
     )
     render(<App />)
 
-    expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /build disk/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^1 kb disks$/i })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^10 kb disks$/i })).toBeInTheDocument()
     // 10 KB never gets a read cache, regardless of redeemability — only the pool's smallest size
@@ -1341,12 +1351,12 @@ describe('Byte Foundry Storage', () => {
     seedIntroState({
       poolBuffers: { 1: currentBankSize },
       capacity: BITS_PER_BYTE * (2 ** 14),
-      byteCreated: true,
+      byteCreated: true, ...PAST_STARTER_DISK,
       diskCache: { [currentBankSize]: currentBankSize },
     })
     const { unmount } = render(<App />)
 
-    fireEvent.click(screen.getByRole('button', { name: /provision disk/i }))
+    fireEvent.click(screen.getByRole('button', { name: /build disk/i }))
 
     const saved = JSON.parse(localStorage.getItem('tens_game_state'))
     expect(saved.intro.diskBuildQueued).toBe(true)
@@ -2450,7 +2460,7 @@ test('AppNav\'s Foundry item navigates to the always-interactive screen; Factory
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /sacrifice all bits for 2x capacity/i })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('Upgrade Capacity')
-  expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /build disk/i })).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: /open byte factory/i }))
   expect(screen.getByRole('heading', { level: 1, name: /^byte factory$/i })).toBeInTheDocument()
@@ -3219,7 +3229,7 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
   expect(running).toHaveTextContent(/→/)
   expect(running).toHaveTextContent(/⏳ \d+[smhd]/)
   // The draw rate (base Speed, constant 1x) shows at the right, like the other speed readouts.
-  expect(running).toHaveTextContent(/⚡ [\d.]+ \w+\/s/)
+  expect(running).toHaveTextContent(/📶 [\d.]+ \w+\/s/)
   expect(running.querySelector('[title^="Upgrade draw at a constant 1x"]')).not.toBeNull()
   // Empty-bar ETA is linear: cost / base Speed (constant 1x, no fill multiplier).
   const emptyBarSeconds = 1000 / getIntroProductionRate({ capacity: 1000, byteCreated: true })

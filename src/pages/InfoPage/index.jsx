@@ -633,7 +633,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <ul>
               <li>
                 <strong>Factory still locked?</strong> In Byte Foundry, use Upgrade Capacity until
-                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then use Provision Disk. The first completed disk unlocks Factory.
+                the Data Stream reaches {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)} and opens Storage Pools. Then tap Install 1 KB disk: the first is free and unlocks Factory.
               </li>
               <li>
                 <strong>Can’t start another upgrade?</strong>{' '}
@@ -727,7 +727,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             </li>
             <li>
               <strong>Reformat</strong> — when every unlocked disk size is complete, this button
-              replaces Provision Disk. It unlocks the next disk size. Each new pool closes{' '}
+              replaces Build Disk. It unlocks the next disk size. Each new pool closes{' '}
               {Math.round((1 - DATA_STREAM_SPEED_EXPONENT_GAP_RETAINED) * 100)}% of the exponent’s remaining gap to 1.0; within a pool, new disk sizes initially close 10% of the gap to the next pool’s exponent. Compile, Capacity,
               Bitrate, Disks and Data Lake upgrades rebuild automatically. Power tiers with Auto-charge
               restart their Cell purchases; other tiers keep their units and next Cell price.
@@ -776,7 +776,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <ManualSub onOpen={recordTitleDescriptionOpened} title="Forced priority">
           <p>When more than one of these is available, only the highest-ranked one can be used:</p>
           <ul>
-            <li>Disk Fill → Provision Disk{seePower ? ' → Compute Boost' : ''}</li>
+            <li>Disk Fill → Build Disk{seePower ? ' → Compute Boost' : ''}</li>
             <li>
               Upgrade Capacity / Upgrade Bitrate, Data Lake Cell purchases and Data Lake capacity
               upgrades are outside this order — they are never blocked by it.
@@ -794,10 +794,10 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             have built.
           </p>
 
-          <ManualSub onOpen={recordTitleDescriptionOpened} title="Provisioning Disks">
+          <ManualSub onOpen={recordTitleDescriptionOpened} title="Building Disks">
           <ul>
             <li>
-              Click Provision Disk once to start a build; it draws its cost from the pool’s Staging at
+              Click Build Disk once to start a build; it draws its cost from the pool’s Staging at
               the pool’s base Bandwidth and pauses (losing nothing) whenever the Staging is empty. The Nth
               disk of an array costs N× the disk’s size.
             </li>

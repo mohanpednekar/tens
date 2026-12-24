@@ -102,6 +102,40 @@ export const reveal = keyframes`
 // TierNameTrigger, in the 'name' area) is the only trigger (no whole-tile click) — a React-controlled
 // disclosure rather than native <details>/<summary>, see openTierDetailIds in MainPage for why.
 // The per-tier autobuyer status badge is gone from this row (status lives on Firmware).
+// Column headings, on the same grid as TierLine.
+export const TierColumns = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 9rem;
+  column-gap: ${props => props.theme.space.sm};
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 ${props => props.theme.space.xs} 0 ${props => props.theme.space.md};
+  /* TierLine's 3px accent edge, so the tracks line up. */
+  border-left: 3px solid transparent;
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.7rem;
+
+  > span:not(:first-child) { text-align: center; }
+
+  @container game-pane (max-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr) 5.7rem 7.9rem;
+    column-gap: 6px;
+    padding: 0 3px 0 ${props => props.theme.space.sm};
+  }
+
+  @container game-pane (max-width: 24.5rem) {
+    grid-template-columns: minmax(0, 1fr) 5.9rem 7.3rem;
+  }
+
+  @container game-pane (max-width: 21rem) {
+    grid-template-columns: minmax(0, 1fr) 5.9rem 6.9rem;
+    column-gap: 4px;
+  }
+
+  /* Two tier columns on a wide tablet: one heading row would line up with neither. */
+  ${props => props.$tabletSinglePage && tabletFactoryWide(css`display: none;`)}
+`
+
 export const TierLine = styled(StatCard)`
   display: grid;
   grid-template-areas:
