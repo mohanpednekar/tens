@@ -365,7 +365,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
   const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
-    (game.onlineAuthoritative ? Boolean(onlineAccount && allowMinuteBots) :
+    (game.onlineAuthoritative ? Boolean(onlineAccount && !game.devModeActive && (allowMinuteBots || minuteFriendsAvailable)) :
       DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([

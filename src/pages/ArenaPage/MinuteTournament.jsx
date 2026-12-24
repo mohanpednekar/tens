@@ -250,7 +250,7 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
 
 export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive, onlineAccount = null, onlineSession = null }) {
   const canonical = Boolean(onlineAccount)
-  const friends = !canonical && allowFriends && minuteFriendsAvailable
+  const friends = allowFriends && minuteFriendsAvailable
   const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
   const [intro, setIntro] = useState(() => canonical ? null : readIntro())
@@ -469,7 +469,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     if ((solo ? !allowBots : !friends) || session.current) return
     setNotice('')
     const available = refreshAttempts()
-    if ((canonical && !solo) || !available?.balance) {
+    if (!available?.balance || (canonical && !canContinue())) {
       setNotice('No attempt is available right now.')
       return
     }
@@ -478,8 +478,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     const sameRoundScope = () => sameScope(startingScope)
     const next = createMinuteSession({
       ...(canonical ? {
+        canonicalFriends: !solo,
         canContinue: sameRoundScope,
         commitAttemptAsync: async matchId => {
+          if (!sameRoundScope()) return false
           let result = await onlineAccount.spendMinuteAttempt(matchId, requestId)
           // Recover only the *same* uncertain debit. Never issue a new
           // admission with a different receipt identifier on retry.
@@ -487,10 +489,10 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
             result = await onlineAccount.spendMinuteAttempt(matchId, requestId)
           }
           applyCanonicalBank(result)
-          return result.ok === true && result.accepted === true
+          return result.ok === true && result.accepted === true && sameRoundScope()
         },
       } : {}),
-      transport: solo ? createMinuteBotTransport() : createMinuteTransport(), kind, code, creator, soloBots: solo ? 1 : 0, onChange: setMatch,
+      transport: solo ? createMinuteBotTransport() : createMinuteTransport({ canonical }), kind, code, creator, soloBots: solo ? 1 : 0, onChange: setMatch,
       commitAttempt: matchId => {
         if (canonical) return false
         const ok = spendMinuteAttempt(window.localStorage, matchId, bankNow())
@@ -594,7 +596,6 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
             {allowPractice && <LobbyKey variant={freeAvailable ? 'neutral' : 'primary'} onClick={() => open()}>Start practice</LobbyKey>}
           </Actions>
         </LobbyModule>}
-        {canonical && <Meta>Bot rounds use your online attempt bank. Friends matches are not yet available in this internal preview.</Meta>}
         {!friends && !allowBots && <Meta>Practice preview. Live matches are not available in this build.</Meta>}
       </LobbyDeck>}
       {match?.phase === 'waiting' && <Lobby>
@@ -622,8 +623,9 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       </Lobby>}
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
-          choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
+          choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={match.admissionPending ? 0 : Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
           opponentScore={frame.opponentScore} liveScores={frame.liveScores} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch && !match.admissionPending ? exitBot : undefined} />
+        {canonical && match.admissionPending && <Meta role="status">{match.solo ? 'Confirming attempt…' : 'Confirming shared attempts…'}</Meta>}
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (

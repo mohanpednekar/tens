@@ -8,7 +8,7 @@ export default function MinutePage({ game, allowBots, eventHaptics, onRoundChang
     <RootDiv>
       <PageHeader title="Min It" />
       <MinuteTournament key={`${game.savesMeta?.activeSlotId}:${game.devModeActive}`}
-        allowFriends={!game.onlineAuthoritative && !game.devModeActive}
+        allowFriends={!game.devModeActive}
         allowPractice={!game.onlineAuthoritative && DEV_MODE_ENABLED}
         onlineAccount={game.onlineAuthoritative ? onlineAccount : null}
         onlineSession={game.onlineAuthoritative ? onlineSession : null}

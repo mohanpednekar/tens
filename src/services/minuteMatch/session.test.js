@@ -11,7 +11,7 @@ const flush = async packets => {
   }
 }
 
-const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRosterAtSeal = false, differentGuestCode = false } = {}) => {
+const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRosterAtSeal = false, differentGuestCode = false, canonical = false, legacyGuest = false, dropGoReady = false } = {}) => {
   const roster = roomNames.slice(0, count)
   let time = 10_000
   let nextToken = 0
@@ -27,7 +27,7 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
     players: roster.filter(name => name !== listener && !removed.has(name)).map(name => ({ id: userIdForViewer(name, listener), name })),
   })
   for (const [index, name] of roster.entries()) {
-    const e = { seals: 0, attemptsSpent: [] }
+    const e = { seals: 0, attemptsSpent: [], online: true, legacySpends: 0 }
     const personalCode = differentGuestCode && index !== 0 ? 'D-23456789' : code
     const transport = {
       connect: async ({ partyCode, onRoster, onPacket, onFailure }) => {
@@ -48,6 +48,7 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
           dropFinal--
           throw new Error('network did not accept terminal frame')
         }
+        if (dropGoReady && msg.type === 'go-ready') return
         if (dropInitialHello && name === 'Mohan' && msg.type === 'hello') {
           dropInitialHello = false
           return
@@ -60,7 +61,16 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
       leave: async () => {},
     }
     e.session = createMinuteSession({
-      transport, creator: index === 0, kind, code: personalCode, commitAttempt: id => { e.attemptsSpent.push(id); return true }, computeProof: async value => hash('sha256', value),
+      transport, creator: index === 0, kind, code: personalCode,
+      ...(canonical && !(legacyGuest && index !== 0) ? {
+        canonicalFriends: true,
+        commitAttemptAsync: id => {
+          e.attemptsSpent.push(id)
+          return new Promise(resolve => { e.ack = resolve })
+        },
+        canContinue: () => e.online,
+      } : {}),
+      commitAttempt: id => { e.legacySpends++; e.attemptsSpent.push(id); return true }, computeProof: async value => hash('sha256', value),
       onChange: state => { e.state = state },
       now: () => time + 70_000 * index,
       randomToken: () => (++nextToken).toString(16).padStart(32, '0'),
@@ -74,6 +84,7 @@ const room = (kind, count, { dropInitialHello = false, dropFinal = 0, changeRost
     start: async () => { await Promise.all([...entries.values()].map(e => e.session.connect())); await flush(pending) },
     advance: async ms => { time += ms; for (const callback of ran.values()) callback(); await flush(pending) },
     flush: () => flush(pending),
+    acknowledge: async (name, accepted) => { entries.get(name).ack?.(accepted); await flush(pending) },
     remove: async name => {
       removed.add(name)
       entries.get(name).session.close()
@@ -336,4 +347,126 @@ test('an asynchronous result cannot accidentally satisfy the legacy synchronous 
   const h = await canonicalBot({ commitAttemptAsync: null, commitAttempt: () => Promise.resolve(true) })
   await h.advance(10_000)
   expect(h.state()).toMatchObject({ phase: 'error', attemptConfirmed: false })
+})
+
+test('canonical friends require every exact cloud acknowledgement and a shared clock before exposing the full sixty seconds', async () => {
+  const r = room('duel', 2, { canonical: true })
+  await r.start()
+  await r.advance(500)
+  const host = r.entries.get('Mohan'), guest = r.entries.get('Asha')
+  const original = host.state.frame
+  expect(guest.state.frame.problem.id).toBe(original.problem.id)
+  expect(host.attemptsSpent).toEqual([])
+  expect(guest.attemptsSpent).toEqual([])
+  await r.advance(10_000)
+  expect(host.attemptsSpent).toEqual([original.problem.id])
+  expect(guest.attemptsSpent).toEqual([original.problem.id])
+  expect(host.state.attemptConfirmed).toBe(false)
+  expect(guest.state.attemptConfirmed).toBe(false)
+  guest.session.action('accelerate')
+  host.session.action('accelerate')
+  await r.acknowledge('Mohan', true)
+  await r.advance(3_000)
+  expect(host.state.frame.remaining).toBe(10)
+  expect(guest.state.frame.remaining).toBe(10)
+  expect(host.state.attemptConfirmed).toBe(false)
+  await r.acknowledge('Asha', true)
+  expect(host.state.frame.startAt).toBeGreaterThan(original.startAt)
+  expect(guest.state.frame.startAt).toBe(host.state.frame.startAt)
+  expect(host.state.frame.problem.id).toBe(original.problem.id)
+  expect(guest.state.attemptConfirmed).toBe(false)
+  await r.advance(4_000)
+  expect(host.state.attemptConfirmed).toBe(true)
+  expect(guest.state.attemptConfirmed).toBe(true)
+  expect(host.state.frame.endAt - host.state.frame.startAt).toBe(60_000)
+  expect(host.state.frame.hostNow).toBe(host.state.frame.startAt)
+  guest.session.action('accelerate')
+  await r.flush()
+  await r.advance(250)
+  expect(guest.state.frame.remaining).toBe(9)
+  await r.advance(60_000)
+  expect(host.state.phase).toBe('finished')
+  expect(guest.state.phase).toBe('finished')
+  expect(host.state.frame.results).toEqual(guest.state.frame.results)
+  expect(host.legacySpends + guest.legacySpends).toBe(0)
+  expect(host.attemptsSpent).toHaveLength(1)
+  expect(guest.attemptsSpent).toHaveLength(1)
+})
+
+test('canonical friends never start when a participant refuses the exact debit', async () => {
+  const r = room('duel', 2, { canonical: true })
+  await r.start()
+  await r.advance(500)
+  await r.advance(10_000)
+  await r.acknowledge('Mohan', true)
+  await r.acknowledge('Asha', false)
+  await r.advance(10_000)
+  for (const e of r.entries.values()) {
+    expect(e.state.phase).toBe('error')
+    expect(e.state.attemptConfirmed).toBe(false)
+    expect(e.state.frame?.results).toBeNull()
+    expect(e.attemptsSpent).toHaveLength(1)
+  }
+})
+
+test('canonical room departure before the countdown boundary uses neither attempt', async () => {
+  const r = room('duel', 2, { canonical: true })
+  await r.start()
+  await r.advance(500)
+  await r.remove('Asha')
+  await r.advance(10_000)
+  expect(r.entries.get('Mohan').state.phase).toBe('error')
+  for (const e of r.entries.values()) expect(e.attemptsSpent).toEqual([])
+})
+
+test('a lost final start acknowledgement cannot start either referee or guest', async () => {
+  const r = room('duel', 2, { canonical: true, dropGoReady: true })
+  await r.start()
+  await r.advance(500)
+  await r.advance(10_000)
+  await r.acknowledge('Mohan', true)
+  await r.acknowledge('Asha', true)
+  await r.advance(4_000)
+  expect(r.entries.get('Mohan').state.phase).toBe('error')
+  expect(r.entries.get('Asha').state.attemptConfirmed).toBe(false)
+  r.entries.get('Asha').session.action('accelerate')
+  expect(r.entries.get('Asha').state.frame.remaining).toBe(10)
+  await r.advance(9_000)
+  expect(r.entries.get('Asha').state.phase).toBe('error')
+})
+
+test('canonical friends never negotiate a round with a legacy peer, even if a code collides', async () => {
+  const r = room('duel', 2, { canonical: true, legacyGuest: true })
+  await r.start()
+  await r.advance(500)
+  await r.advance(10_000)
+  for (const e of r.entries.values()) expect(e.attemptsSpent).toEqual([])
+  expect(r.entries.get('Mohan').state.frame).toBeNull()
+})
+
+test('canonical group waits for all real peers, including the last delayed admission', async () => {
+  const r = room('group', 3, { canonical: true })
+  await r.start()
+  await r.advance(500)
+  const host = r.entries.get('Mohan')
+  expect(host.state.canStart).toBe(true)
+  await host.session.start()
+  await r.flush()
+  const id = host.state.frame.problem.id
+  await r.advance(10_000)
+  await r.acknowledge('Mohan', true)
+  await r.acknowledge('Asha', true)
+  await r.advance(2000)
+  expect(host.state.attemptConfirmed).toBe(false)
+  expect(r.entries.get('Dev').state.attemptConfirmed).toBe(false)
+  await r.acknowledge('Dev', true)
+  await r.advance(4000)
+  for (const e of r.entries.values()) {
+    expect(e.state.attemptConfirmed).toBe(true)
+    expect(e.state.frame.problem.id).toBe(id)
+    expect(e.state.frame.startAt).toBe(host.state.frame.startAt)
+    expect(e.state.frame.liveScores).toHaveLength(3)
+    expect(e.attemptsSpent).toEqual([id])
+    expect(e.legacySpends).toBe(0)
+  }
 })
