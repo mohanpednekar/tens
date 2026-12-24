@@ -10,6 +10,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
+import OnlineAccountSection from './OnlineAccountSection'
 import ICloudDeviceBackupSection from './ICloudDeviceBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
@@ -535,7 +536,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -591,7 +592,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
   }
 
   const handleEraseAll = () => {
-    if (frozen || devModeActive) return
+    if (game.onlineAuthoritative || frozen || devModeActive) return
     if (!window.confirm(buildEraseAllSavesConfirmMessage())) return
     if (game.eraseAllSaveProgress()?.reason === 'storage_error') window.alert('Could not disconnect local sync. Progress was not erased.')
   }
@@ -606,7 +607,14 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     <RootDiv>
       <PageHeader title="Settings" />
 
-      <SettingsGroup
+      {game.onlineAuthoritative && !devModeActive && !sandboxActive && (
+        <SettingsGroup label="Saved Progress">
+          <SettingsItem icon="💾" label="Game slots">
+            <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
+          </SettingsItem>
+        </SettingsGroup>
+      )}
+      {!game.onlineAuthoritative && <SettingsGroup
         label="Saved Progress"
         footer={!sandboxActive && !devModeActive && (
           <ProgressPortabilityNote
@@ -700,7 +708,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <ManualSaveSection game={game} />
           </SettingsItem>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="Display">
         <SettingsItem
@@ -831,13 +839,14 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
       <SettingsGroup label="Game Tools">
         {sandboxActive && (
           <SettingsItem icon="🧪" label="Tens Labs">
-            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
+            <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={game.onlineSandboxAvailable || IS_NATIVE_BUILD || supporter} />
           </SettingsItem>
         )}
-        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+        {!sandboxActive && !devModeActive && (game.onlineAuthoritative ? game.onlineSandboxAvailable : (!IS_NATIVE_BUILD || IAP_ENABLED)) && (
           <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
+              inspectOnlineSandbox={game.onlineAuthoritative ? game.inspectOnlineSandbox : undefined}
               key={game.savesMeta?.activeSlotId}
               onOpened={onSandboxOpened}
               purchaseRevision={purchaseRevision}
@@ -949,7 +958,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Purchases" landmark>
+      {!game.onlineAuthoritative && <SettingsGroup label="Purchases" landmark>
         {import.meta.env.DEV && devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
@@ -1009,7 +1018,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             </PurchaseRowBody>
           </Item>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="About">
         <SettingsItem icon="ℹ" label="About TENS">
@@ -1028,7 +1037,9 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <p>
               {sandboxActive
                 ? 'Reset Sandbox progress and start from the Byte Foundry.'
-                : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
+                : devModeActive ? 'Erase only this detached Dev experiment and start over.'
+                  : game.onlineAuthoritative ? 'Erase the current online game on all devices. Your other game slots and account attempts stay.'
+                  : <>Erase progress in “{game.saveSlots?.find(s => s.isActive)?.name ?? 'Game 1'}”
                     and start from the Byte Foundry. Other slots and your Supporter unlock stay.</>}
             </p>
             <Button
@@ -1087,7 +1098,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
                 Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
-            {!sandboxActive && <>
+            {!game.onlineAuthoritative && !sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
               aria-label="Erase all game progress"

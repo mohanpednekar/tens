@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import { useAppPortalHost } from 'components/AppPortalHost'
 import { useInSidePanelLayout } from 'components/SidePanel'
 import StatCard from 'components/StatCard'
 import { useId, useLayoutEffect, useRef } from 'react'
@@ -199,9 +200,10 @@ const ConfirmDialog = ({
   const bodyRef = useRef(null)
   const titleId = useId()
   const inSidePanelLayout = useInSidePanelLayout()
+  const portalHost = useAppPortalHost()
   // Once an open confirm portals it stays portalled until it closes, so a layout turning off under it
   // (a window shrinking to compact) never remounts it and drops focus or typed text. A layout turning
-  // on still moves it to <body> (one remount), so it never ends up inside the sticky panel.
+  // on still moves it to the app-wide portal host (one remount), so it never ends up inside the sticky panel.
   const portalled = useRef(false)
   const inPortal = open && (portalled.current || inSidePanelLayout)
   portalled.current = inPortal
@@ -268,10 +270,10 @@ const ConfirmDialog = ({
     </Overlay>
   )
   // In the iPad side panel (`position: sticky`, a stacking context of its own) the overlay would stay
-  // under the nav rail, so on a page that uses the side panel layout it goes to <body>, wide or not.
+  // under the nav rail, so on a page that uses the side panel layout it goes to the app-wide portal host, wide or not.
   // Everywhere else it renders in place, so a confirm inside a modal <dialog> (the Settings sheet,
   // where the layout is off) stays in that dialog's top layer.
-  return inPortal ? createPortal(overlay, document.body) : overlay
+  return inPortal ? createPortal(overlay, portalHost) : overlay
 }
 
 export default ConfirmDialog

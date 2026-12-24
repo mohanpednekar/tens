@@ -843,6 +843,28 @@ export const readStoredICloudProgress = slotId => {
   }
 }
 
+// Canonical migration must distinguish unavailable/malformed storage from a
+// genuinely empty regular slot. Never route through the Dev flag or a Sandbox
+// session: those experiments stay intact and cannot become player progress.
+export const readOnlineLegacyMeta = () => {
+  const raw = localStorage.getItem(SAVES_META_KEY)
+  if (raw === null) return buildDefaultMeta()
+  const parsed = safeJsonParse(raw)
+  if (!isPlainObject(parsed)) throw new Error('invalid_legacy_meta')
+  const meta = coerceMeta(parsed)
+  if (parsed.activeSlotId != null && String(parsed.activeSlotId) !== meta.activeSlotId) throw new Error('invalid_legacy_slot')
+  return meta
+}
+
+export const readOnlineLegacyProgress = (slotId, { allowInactiveFreeSlot = false } = {}) => {
+  const meta = readOnlineLegacyMeta()
+  if (!/^[0-2]$/.test(slotId) || (meta.activeSlotId !== slotId &&
+      !(allowInactiveFreeSlot && slotId === '0'))) throw new Error('save_changed')
+  // An explicit canonical free-slot migration may inspect numbered Game 1
+  // even while legacy metadata points elsewhere. Never change that pointer.
+  return localStorage.getItem(slotStateKey(slotId))
+}
+
 export const loadGameState = storage => {
   try {
     const parsed = readActiveSavePayload(storage)
@@ -963,8 +985,7 @@ const mergeStateForDevWrite = (base, parsed) =>
  * same way an old/partial player save would be. Only ever touches the dev slot: refuses to run
  * unless Dev Mode is currently active, so a stray call can never overwrite a real player's save.
  */
-export const applyDevGameStateJson = (jsonText, currentState) => {
-  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+export const parseDevGameStateJson = (jsonText, currentState) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -980,9 +1001,16 @@ export const applyDevGameStateJson = (jsonText, currentState) => {
   // adaptSaveForCurrentSchema treats an unstamped-but-current-shaped payload as pass-through
   // rather than legacy, but stamping here keeps every dev-slot write consistent with every other
   // save write rather than relying on that fallback).
-  const toWrite = { saveSchemaVersion: SAVE_SCHEMA_VERSION, ...merged }
+  const toWrite = { ...merged, saveSchemaVersion: SAVE_SCHEMA_VERSION }
+  return { ok: true, state: toWrite }
+}
+
+export const applyDevGameStateJson = (jsonText, currentState) => {
+  if (!isDevModeActive()) return { ok: false, reason: 'dev_mode_inactive' }
+  const parsed = parseDevGameStateJson(jsonText, currentState)
+  if (!parsed.ok) return parsed
   try {
-    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(toWrite))
+    localStorage.setItem(DEV_STATE_KEY, JSON.stringify(parsed.state))
   } catch {
     return { ok: false, reason: 'storage_error' }
   }
@@ -1010,7 +1038,7 @@ const looksLikeSave = payload => {
 }
 
 // Shared validation only. Callers choose which storage destination, if any, to write.
-export const parseImportedGame = jsonText => {
+export const parseImportedGame = (jsonText, { devBuild = isBackwardCompatExempt() } = {}) => {
   let parsed
   try {
     parsed = safeJsonParse(jsonText)
@@ -1018,9 +1046,9 @@ export const parseImportedGame = jsonText => {
     return { ok: false, reason: 'invalid_json' }
   }
   if (!isPlainObject(parsed) || Object.hasOwn(parsed, 'sandboxId')) return { ok: false, reason: 'invalid_json' }
-  const adapted = adaptSaveForLoad(parsed)
+  const adapted = adaptSaveForLoad(parsed, devBuild)
   if (!adapted.ok) return { ok: false, reason: 'incompatible_save' }
-  if (!isBackwardCompatExempt() && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
+  if (!devBuild && !looksLikeSave(adapted.payload)) return { ok: false, reason: 'invalid_state' }
   return { ok: true, state: mergeState(adapted.payload) }
 }
 

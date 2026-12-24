@@ -4,6 +4,7 @@
 // stay exactly as before. Fastlane restores the project file after the archive.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { ONLINE_SAVE_ROLLOUT_ENABLED } from '../src/services/onlineSaveRollout.js'
 
 const APP_TARGET = '504EC3031FED79650016851F'
 const PROJECT = '504EC2FC1FED79650016851F'
@@ -20,7 +21,7 @@ const find = (source, pattern, what) => {
   return matches[0]
 }
 
-export function prepareWatchProject(source) {
+export function prepareWatchProject(source, canonical = ONLINE_SAVE_ROLLOUT_ENABLED) {
   if (source.includes('/* Embed Watch Content */')) throw new Error('The watch app is already embedded.')
   const [, target] = find(source, /^\t\t([0-9A-F]{24}) \/\* TensWatch \*\/ = \{\n\t\t\tisa = PBXNativeTarget;/gm, 'the TensWatch target')
   const [, product] = find(source, /^\t\t([0-9A-F]{24}) \/\* TensWatch\.app \*\/ = \{isa = PBXFileReference;/gm, 'the TensWatch product')
@@ -43,6 +44,15 @@ export function prepareWatchProject(source) {
     out = out.includes(end)
       ? out.replace(end, `${body}${end}`)
       : out.replace('/* Begin PBXFileReference section */', `/* Begin ${isa} section */\n${body}${end}\n\n/* Begin PBXFileReference section */`)
+  }
+  // Only the embedded Internal TestFlight archive gets the paired relay,
+  // and its native flag is derived from the same source as the Watch bundle.
+  if (canonical) {
+    const release = /^\t\t504EC3181FED79650016851F \/\* Release \*\/ = \{[\s\S]*?^\t\t\};/gm
+    const found = find(out, release, 'iPhone release Watch canonical flag')[0]
+    if (!found.includes('PRODUCT_BUNDLE_IDENTIFIER = com.mohanpednekar.tens;') ||
+        !found.includes('TENS_CANONICAL_WATCH_ENABLED = NO;')) throw new Error('Expected the unmodified iPhone Release flag.')
+    out = out.replace(found, found.replace('TENS_CANONICAL_WATCH_ENABLED = NO;', 'TENS_CANONICAL_WATCH_ENABLED = YES;'))
   }
   return out
 }
