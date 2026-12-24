@@ -1,7 +1,7 @@
 import { normalizeFactoryTuning } from './factoryTuning.js'
 import { floorPurgeDividendPayout, sanitizePurgeDividend } from './purgeDividend.js'
 import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
-import { applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
+import { snapCapacityBits, applyAutobuyerMilestones, applyFlopsAutobuyerMilestones, applyPurgeDividendMilestone, autoCompleteChallenges, createEmptyDataLakes, createInitialGameState, getScaleUpHeadStartLevel, normalizeOverclockFastCap, normalizePausedFactory, normalizePoolMemoryCapacity } from './engine.js'
 import { EON_UPGRADE_DEFINITIONS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_CORES_PER_NODE, COMPUTE_FLOPS_REVEAL_PP, DATA_LAKE_SUB_SIZES, BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS, BITS_PER_BYTE, INTRO_DISK_UNLOCK_CAPACITY } from './layers'
 import { GUIDE_CATALOG, mergeGuides } from './guides.js'
 import { readLegacyDeviceSeenGuides } from './guideDeviceStorage.js'
@@ -364,7 +364,7 @@ export const buildResetByteFoundryConfirmMessage = (sandbox = false) => {
     `Reformat Byte Foundry on "${name}"?\n\n` +
     `Use this to rebuild the Foundry.\n\n` +
     `Erased: Data Stream Buffer, Data Stream Capacity (and pool staging), Data Stream upgrade progress, Disks/Storage, and Data Lake contents.\n\n` +
-    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity remains on its doubling ladder up to the active pool ceiling.\n\n` +
+    `Convenience: Compile, Upgrade Data Stream, and Provision Disk all auto-press again up to your pre-reset highs as soon as each is affordable — you do not need to click them. Capacity still grows ×10 per upgrade, up to the last pool’s limit.\n\n` +
     `Also kept: Byte Factory, Purge Points, Purge count and upgrades, and unlocked Chargers. Power tiers without Auto-charge keep their units and next Cell price. Tiers with Auto-charge reset and rebuild.\n\n` +
     (sandbox ? '' : `Other game slots and your Supporter unlock (if any) stay.\n\n`) +
     `This cannot be undone.`
@@ -590,6 +590,24 @@ const normalizeTrialAutoPause = saved => Object.fromEntries(DAILY_FORMATS
   .filter(({ id }) => saved === true || (saved && typeof saved === 'object' && saved[id] === true))
   .map(({ id }) => [id, true]))
 
+// Moves a saved Data Stream Capacity (and its Reformat high) onto the power-of-ten ladder. A save with no Bitrate
+// basis of its own keeps the one its old Capacity gave it.
+const snapSavedCapacity = intro => {
+  const { capacity, foundryResetCaps } = intro
+  const snapped = {}
+  if (Number.isFinite(capacity) && snapCapacityBits(capacity) !== capacity) {
+    snapped.capacity = snapCapacityBits(capacity)
+    if (intro.speedCapacity === undefined) snapped.speedCapacity = capacity
+  }
+  if (Number.isFinite(foundryResetCaps?.capacity)) {
+    const target = snapCapacityBits(foundryResetCaps.capacity)
+    snapped.foundryResetCaps = { ...foundryResetCaps, capacity: target }
+    // A record from before Bitrate was split keeps its old Capacity as the Bitrate it replays to.
+    if (target !== foundryResetCaps.capacity && foundryResetCaps.speedCapacity === undefined) snapped.foundryResetCaps.speedCapacity = foundryResetCaps.capacity
+  }
+  return snapped
+}
+
 const mergeState = rawSaved => {
   const saved = rawSaved
   const validCarry = (value, quantum) => Number.isFinite(value) && value >= 0 && value < quantum ? value : 0
@@ -781,6 +799,7 @@ const mergeState = rawSaved => {
     intro: applyPendingComputeGrants({
       ...fresh.intro,
       ...savedIntroClean,
+      ...snapSavedCapacity(savedIntroClean),
       // Old saves prefilled Balanced even without a selection, so only the
       // distinguishable legacy choices (Turbo and Eco) transfer.
       computeDefaultBoostType: Object.hasOwn(savedIntroClean, 'computeDefaultBoostType')
@@ -788,9 +807,9 @@ const mergeState = rawSaved => {
         : (['burst', 'sustain'].includes(legacyBoostType) ? legacyBoostType : null),
       // Old saves only carried bits, even above 1 KiB. Do not use that balance
       // to fund a Byte; only a carry from the currently active mode survives.
-      bitsRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
+      bitsRemainder: snapCapacityBits(savedIntroClean.capacity ?? fresh.intro.capacity) < INTRO_DISK_UNLOCK_CAPACITY
         ? validCarry(savedIntroClean.bitsRemainder, 1) : 0,
-      byteCreditRemainder: (savedIntroClean.capacity ?? fresh.intro.capacity) >= INTRO_DISK_UNLOCK_CAPACITY
+      byteCreditRemainder: snapCapacityBits(savedIntroClean.capacity ?? fresh.intro.capacity) >= INTRO_DISK_UNLOCK_CAPACITY
         ? validCarry(savedIntroClean.byteCreditRemainder, BITS_PER_BYTE) : 0,
       // Only brand-new saves start at the slow Bitrate gain; any save written before the field existed keeps full pace.
       bitrateGainLevel: savedIntroClean.bitrateGainLevel ?? BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS.length,

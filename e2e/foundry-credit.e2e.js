@@ -3,7 +3,7 @@ import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/ga
 
 const guideState = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
-for (const [capacity, credit] of [[4096, 1], [8192, 8]]) {
+for (const [capacity, credit] of [[800, 1], [8000, 8]]) {
   test(`Foundry books ${credit === 1 ? 'bit' : 'Byte'} credits at ${capacity} bits of Capacity`, async ({ page }) => {
     const now = Date.now()
     await page.clock.install({ time: now })

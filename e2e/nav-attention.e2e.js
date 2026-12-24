@@ -8,7 +8,7 @@ for (const theme of ['light', 'dark']) {
       localStorage.setItem('tens_theme_preference', theme)
       localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
       localStorage.setItem('tens_game_state', JSON.stringify({
-        intro: { byteCreated: true, mainGameUnlocked: true, capacity: 128, speedCapacity: 64, bits: 128 },
+        intro: { byteCreated: true, mainGameUnlocked: true, capacity: 800, speedCapacity: 64, bits: 800 },
         purge: { count: 1, points: 1e100 },
         guides: { catalog: 2, seen: { byteFoundry: '0.51.0', factory: '0.51.0', compile: '0.51.0', purge: '0.51.0' } },
       }))

@@ -688,9 +688,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
           <p>
             You start here, before any {firstTierName} exist. Unlocking the main game is
             permanent — no Purge{seeReboot ? ' or Reboot' : ''} sends you back through this gate. Reopen the
-            Foundry any time from the bottom nav. The Data Stream’s Capacity uses binary units (KiB,
-            MiB, …; 1 KiB = 1,024 Bytes); Storage pools, Disks and Data Lakes use decimal units (KB,
-            MB, …; 1 KB = 1,000 Bytes).
+            Foundry any time from the bottom nav. Every size uses decimal units (KB, MB, …;
+            1 KB = 1,000 Bytes).
           </p>
 
           <ManualSub onOpen={recordTitleDescriptionOpened} title="The loop">
@@ -702,8 +701,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             <li>
               <strong>Compile</strong> spends {INTRO_BYTE_COMBINE_COST} collected bits immediately to
               create a permanent Byte generator that produces on its own from then on. Capacity starts at{' '}
-              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and doubles with each
-              Capacity upgrade, up to the last storage pool’s limit.
+              {formatBitsInNearestUnit(getStoragePoolMemoryBounds(1).startBits)} and each Capacity
+              upgrade makes it ten times bigger for the price of what it holds now, up to the last storage pool’s limit.
             </li>
             <li>
               <strong>Fill speed</strong> stays at 1× through KB. The Data Stream’s Bitrate and each
@@ -715,10 +714,8 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
               and Data Lake transfers.
             </li>
             <li>
-              <strong>Upgrade Capacity</strong> doubles Capacity. <strong>Upgrade Bitrate</strong> makes
-              future upgrades run faster. On the first trip to 1 KiB, Capacity upgrades cost more as you
-              climb, so buying Bitrate can shorten the longer ones. After the first unlock, the costs
-              are your current Capacity and Bitrate level respectively. Only one upgrade runs at a time.
+              <strong>Upgrade Capacity</strong> multiplies Capacity by ten and costs the Capacity you had.
+              <strong> Upgrade Bitrate</strong> makes future upgrades run faster. Only one upgrade runs at a time.
               Tap to start without paying up front. The bar draws bits from the Data Stream Buffer
               over time, ahead of everything else, and the upgrade applies when the bar fills. Base Bitrate is (Bitrate level in Bytes)
               <sup>exponent</sup> per second and can never exceed Capacity<sup>exponent</sup>, so raise
@@ -790,7 +787,7 @@ const InfoPage = ({ focus = null, game, tabletSinglePage = false }) => {
             Appears on the Foundry screen once the Data Stream’s Capacity reaches{' '}
             {formatBitsInNearestUnit(INTRO_DISK_UNLOCK_CAPACITY)}. There are ten pools (KB … QB), all fed
             by the shared Data Stream — earlier pools take their share of its bitrate first. Pool N
-            appears once Capacity reaches 1024<sup>N</sup> Bytes (1 KiB, 1 MiB, …), whatever disks you
+            appears once Capacity reaches 1,000<sup>N</sup> Bytes (1 KB, 1 MB, …), whatever disks you
             have built.
           </p>
 
