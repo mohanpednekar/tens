@@ -121,7 +121,10 @@ debit is retried only with the same receipt identity. Account scope/lease epoch
 change, loss of confirmed game connectivity, or denial ends the round without
 publishing a result. A confirmed debit is not rolled back after a started
 admission. Until the multi-peer protocol has a real agreed admission barrier,
-friends rounds and free practice are unavailable in the canonical preview.
+friends rounds remain unavailable in the canonical preview. The single free
+round uses its own exact account receipt with the same countdown boundary,
+acknowledgement and full-time replay; local introductory flags never determine
+canonical eligibility.
 Neither phone nor Watch claims competitive results are server verified.
 
 The Watch embeds the very same compile-time rollout constant in its rules

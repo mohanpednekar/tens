@@ -59,8 +59,12 @@ function RoundBoundary({ active, children }) {
   useLayoutEffect(() => {
     if (!active) return undefined
     const screen = ref.current
-    screen?.showModal()
-    return () => { if (screen?.open) screen.close() }
+    if (typeof screen?.showModal === 'function') screen.showModal()
+    else screen?.setAttribute('open', '')
+    return () => {
+      if (screen?.open && typeof screen.close === 'function') screen.close()
+      else screen?.removeAttribute('open')
+    }
   }, [active])
   return active
     ? <RoundScreen ref={ref} aria-label="Active Min It round" onCancel={event => event.preventDefault()}>{children}</RoundScreen>
@@ -252,7 +256,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const [intro, setIntro] = useState(() => canonical ? null : readIntro())
   const [freeRun, setFreeRun] = useState(false)
   const showIntro = !canonical && (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
-  const freeAvailable = !canonical && (friends || allowPractice || allowBots) && intro !== 'played'
+  const freeAvailableLegacy = !canonical && (friends || allowPractice || allowBots) && intro !== 'played'
   const saveIntro = useCallback(next => {
     setIntro(next)
     try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
@@ -260,6 +264,8 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const [elapsed, setElapsed] = useState(0)
   const [matchClock, setMatchClock] = useState(0)
   const [attempts, setAttempts] = useState(null)
+  const freeAvailable = canonical ? attempts?.practiceUsed === false : freeAvailableLegacy
+  const [practiceAdmitting, setPracticeAdmitting] = useState(false)
   const [match, setMatch] = useState(null)
   const [joinCode, setJoinCode] = useState('')
   const [notice, setNotice] = useState('')
@@ -270,6 +276,13 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const canonicalBank = useRef(null)
   const canContinue = useCallback(() => !canonical ||
     (navigator.onLine !== false && !document.hidden && Boolean(onlineSession?.scope())), [canonical, onlineSession])
+  const sameScope = useCallback(startingScope => {
+    if (!canContinue() || !startingScope) return false
+    const current = onlineSession?.scope()
+    return Boolean(current && startingScope.accountToken === current.accountToken &&
+      startingScope.playerToken === current.playerToken && startingScope.writer === current.writer &&
+      startingScope.writerEpoch === current.writerEpoch)
+  }, [canContinue, onlineSession])
   const applyCanonicalBank = useCallback(result => {
     const minute = result?.ok ? result.status?.minute : null
     canonicalBank.current = minute ?? null
@@ -304,6 +317,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const frame = match?.frame
   const playingPractice = Boolean(run && !run.finished)
   const practiceStartAt = run?.startedAt
+  const practiceProblem = run?.problem
   const playingMatch = match?.phase === 'play'
   const fullRound = playingPractice || playingMatch || practiceFinished || matchFinished
   useLayoutEffect(() => {
@@ -311,7 +325,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     return () => onRoundActive?.(false)
   }, [fullRound, onRoundActive])
 
-  useEffect(() => () => session.current?.close(), [])
+  useEffect(() => () => { session.current?.close(); practiceClock.current = null }, [])
 
   useEffect(() => {
     if (!playingPractice) return undefined
@@ -319,7 +333,43 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       const clock = practiceClock.current
       if (!clock) return
       const stamp = readClock(clock)
-      if (clock.freePending && stamp >= practiceStartAt) {
+      if (canonical) {
+        const failPractice = () => {
+          if (practiceClock.current !== clock) return
+          practiceClock.current = null
+          setRun(null)
+          setPracticeAdmitting(false)
+          setNotice('The online free round could not continue. Reconnect to check your attempts.')
+          void refreshCanonical()
+        }
+        if (!sameScope(clock.scope)) { failPractice(); return }
+        if (!clock.confirmed && stamp >= practiceStartAt) {
+          if (clock.pending) return
+          clock.pending = true
+          setElapsed(practiceStartAt)
+          setPracticeAdmitting(true)
+          // The free-use receipt is spent only at the countdown boundary.
+          // The board remains immutable until this exact receipt is confirmed.
+          void (async () => {
+            try {
+              let result = await onlineAccount.spendFreePractice(clock.requestId)
+              if (!result.ok && result.reason === 'commit_unconfirmed' && sameScope(clock.scope)) {
+                result = await onlineAccount.spendFreePractice(clock.requestId)
+              }
+              if (practiceClock.current !== clock) return
+              applyCanonicalBank(result)
+              if (result.ok !== true || result.accepted !== true || !sameScope(clock.scope)) { failPractice(); return }
+              // Retain the exact original problem and give the entire minute.
+              Object.assign(clock, liveClock(), { confirmed: true, pending: false })
+              setElapsed(0)
+              setRun(startMinute(practiceProblem, 0))
+              setPracticeAdmitting(false)
+            } catch { failPractice() }
+          })()
+          return
+        }
+        if (!clock.confirmed && clock.pending) return
+      } else if (clock.freePending && stamp >= practiceStartAt) {
         clock.freePending = false
         saveIntro('played')
       }
@@ -332,7 +382,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       clearInterval(timer)
       document.removeEventListener('visibilitychange', step)
     }
-  }, [playingPractice, practiceStartAt, saveIntro])
+  }, [playingPractice, practiceStartAt, practiceProblem, saveIntro, canonical, sameScope, onlineAccount, applyCanonicalBank, refreshCanonical])
 
   useEffect(() => {
     if (!playingMatch) return undefined
@@ -355,7 +405,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     if (canonical) {
       // Periodic authority reads; monotonic interpolation is presentation
       // only and can never make a locally earned attempt spendable.
-      const sync = () => { if (!document.hidden && !session.current) void refreshCanonical() }
+      const sync = () => { if (!document.hidden && !session.current && !practiceClock.current) void refreshCanonical() }
       sync()
       const resync = setInterval(sync, 60_000)
       document.addEventListener('visibilitychange', sync)
@@ -396,14 +446,20 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
 
   const open = (free = false) => {
     if (free ? !freeAvailable : !allowPractice) return
-    const round = startMinute(getMinuteProblem(Date.now()), MINUTE_COUNTDOWN_MS)
-    practiceClock.current = { ...liveClock(), freePending: free }
+    const scope = canonical ? onlineSession?.scope() : null
+    if (canonical && (!free || !scope || !sameScope(scope) || !canonicalBank.current || practiceClock.current)) return
+    const round = startMinute(getMinuteProblem(canonical ? canonicalBank.current.observedAt : Date.now()), MINUTE_COUNTDOWN_MS)
+    practiceClock.current = canonical
+      ? { ...liveClock(), scope, requestId: crypto.randomUUID(), confirmed: false, pending: false }
+      : { ...liveClock(), freePending: free }
+    setPracticeAdmitting(false)
     setElapsed(0)
     setFreeRun(free)
     setRun(round)
   }
 
   const tapPractice = id => {
+    if (!practiceClock.current || (canonical && (!practiceClock.current.confirmed || !sameScope(practiceClock.current.scope)))) return
     const stamp = readClock(practiceClock.current)
     setElapsed(stamp)
     setRun(current => playMinute(current, id, stamp))
@@ -419,13 +475,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     }
     const requestId = canonical ? crypto.randomUUID() : null
     const startingScope = canonical ? onlineSession?.scope() : null
-    const sameRoundScope = () => {
-      if (!canContinue() || !startingScope) return false
-      const current = onlineSession?.scope()
-      return Boolean(current && startingScope.accountToken === current.accountToken &&
-        startingScope.playerToken === current.playerToken && startingScope.writer === current.writer &&
-        startingScope.writerEpoch === current.writerEpoch)
-    }
+    const sameRoundScope = () => sameScope(startingScope)
     const next = createMinuteSession({
       ...(canonical ? {
         canContinue: sameRoundScope,
@@ -457,13 +507,14 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     session.current = null
     setMatch(null)
     practiceClock.current = null
+    setPracticeAdmitting(false)
     setRun(null)
     setNotice('')
     if (canonical) void refreshCanonical()
   }
 
   const exitPractice = () => {
-    if (practiceClock.current && readClock(practiceClock.current) < practiceStartAt) reset()
+    if (practiceClock.current && !practiceClock.current.pending && readClock(practiceClock.current) < practiceStartAt) reset()
   }
 
   const exitBot = () => {
@@ -543,7 +594,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
             {allowPractice && <LobbyKey variant={freeAvailable ? 'neutral' : 'primary'} onClick={() => open()}>Start practice</LobbyKey>}
           </Actions>
         </LobbyModule>}
-        {canonical && <Meta>Bot rounds use your online attempt bank. Friends and practice are not yet available in this internal preview.</Meta>}
+        {canonical && <Meta>Bot rounds use your online attempt bank. Friends matches are not yet available in this internal preview.</Meta>}
         {!friends && !allowBots && <Meta>Practice preview. Live matches are not available in this build.</Meta>}
       </LobbyDeck>}
       {match?.phase === 'waiting' && <Lobby>
@@ -584,7 +635,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {run && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={run.problem.profile} balance={run.game.resources[MONEY_ID]} score={run.score} objective={run.problem.objective} remaining={run.remaining}
           factory={getMinuteFactory(run)} prepMs={Math.max(0, run.startedAt - elapsed)}
-          timeLeft={getMinuteTimeLeft(run, elapsed)} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} onExitPrep={playingPractice ? exitPractice : undefined} />
+          timeLeft={getMinuteTimeLeft(run, elapsed)} waiting={canonical && practiceAdmitting} choices={playingPractice ? getMinuteChoices(run) : null} onTap={tapPractice} onExitPrep={playingPractice && !practiceAdmitting ? exitPractice : undefined} />
         {practiceFinished && <Lobby>
           <Meta tabIndex={-1} ref={resultHeading}>Round complete</Meta>
           <p>{freeRun ? 'Free round score:' : 'Practice score:'} <strong>{formatMetric(run.score, run.problem.objective.measure)}</strong></p>
