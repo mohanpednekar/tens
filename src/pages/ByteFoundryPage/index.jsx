@@ -25,7 +25,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
-import PageHeader, { HelpDisclosure } from 'components/PageHeader'
+import PageHeader from 'components/PageHeader'
 import { isGuideSeen } from 'game/guides'
 import PoolFlushRecovery from 'components/PoolFlushRecovery'
 
@@ -1418,7 +1418,17 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           offlineProgress={offlineProgress}
         />
       )}
-      <PageHeader title="Byte Foundry" />
+      <PageHeader title="Byte Foundry" help={intro.byteCreated ? [
+        ['Bits', 'Your money. The Data Stream collects them on its own.'],
+        ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
+        ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
+        ['Upgrades', isIntroUpgradePacingActive(intro) ? 'They take your stored bits at once, then new ones as they arrive.' : 'They draw bits from the stream until their bar fills.'],
+        ...(storageRevealed ? [
+          ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
+          ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
+        ] : []),
+        ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
+      ] : undefined} />
       <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
       {/* Power lives behind the Data tab, which is easy to miss: offer it until its guide has been read. */}
       {onOpenPower && showPower && !isGuideSeen(state, 'power') && isAchievementConditionMet(state, { kind: 'powerPageUnlocked' }) && (
@@ -1864,19 +1874,6 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </SidePanelItem>
         )
       })}
-      {intro.byteCreated && (
-        <HelpDisclosure items={[
-          ['Bits', 'Your money. The Data Stream collects them on its own.'],
-          ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
-          ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
-          ['Upgrades', isIntroUpgradePacingActive(intro) ? 'They take your stored bits at once, then new ones as they arrive.' : 'They draw bits from the stream until their bar fills.'],
-          ...(storageRevealed ? [
-            ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
-            ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
-          ] : []),
-          ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
-        ]} />
-      )}
       {resetDialog}
     </RootDiv>
   )

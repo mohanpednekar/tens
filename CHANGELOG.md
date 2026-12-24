@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A ❓ How it works panel on the Byte Foundry and Byte Factory explains what each thing is and how they connect.
+- A ? button in the top corner of the Byte Foundry and Byte Factory opens How it works: what each thing is and how they connect.
 - A locked Buy button now shows how long until you can afford it.
 - The first disk now installs free with one tap.
 

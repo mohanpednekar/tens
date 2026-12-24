@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useAppPortalHost } from 'components/AppPortalHost'
 import styled from 'styled-components'
 
-// Non-modal details popover anchored under a clicked speed figure. Portaled to <body> with fixed
+// Non-modal details popover anchored under a clicked speed figure or the page header's "?" button (children). Portaled to <body> with fixed
 // positioning so no tile's stacking/pointer-events rules clip it. Closes on any pointer press or
 // scroll/wheel/touch-move outside itself, Escape, or a resize; the anchor's own click toggles it, so
 // a press on the anchor is not treated as "outside" (a scroll gesture over it is).
@@ -63,7 +63,7 @@ const Note = styled.p`
 const VIEWPORT_GUTTER = 8
 const ANCHOR_GAP = 6
 
-const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
+const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note, children }) => {
   const portalHost = useAppPortalHost()
   const panelRef = useRef(null)
   const [position, setPosition] = useState(null)
@@ -145,14 +145,16 @@ const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
       onClick={event => event.stopPropagation()}
     >
       <Heading>{title}</Heading>
-      <Rows>
-        {rows.map(({ label, value }) => (
-          <div key={label} style={{ display: 'contents' }}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </Rows>
+      {children ?? (
+        <Rows>
+          {rows.map(({ label, value }) => (
+            <div key={label} style={{ display: 'contents' }}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </Rows>
+      )}
       {note && <Note>{note}</Note>}
     </Panel>,
     portalHost,
