@@ -459,7 +459,8 @@ const GAME_SERVICES_MAX_RETRIES = 10
         // 2s catch-up threshold) so production continues; only visible ticks count as active play.
         // Credit the real time since the last tick: browsers fire a hidden tab's timer about once a
         // second, so counting one TICK_RATE_MS per call would run the game at a tenth of its pace.
-        const elapsed = Math.max(TICK_RATE_MS / 1000, gapSeconds <= BACKGROUND_TICK_GAP_THRESHOLD_SECONDS ? gapSeconds : 0)
+        const throttled = gapSeconds > (TICK_RATE_MS * 2) / 1000 && gapSeconds <= BACKGROUND_TICK_GAP_THRESHOLD_SECONDS
+        const elapsed = throttled ? gapSeconds : TICK_RATE_MS / 1000
         const isActivePlay = document.visibilityState === 'visible' && !restoringSandbox
         if (gapSeconds <= BACKGROUND_TICK_GAP_THRESHOLD_SECONDS && backgroundGame.current) {
           const backgroundBatch = autobuyerBatchFor(backgroundGame.current.buyUnitMode)

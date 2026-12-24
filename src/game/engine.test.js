@@ -1690,20 +1690,36 @@ describe('Upgrade Data Stream arming (isMemoryCapacityUpgradeArmable)', () => {
     expect(pickIntroCapacityMilestone(atCap)).toBe(atCap)
   })
 
-  it('starts the upgrade at any fill and pours the stored bits straight in', () => {
+  it('starts the upgrade at any fill, even a full Buffer, without changing Capacity yet', () => {
     expect(pickIntroCapacityMilestone(armState(0)).intro.capacityUpgradeQueued).toBe(true)
-    const after = pickIntroCapacityMilestone(armState(capacity / 4))
-    expect(after.intro).toMatchObject({ capacityUpgradeQueued: true, capacity, capacityUpgradeProgress: capacity / 4, bits: 0 })
+    const state = armState(capacity)
+    expect(isMemoryCapacityUpgradeArmable(state)).toBe(true)
+    const after = pickIntroCapacityMilestone(state)
+    expect(after.intro).toMatchObject({ capacityUpgradeQueued: true, capacity, bits: capacity })
     expect(isMemoryCapacityUpgradeArmable(after)).toBe(false)
   })
 
-  it('completes at once from a Buffer holding the whole cost', () => {
-    const after = pickIntroCapacityMilestone(armState(capacity))
-    expect(after.intro).toMatchObject({ capacityUpgradeQueued: false, capacity: capacity * 2, bits: 0 })
+  it('pours the stored bits straight in during the opening, completing at once when they cover the cost', () => {
+    const opening = bits => withIntro(createInitialGameState(), { bits, capacity: 80, byteCreated: true })
+    const cost = getTimedCapacityUpgradeCostBits(opening(0).intro)
+    expect(pickIntroCapacityMilestone(opening(3)).intro).toMatchObject({ capacityUpgradeQueued: true, capacityUpgradeProgress: 3, bits: 0 })
+    expect(pickIntroCapacityMilestone(opening(cost)).intro).toMatchObject({ capacityUpgradeQueued: false, capacity: 800, bits: 0 })
+  })
+
+  it('holds back at most half the stream for an armed disk, and nothing for one that cannot draw', () => {
+    const base = { byteCreated: true, mainGameUnlocked: true, capacity: 8192, speedCapacity: 8192, bits: 100000, capacityUpgradeQueued: true, capacityUpgradeProgress: 0 }
+    const pulled = extra => tickCapacityUpgradeDrain(0.1)(withIntro(createInitialGameState(), { ...base, ...extra })).intro.capacityUpgradeProgress
+    const plain = pulled({})
+    // Plenty banked: the reservation never slows a bar that has stored bits to draw on.
+    expect(pulled({ diskBuildQueued: true })).toBeCloseTo(plain)
+    const starved = extra => pulled({ bits: plain, ...extra })
+    expect(starved({ diskBuildQueued: true })).toBeCloseTo(plain / 2)
+    // Nine 1 KB disks built and the 10 KB size needs more Capacity than this: the build cannot draw.
+    expect(starved({ diskBuildQueued: true, unlockedDiskSteps: 2, disksBuiltTotal: { 8000: 9 } })).toBeCloseTo(plain)
   })
 
   it("pulls base Speed at a constant 1x (no fill multiplier) from the Buffer into the bar", () => {
-    const started = withIntro(pickIntroCapacityMilestone(armState(0)), { bits: capacity / 2 })
+    const started = pickIntroCapacityMilestone(armState(capacity / 2))
     const rate = getIntroProductionRate(started.intro)
     const after = tickCapacityUpgradeDrain(1)(started)
     expect(after.intro.capacityUpgradeProgress).toBeCloseTo(rate)
@@ -1718,7 +1734,7 @@ describe('Upgrade Data Stream arming (isMemoryCapacityUpgradeArmable)', () => {
   })
 
   it('does not pause pool-buffer fill or tier01 auto-invest while upgrading', () => {
-    const started = withIntro(pickIntroCapacityMilestone(armState(0)), { bits: capacity / 2 })
+    const started = pickIntroCapacityMilestone(armState(capacity / 2))
     expect(tickPoolBufferFill(1)(started)).not.toBe(started)
   })
 

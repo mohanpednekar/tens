@@ -3200,7 +3200,7 @@ describe('Buy max mode', () => {
 
     const buyMaxButton = screen.getByRole('button', { name: /^Buy 2 full levels/ })
     // Icon slot (aria-hidden): 🛒 + completed levels (0) with Buy max's +n suffixed straight on.
-    expect(buyMaxButton.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 Buy \+2$/)
+    expect(buyMaxButton.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 0\+2$/)
     await user.click(buyMaxButton)
     const kilobytesPanel = screen.getByLabelText(`${kilobytes.name} layer`)
     expect(within(kilobytesPanel).getByRole('progressbar', { name: `${kilobytes.name} cost-block progress` }))
@@ -3224,8 +3224,8 @@ test('a running Capacity upgrade shows percent on the first line, from → to ca
   // The draw rate (base Speed, constant 1x) shows at the right, like the other speed readouts.
   expect(running).toHaveTextContent(/📶 [\d.]+ \w+\/s/)
   expect(running.querySelector('[title^="Upgrade draw at a constant 1x"]')).not.toBeNull()
-  // The ETA is linear: what the stored bits didn't cover / base Speed (constant 1x, no fill multiplier).
-  const emptyBarSeconds = 600 / getIntroProductionRate({ capacity: 1000, byteCreated: true })
+  // Empty-bar ETA is linear: cost / base Speed (constant 1x, no fill multiplier).
+  const emptyBarSeconds = 1000 / getIntroProductionRate({ capacity: 1000, byteCreated: true })
   const expectedTimeText = formatOfflineDuration(Math.max(1, Math.ceil(emptyBarSeconds)))
   expect(running).toHaveTextContent(`⏳ ${expectedTimeText}`)
 

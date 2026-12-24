@@ -25,8 +25,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
-import PageHeader from 'components/PageHeader'
-import HelpDisclosure from 'components/HelpDisclosure'
+import PageHeader, { HelpDisclosure } from 'components/PageHeader'
 import { isGuideSeen } from 'game/guides'
 import PoolFlushRecovery from 'components/PoolFlushRecovery'
 
@@ -1220,7 +1219,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
     <Button aria-label="install first disk" onClick={actions.installStarterDisk} type="button" variant="info" $pulse>
       <MilestoneButtonContent>
         <span>💾 Install {formatDiskSize(diskSize)} Disk</span>
-        <MilestoneCostLine>Free · opens the Factory</MilestoneCostLine>
+        <MilestoneCostLine>Free · ready at once</MilestoneCostLine>
       </MilestoneButtonContent>
     </Button>
   )
@@ -1866,10 +1865,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           ['Bits', 'Your money. The Data Stream collects them on its own.'],
           ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
           ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
-          ['Upgrades', 'They take your stored bits at once, then new ones as they arrive.'],
+          ['Upgrades', intro.mainGameUnlocked ? 'They draw bits from the stream until their bar fills.' : 'They take your stored bits at once, then new ones as they arrive.'],
           ...(storageRevealed ? [
             ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
-            ['Disks', 'Built from pool data. Each fills itself, then completes a Factory level for free.'],
+            ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
           ] : []),
           ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
         ]} />

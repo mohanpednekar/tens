@@ -1183,8 +1183,8 @@ test('the Buy button shows the tier\'s completed-level count beside the cart ico
   render(<App />)
 
   const buy = within(screen.getByLabelText(/^kilobytes layer$/i)).getByRole('button', { name: /^buy/i })
-  // The icon slot (aria-hidden; the accessible name carries the full sentence) holds 🛒 Buy.
-  expect(buy.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 Buy$/)
+  // The icon slot (aria-hidden; the accessible name carries the full sentence) holds 🛒 + level.
+  expect(buy.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 3$/)
 })
 
 test('a tickspeed multiplier level speeds up delivery frequency, not the amount per delivery or autobuyer purchase frequency', async () => {
@@ -3761,13 +3761,14 @@ test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacit
 })
 
 test('a rebuild below 1 KiB still pays current Capacity to raise it ten-fold', () => {
+  // After the first disk no stored bits pour in: the bar drains at Bitrate.
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
-  // The 8 stored bits cover the whole cost, so it lands at once.
+  act(() => { vi.advanceTimersByTime(2_500) })
   expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '80')
   expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('10 B')
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
@@ -3802,8 +3803,7 @@ test('starting Upgrade Data Stream turns the same button into an inert progress 
   const running = screen.getByRole('region', { name: /^upgrade capacity$/i })
   expect(running).toHaveTextContent(/Upgrading/)
   expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
-  // The 400 stored bits pour straight in.
-  expect(screen.getByRole('progressbar', { name: /data stream upgrade progress/i })).toHaveAttribute('aria-valuenow', '40')
+  expect(screen.getByRole('progressbar', { name: /data stream upgrade progress/i })).toHaveAttribute('aria-valuenow', '0')
   expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.capacityUpgradeQueued).toBe(true)
 
   unmount()

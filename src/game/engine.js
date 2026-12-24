@@ -2704,6 +2704,23 @@ export const formatOfflineDuration = totalSeconds => {
   return `${secs}s`
 }
 
+// Money (Bits) per second from KB at the current multipliers — the same factors tickGame applies to a
+// delivery. Money only comes from tier01, so this is what an unaffordable Buy is waiting on.
+export const getMoneyPerSecond = state => {
+  const tier = TIER_DEFINITIONS[0]
+  const purgeBonusCount = state.prestigeSpeedBonusUnlocked ? clampNonNegative(state.purge?.count ?? 0) : 0
+  const flatRate = getChallengeEffectTier(state, 'flatRate') === tier.id
+  const perDelivery = Math.floor((state.owned?.[tier.id] ?? 0)
+    * getPlaytimeProductionMultiplier(state) * getAchievementProductionMultiplier(state) * getDailyStreakMultiplier(state)
+    * (1 + purgeBonusCount * PRESTIGE_SPEED_BONUS_PER_PURGE)
+    * getTierScaleUpMultiplier(state, tier.id)
+    * (flatRate ? 1 : getPurchaseMilestoneMultiplier(state.purchaseLevels?.[tier.id] ?? 1, getLevelMultiplierBase(state)))
+    * getChallengeProductionMultiplier(state, tier.id)
+    * getFactoryTierBoostMultiplier(state.intro, TIER_INDEX_BY_ID[tier.id] + 1)
+    * getComputeFlopsTierProductionMultiplier(state, tier.id))
+  return perDelivery * BITS_PER_BYTE / getEffectiveTierTickSpeedSeconds(state, tier.id)
+}
+
 export const getTierSpendableAmount = (state, tier) =>
   state.resources[tier.costResourceId] ?? 0
 
@@ -4348,23 +4365,29 @@ const advanceTimedIntroUpgrade = (state, draw, fundedBits, bufferBitsSpent) => {
   return complete ? doubleIntroCapacity(next) : next
 }
 
-// Bits an armed disk build needs this tick. While only the first (KB) pool is live its Staging gets them
-// before an upgrade bar does, so Upgrade Capacity / Bitrate can't stall a disk the player asked for.
-const getArmedDiskReservationBits = (state, elapsedSeconds) => {
-  if (!state.intro.diskBuildQueued || getVisibleStoragePoolCount(state) !== 1) return 0
+// Bits held back from an upgrade bar this tick for a disk build the player armed, so Upgrade Capacity /
+// Bitrate can't stall it: only in the KB-pool phase, only while the build can actually draw, and never
+// more than half of what arrives, so the upgrade keeps moving too.
+const getArmedDiskReservationBits = (state, draw, elapsedSeconds) => {
+  const { intro } = state
+  if (!intro.diskBuildQueued || intro.diskBuildQueuedByReplay || getVisibleStoragePoolCount(state) !== 1) return 0
+  if (!isProvisionDiskTurnAvailable(state)) return 0
   const room = Math.max(0, getPoolBufferCapacity(state, 1) - getPoolBufferBits(state, 1))
-  return Math.min(room, getPoolAvailableFillRate(state, 1) * getPoolRefillMultiplier(state, 1) * elapsedSeconds)
+  const poolRate = getPoolAvailableFillRate(state, 1) * getPoolRefillMultiplier(state, 1)
+  return Math.min(room, Math.min(poolRate, draw.rate / 2) * elapsedSeconds)
 }
 
 const pullBitsIntoTimedIntroUpgrade = (state, draw, elapsedSeconds) => {
-  const spendable = state.intro.bits - getArmedDiskReservationBits(state, elapsedSeconds)
+  const spendable = state.intro.bits - getArmedDiskReservationBits(state, draw, elapsedSeconds)
   const pull = Math.max(0, Math.min(spendable, draw.rate * elapsedSeconds, draw.cost - draw.progress))
   return advanceTimedIntroUpgrade(state, draw, pull, pull)
 }
 
-// Starting an upgrade pours in every stored bit at once, so saving up pays off; the rest arrives
-// through the per-tick drain at Bitrate pace.
+// In the opening (before the first disk, under 1 KiB) starting an upgrade pours in every stored bit at
+// once, so saving up pays off; the rest arrives through the per-tick drain at Bitrate pace. Later
+// upgrades are unchanged.
 const pourStoredBitsIntoUpgrade = state => {
+  if (!isIntroUpgradePacingActive(state.intro)) return state
   const draw = getRunningUpgradeDraw(state.intro)
   const pour = Math.max(0, Math.min(state.intro.bits, draw.cost - draw.progress))
   return pour > 0 ? advanceTimedIntroUpgrade(state, draw, pour, pour) : state
@@ -5009,13 +5032,6 @@ export const getDiskSizesToShow = state => {
 export const isProvisionDiskTurnAvailable = state =>
   isProvisionDiskAvailable(state) && !isDiskFillAvailable(state)
 
-// Starts (arms) the next Provision Disk build. Provisioning is BUFFER-FUNDED at a FIXED speed: the disk's cost is
-// getDiskProvisionPassesRequired(size) passes of `size` bits each, drawn from the pool buffer at the pool's BASE
-// Bandwidth (getStoragePoolBandwidth — never the fill multiplier; see tickQueuedDiskBuild). Progress lives in
-// diskProvisionPasses[size] (fractional passes) and is never lost — a pause (Disk Fill outranks it, empty buffer,
-// offline pool) just holds it. Arming is idempotent. No-op unless it is
-// Provision Disk's turn (isProvisionDiskTurnAvailable). Only ever one build at a time — only one size is ever
-// offered on the ladder. See docs/DESIGN_HISTORY.md ("Provision Disk: buffer-funded at a fixed speed, never fill-multiplied").
 // The very first disk is already on the workbench: once Storage opens it installs on a tap, with no
 // Staging wait, and opens the Factory.
 export const isStarterDiskAvailable = state => {
@@ -5040,6 +5056,13 @@ export const installStarterDisk = state => {
   })
 }
 
+// Starts (arms) the next Provision Disk build. Provisioning is BUFFER-FUNDED at a FIXED speed: the disk's cost is
+// getDiskProvisionPassesRequired(size) passes of `size` bits each, drawn from the pool buffer at the pool's BASE
+// Bandwidth (getStoragePoolBandwidth — never the fill multiplier; see tickQueuedDiskBuild). Progress lives in
+// diskProvisionPasses[size] (fractional passes) and is never lost — a pause (Disk Fill outranks it, empty buffer,
+// offline pool) just holds it. Arming is idempotent. No-op unless it is
+// Provision Disk's turn (isProvisionDiskTurnAvailable). Only ever one build at a time — only one size is ever
+// offered on the ladder. See docs/DESIGN_HISTORY.md ("Provision Disk: buffer-funded at a fixed speed, never fill-multiplied").
 export const provisionDisk = state => {
   if (!isProvisionDiskTurnAvailable(state)) return state
   if (state.intro.diskBuildQueued) return state

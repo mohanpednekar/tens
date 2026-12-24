@@ -270,8 +270,8 @@ progress resets per cycle (the Data Stream balance is kept). Nothing here ever f
   decaying 1%/s. Existing Data Stream bonuses can still affect production and upgrade drains until they expire; pool ping →
   Provision Disk draw, read-cache flush, write-cache merges, lower-size rebuild, Data Lake drain (`getPoolTapMultiplier`).
 - **Opening pacing:** below 1 KiB Upgrade Capacity is ×10 (`getNextIntroCapacity`: 1 B → 10 B → 100 B → 1 KiB; owner's call).
-  Starting any Data Stream upgrade pours the stored bits in at once (`pourStoredBitsIntoUpgrade`); the rest drains at Bitrate.
-  In the KB-pool phase an armed disk build gets the stream before an upgrade bar. The first disk installs free
+  In the opening only, starting a Data Stream upgrade pours the stored bits in at once (`pourStoredBitsIntoUpgrade`).
+  In the KB-pool phase a player-armed, runnable disk build takes up to half the stream from an upgrade bar. The first disk installs free
   (`installStarterDisk`) and unlocks the Factory.
 - **Standing rule — from 1 KiB on, `intro.capacity` keeps doubling plainly in binary** (IEC `KiB`/`MiB`, step 1024);
   non-binary (SI-clean/decade-power) transforms are for storage-pool-scoped values only

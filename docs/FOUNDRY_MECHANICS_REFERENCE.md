@@ -2,7 +2,7 @@
 
 The first Ping opens the Byte Generator and awards Hello, World. Its toast announces the unlock; the short story beat asks the player to fill it. Ping supplies the first eight bits; Compile starts automatic production.
 
-After the Compile guide, the current mission shows the next Data Stream Capacity doubling on the path to 1 KiB. The mission meter counts finished Capacity doublings toward 1 KiB; partial upgrade funding remains on the upgrade control, and Bitrate upgrades do not advance the count. At 1 KiB the game awards **Kibi, not Kilo** and unlocks Storage Pools. The mission then asks the player to provision their first disk; completing that disk unlocks the Factory and shows how Storage funds it. A Reformat keeps the badge but the pools resume operating only when their Capacity is restored. When Upgrade Bitrate is available, the mission points out that it speeds up Capacity upgrades. No reward is introduced. Each mission is shown once while it is new: it is recorded as done after another mission replaces it, and a done mission is not shown again.
+After the Compile guide, the current mission shows the next Data Stream Capacity step (×10, `getNextIntroCapacity`) on the path to 1 KiB. The mission meter counts finished Capacity upgrades toward 1 KiB; partial upgrade funding remains on the upgrade control, and Bitrate upgrades do not advance the count. At 1 KiB the game awards **Kibi, not Kilo** and unlocks Storage Pools. The mission then asks the player to provision their first disk; completing that disk unlocks the Factory and shows how Storage funds it. A Reformat keeps the badge but the pools resume operating only when their Capacity is restored. When Upgrade Bitrate is available, the mission points out that it speeds up Capacity upgrades. No reward is introduced. Each mission is shown once while it is new: it is recorded as done after another mission replaces it, and a done mission is not shown again.
 
 Full prose reference for the Byte Foundry / Storage / Data Lake / Boosters mechanics and the
 `ByteFoundryPage` / `ComputePage` architecture entries. **Moved verbatim out of `CLAUDE.md`** (which
@@ -11,7 +11,7 @@ current-behavior source for those areas. Formula/field detail also lives in `ECO
 UI layout in `MAINPAGE_REFERENCE.md`; rationale in `DESIGN_HISTORY.md`. Update this file in the same
 commit as any change to the mechanics it describes.
 
-At the first Storage reveal, the Provision Disk card explains that the pool funds the build and a
+At the first Storage reveal the first disk installs free on one tap (`installStarterDisk`, only before the Factory and before any disk was ever built), which latches the Factory open. Starting an upgrade in this opening pours the stored bits in at once; later, a player-armed disk build in the KB-pool phase takes up to half the stream from an upgrade bar. The Build Disk card explains that the pool funds the build and a
 built disk fills from Foundry data. The Factory reveal and Manual then show how a full disk funds a
 matching, untouched Factory level and refills.
 

@@ -78,7 +78,8 @@ export const GUIDE_DEFINITIONS = [
   opening,
   openingPrelude,
   {
-    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.47.0',
+    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: 'next',
+    whatsNew: { next: 'Opening Capacity upgrades now multiply by ten and take your stored bits at once.' },
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
@@ -88,7 +89,7 @@ export const GUIDE_DEFINITIONS = [
   },
   {
     id: 'storage', introducedIn: '0.11.0', updatedIn: 'next',
-    whatsNew: { next: 'Your first disk now installs free with one tap and opens the Factory.' },
+    whatsNew: { next: 'Your first disk now installs free with one tap.' },
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
       step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool, which builds disks. Tap Install 1 KB disk: the first one is free.', '💾'),

@@ -11,12 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - A ❓ How it works panel on the Byte Foundry and Byte Factory explains what each thing is and how they connect.
 - A locked Buy button now shows how long until you can afford it.
-- The first disk installs free with one tap and opens the Factory.
+- The first disk now installs free with one tap.
 
 ### Changed
 
 - Reaching 1 KiB takes three ×10 Capacity upgrades instead of ten doublings, so the opening is about a minute.
-- Data Stream upgrades take your stored bits at once, so saving up pays off.
+- Before your first disk, Data Stream upgrades take your stored bits at once, so saving up pays off.
 - Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, "⚙ Faster" on tier speed, and "Tap to speed up" on pools.
 
 ### Fixed

@@ -35,7 +35,7 @@ const foundryMission = state => {
   if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) {
     return mission('buildFirstDisk', foundryPage, {
       title: 'Add your first disk',
-      hint: 'Tap Install 1 KB disk. It opens the Factory.',
+      hint: 'Tap Install 1 KB disk. It’s free.',
     })
   }
   const nextSize = getNextIntroCapacity(capacity)

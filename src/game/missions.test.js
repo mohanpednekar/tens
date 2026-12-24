@@ -64,7 +64,7 @@ describe('progression missions', () => {
     expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(2))
     const storage = foundry(INTRO_DISK_UNLOCK_CAPACITY)
     expect(getProgressionMission(storage)).toMatchObject({
-      page: 'foundry', now: { title: 'Add your first disk', hint: 'Tap Install 1 KB disk. It opens the Factory.' },
+      page: 'foundry', now: { title: 'Add your first disk', hint: 'Tap Install 1 KB disk. It’s free.' },
     })
     expect(getProgressionMission(builtFirstDisk())).toMatchObject({
       page: 'game', now: { action: 'Open the Factory' },

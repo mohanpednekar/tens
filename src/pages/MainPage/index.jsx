@@ -5,7 +5,7 @@ import { formatChallengeGoal, getChallengeBeneficiary } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatOfflineDuration, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getLifetimePurges, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatOfflineDuration, getMoneyPerSecond, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getLifetimePurges, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
 import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -13,7 +13,7 @@ import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
 import { getProgressionMission } from 'game/missions'
 import { useResetConfirmation } from 'components/ResetConfirmation'
-import PageHeader from 'components/PageHeader'
+import PageHeader, { HelpDisclosure } from 'components/PageHeader'
 import ItemDetails from 'components/ItemDetails'
 import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
@@ -63,7 +63,6 @@ import {
   BuyButtonCostLabel,
   UpgradeButton,
 } from 'pages/MainPage/styles'
-import HelpDisclosure from 'components/HelpDisclosure'
 
 const formatCost = (amount, resourceId) =>
   resourceId === MONEY_ID
@@ -262,12 +261,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const hideScreenTitle = Boolean(activeChallenge) || showTopPurgeBar || Boolean(game.goal)
     || getComputeBoostLanes(state.intro ?? {}).length > 0
   const lastTier = getEffectiveLastTier(state)
-  // Money arrives from KB only (tier01 credits whole Bytes), so this is what a locked Buy is waiting on.
-  const kbTier = TIER_DEFINITIONS[0]
-  const incomePerSecond = Math.floor((state.owned[kbTier.id] ?? 0) * prestigeBonus * achievementBonus
-    * getTierScaleUpMultiplier(state, kbTier.id)
-    * getPurchaseMilestoneMultiplier(state.purchaseLevels?.[kbTier.id] ?? 1, getLevelMultiplierBase(state))
-    * getChallengeProductionMultiplier(state, kbTier.id)) * BITS_PER_BYTE / getEffectiveTierTickSpeedSeconds(state, kbTier.id)
+  // What a locked Buy is waiting on.
+  const incomePerSecond = getMoneyPerSecond(state)
   const lastTierLevel = state.purchaseLevels?.[lastTier.id] ?? 1
   const lastTierUnlocked = isTierUnlocked(state)(lastTier)
 
@@ -804,14 +799,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       <TierColumns aria-hidden="true">
         <span>Tier · owned</span>
         <span>Speed up</span>
-        <span>Buy more</span>
-      </TierColumns>
-
-      {/* Names the two buttons on every tier row below. */}
-      <TierColumns aria-hidden="true">
-        <span>Tier · owned</span>
-        <span>Speed up</span>
-        <span>Buy more</span>
+        <span>Buy · levels done</span>
       </TierColumns>
 
       <TierList $tabletSinglePage={tabletSinglePage}>
@@ -998,7 +986,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
                 $secondaryProgress={availablePercent}
                 $pulse={canAfford}
               >
-                <BuyButtonIcon>{waitText ? `⏳ ${waitText}` : <>🛒 Buy{buyLevelQuantityText && <BuyLevelExtra> {buyLevelQuantityText}</BuyLevelExtra>}</>}</BuyButtonIcon>
+                <BuyButtonIcon>🛒 {formatAmount(completedLevels)}{buyLevelQuantityText && <BuyLevelExtra>{buyLevelQuantityText}</BuyLevelExtra>}{waitText && ` ⏳${waitText}`}</BuyButtonIcon>
                 <BuyButtonCostLabel>{formatCurrency(maxLevelsPreview.levels > 0 ? (maxLevelsPreview.partialQuantity > 0 ? maxLevelsPreview.partialCost : maxLevelsPreview.lastLevelCost) : displayCost)}</BuyButtonCostLabel>
                 <VisuallyHidden
                   role="progressbar"
@@ -1111,15 +1099,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       <HelpDisclosure items={[
         ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
         ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
-        ['🛒 Buy', 'Adds a unit. ⏳ shows how long until you can afford it. The fill is progress to the next level.'],
-        ['⚙ Faster', 'Spends units of that tier to make it deliver more often.'],
-        ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
-      ]} />
-
-      <HelpDisclosure items={[
-        ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
-        ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
-        ['🛒 Buy', 'Adds units. ⏳ shows how long until you can afford one. The fill is progress to the next level.'],
+        ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
         ['⚙ Faster', 'Spends units of that tier to make it deliver more often.'],
         ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
       ]} />
