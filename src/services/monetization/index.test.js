@@ -176,3 +176,16 @@ describe('MonetizationService', () => {
     expect(await without.getPrices(['themeBundle'])).toEqual({})
   })
 })
+
+it('never asynchronously initiates a cold web ad and preserves a ready user gesture', async () => {
+  const ads = fakeAds()
+  const service = createMonetizationService({ loadAds: async () => ads, webMode: true, demoAds: true })
+  expect((await service.showRewarded('offline_full_speed')).rewarded).toBe(false)
+  expect(ads.showRewarded).not.toHaveBeenCalled()
+  await service.init()
+  const result = service.showRewarded('offline_full_speed')
+  expect(ads.showRewarded).toHaveBeenCalledTimes(1)
+  expect((await result).rewarded).toBe(true)
+  expect(service.iapAvailable).toBe(false)
+  expect(service.removeAdsAvailable).toBe(false)
+})

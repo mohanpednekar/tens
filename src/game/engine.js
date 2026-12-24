@@ -1,6 +1,7 @@
 import { getFactoryTuningCost, getFactoryTuningLevel, normalizeFactoryTuning, normalizeFactoryTuningLevel } from './factoryTuning.js'
 import { ACHIEVEMENT_BY_ID, STORAGE_POOLS_ACHIEVEMENT_ID } from './layers.js'
 import { recordPrestige, validRunSeconds } from './prestigeHistory.js'
+import { recordReset } from './resetTrends.js'
 import { createPurgeDividend, getPurgeDividendNextCost, recordPurgeDividendRun, sanitizePurgeDividend, tickPurgeDividend } from './purgeDividend.js'
 import { ACCELERATE_REWARDED_START_COST_BYTES, ACCELERATE_START_COST_BYTES } from './layers.js'
 import {
@@ -1527,6 +1528,8 @@ const eraGameCore = state => {
       count: nextEraCount,
       startedAtActiveSeconds: activeSeconds,
       recentPrestiges: recordPrestige(state, 'reboot', nextEraCount, rebootSeconds),
+      // Reboot also ends an active Challenge, so unlike a Purge it starts a new cycle even from inside one.
+      ...(state.era?.resetTrends ? { resetTrends: recordReset(state.era.resetTrends, 'abandon', { purge: getLifetimePurges(state) + 1 }) } : {}),
     },
     eons: { balance: clampNonNegative(state.eons?.balance ?? 0) + eonsAwarded },
     hyperscalerCount: clampNonNegative(state.hyperscalerCount ?? 0),
@@ -8246,7 +8249,7 @@ export const exitChallenge = state => {
 // reference before the main game is unlocked or while production is frozen (Purge instead).
 export const restartPurge = state => {
   if (!state.intro?.mainGameUnlocked || isProductionFrozen(state)) return state
-  const reset = clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state))
+  const reset = withResetTrend(state, clearPurgeWait(startFactoryLadder(resetFactoryCycle(state, false), state)), 'abandon')
   if (!getActiveChallenge(state)) return reset
   return { ...reset, challenges: { ...state.challenges, activeSeconds: 0, run: createChallengeRun() } }
 }
@@ -8578,8 +8581,27 @@ export const normalizeOverclockFastCap = state => typeof state.overclockFastCapE
 const withinOverclockFastCap = state => !normalizeOverclockFastCap(state)
   && (state.scaleUpCount ?? 0) <= OVERCLOCK_FAST_SCALE_UP_CAP
 
+// Adds one reset to the Stats run history (game/resetTrends.js). `reset` is recordReset's.
+// Challenge, Sprint and Hackathon runs play by other rules, so they leave the history alone; the paused Factory's clock and
+// counts come back unchanged afterwards.
+const withResetTrend = (before, after, reset) => after === before || isIsolatedFactoryRun(before)
+  ? after
+  : {
+    ...after,
+    era: {
+      ...after.era,
+      resetTrends: recordReset(before.era?.resetTrends, reset, {
+        clock: clampNonNegative(before.purge?.cycleSeconds ?? 0),
+        purge: getLifetimePurges(before) + 1,
+        scaleUps: clampNonNegative(before.scaleUpCount ?? 0),
+        overclocked: getOverclockLevel(before) !== null,
+        restaged: clampNonNegative(before.lastTierXpConsumed ?? 0) > 0,
+      }),
+    },
+  }
+
 const scaleUpAndRecord = (state, recordQuick) => {
-  const next = restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state)))
+  const next = withResetTrend(state, restartBitRotGrace(state, withCacheWarm(state, scaleUpGameCore(state))), 'scaleUp')
   if (next === state) return state
   const used = recordMissionUse(next, 'scaleUp')
   return recordQuick ? recordQuickScaleUp(state, used) : used
@@ -8603,7 +8625,7 @@ export const overclockGame = state => {
   const next = { ...restartBitRotGrace(state, startFactoryLadder(core, state)),
     overclockFastCapExceeded: !withinOverclockFastCap(state),
   }
-  return detectAchievements(recordOverclockAchievementCounters(state, recordMissionUse(next, 'overclock')))
+  return detectAchievements(recordOverclockAchievementCounters(state, recordMissionUse(withResetTrend(state, next, 'overclock'), 'overclock')))
 }
 
 // Shared by actual claims and the paid head start. Only advance ladder progress:
@@ -8925,7 +8947,7 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
     .filter(tier => tier.id !== lastTierId)
     .map(tier => tier.id)
 
-  return {
+  return withResetTrend(state, {
     ...state,
     purge: { ...state.purge, xp: availableXp - safeAmount, remindMeLaterWait: null },
     lastTierXpConsumed: xpConsumedSoFar + safeAmount,
@@ -8938,7 +8960,7 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
       [MONEY_ID]: 0,
       ...resetTierIds.reduce((acc, tierId) => ({ ...acc, [tierId]: 0 }), {}),
     },
-  }
+  }, 'restage')
 }
 
 // --- Achievement event wrappers (epic #1046, #1051) -------------------------------------------------
@@ -8948,7 +8970,7 @@ const consumeXpForLastTierTickspeedCore = (amount, allowEmptyLastTier) => state 
 // A Purge that awarded a Purge (not a repeat challenge completion) bumps the lifetime Purge count, which survives
 // Reboot; a Purge in a cycle with no manual tier purchase earns 'Look ma, no hands'.
 export const purgeGame = (state, finalTickSeconds = 0) => {
-  let next = purgeGameCore(state)
+  let next = withResetTrend(state, purgeGameCore(state), 'cycle')
   if (next !== state && next.purge.count > state.purge.count) {
     // The regular cycle clock increments after a tick. Auto-Purge completes inside
     // that tick and resets the clock, so include the finishing segment in history only.

@@ -10033,5 +10033,8 @@ adversarial `APPROVE` marker, and disarms on a new push, a CI failure or a hold 
 alternative: keeping the babysitter as the only arming path, which held merges for up to a day and
 tied them to the review marker. Kept from the old rule: drafts, hold labels, `revert-deploy/*`,
 `release/next`, workflow-control files, and every branch that workflows or agents open stay excluded,
-so autonomous runs keep their never-self-merge rule. It runs on `pull_request_target` so a PR can't
-loosen its own exclusions.
+so autonomous runs keep their never-self-merge rule. Only the `CI` completion (`workflow_run`, main's
+copy) arms, so a PR can't loosen its own exclusions; PR events disarm. 2026-12-23: those PR events moved
+from `pull_request_target`, which GitHub now blocks in public repos (every run failed at startup), to
+`pull_request`, which the shared workflow treats as disarm-only; a no-op `pr-ready.yml` on ready/unlabeled
+feeds `workflow_run`, so those changes get a main's-copy re-check.

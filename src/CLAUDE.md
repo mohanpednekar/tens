@@ -85,7 +85,9 @@ Continues the root `CLAUDE.md`'s "Architecture" (layers 1–2: `engine.js`, `use
 7a. **`StatsPage/index.jsx`** — Stats screen (page id `'stats'`, direct AppNav destination, gate-exempt), `{ game }`. Pure renderer of
    `game/stats.js`: `getStatsOverview(state)` (4 hero tiles) and `getStatsSections(state)` (ordered cards `{ id, name, icon, tone,
    stats: [{ id, label, value, progress?, wide? }] }`; `tone` = a `theme.color` key). Factory / Purge / Compute / Reboot /
-   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. Layout:
+   Challenges cards (and Accelerate/Scale Ups/Overclock rows, the Purges hero tile — Pings before then) stay hidden until reached; each card collapses from its name. The Reset trends card (`ResetTrends.jsx`, after Factory once
+   there is history) renders `getResetTrends(state)`: Restages grouped by Scale Up, Scale Ups by Overclock, Overclocks by Purge, from
+   `era.resetTrends` (`game/resetTrends.js`, recorded by `withResetTrend` in `engine.js`). Layout and rules:
    `docs/MAINPAGE_REFERENCE.md` "Stats page".
 7b. **`PerksPage/index.jsx`** — Firmware (page id `'perks'`), `{ game, tabletSinglePage }` (+ `ref` for `PageTabs` cycling); 🤖 Automation /
    ⏫ Upgrades / ✦ Prestige / ⏻ Kernels tabs. Automation shows owned controls and current intervals; Upgrades shows unlock requirements and speed purchases. An upgrade's name opens its details in place (in the `SidePanel`
@@ -380,7 +382,8 @@ game/
   sandboxStorage.js     ← per-slot Sandbox fork persistence (localStorage; native `SandboxFile` plugin)
   guideDeviceStorage.js ← read the old device-guide record once when upgrading older save data
   guides.js             ← Guide screens (epic #1228): `GUIDE_DEFINITIONS`, selectors/mutations, back-fill; state `guides: { seen, catalog, openingScene? }`
-  stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getProductionBonusFactors`), pure
+  stats.js              ← Stats page selectors (`getStatsOverview`/`getStatsSections`/`getResetTrends`/`getProductionBonusFactors`), pure
+  resetTrends.js        ← run history of Restage / Scale Up / Overclock (`recordReset`, `normalizeResetTrends`, `compareGroups`), pure
   challengeUi.js        ← pure player-facing helpers for Factory challenge mode (goal/readout formatting), shared
                           by Firmware and the Factory banner
   gameSession.js        ← React-free session helpers for the hook: `computeInitialGame`, `computeOfflineCatchUp`, `computeSandboxCatchUp`, `autobuyerBatchFor`, `BUY_QUANTITY`, `BACKGROUND_TICK_GAP_THRESHOLD_SECONDS`, `catchUpTrials`, `prepareLoadedTrialClock`
