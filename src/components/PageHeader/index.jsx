@@ -2,7 +2,6 @@ import { AttentionDot } from 'components/AppNav/AttentionDot'
 import Button, { VisuallyHidden } from 'components/Button'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import styled, { css, useTheme } from 'styled-components'
 import { gameOnly } from 'theme/game'
 
@@ -141,8 +140,6 @@ export const PageSubtitle = styled.p`
 export const NestedPageContext = createContext(false)
 export const PageIconContext = createContext(undefined)
 export const PageNeighborContext = createContext(null)
-// The slot in a group header where the nested page's "?" goes, since its own header is not drawn.
-export const HelpSlotContext = createContext(null)
 
 const Neighbor = ({ page, previous = false, onNavigate, attention }) => {
   if (!page?.icon) return null
@@ -206,10 +203,6 @@ const TitleEnd = styled.div`
   grid-row: 1;
 `
 
-const HelpSlot = styled.div`
-  display: contents;
-`
-
 // Used where the title itself is hidden, so the "?" still sits in the top-right corner.
 const HelpRow = styled.div`
   display: flex;
@@ -255,11 +248,9 @@ const PageHelp = ({ items }) => {
  * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
  * @param {[string, string][]} [props.help] term / explanation pairs behind the corner "?" button
- * @param {(node: HTMLElement | null) => void} [props.helpSlotRef] set on a group header to take the nested page's "?"
  */
-const PageHeader = ({ title, icon, hidden = false, children, iconAction, help, helpSlotRef }) => {
+const PageHeader = ({ title, icon, hidden = false, children, iconAction, help }) => {
   const nested = useContext(NestedPageContext)
-  const helpSlot = useContext(HelpSlotContext)
   const inheritedIcon = useContext(PageIconContext)
   const neighbors = useContext(PageNeighborContext)
   const titleRef = useRef(null)
@@ -279,7 +270,6 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help, h
     return (
       <>
         <VisuallyHidden as="h2">{title}</VisuallyHidden>
-        {help && helpSlot && createPortal(<PageHelp items={help} />, helpSlot)}
         {children && <Header>{children}</Header>}
       </>
     )
@@ -303,18 +293,16 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction, help, h
     </PageTitle>
   )
   const hasNeighbors = Boolean(neighbors?.previous?.icon || neighbors?.next?.icon)
-  const hasHelp = Boolean(help || helpSlotRef)
   return (
     <Header>
-      {hasNeighbors || hasHelp ? (
-        <TitleRow $wide={Boolean(hasHelp && hasNeighbors)}>
+      {hasNeighbors || help ? (
+        <TitleRow $wide={Boolean(help && hasNeighbors)}>
           {hasNeighbors && <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />}
           {heading}
-          {hasHelp ? (
+          {help ? (
             <TitleEnd>
               {hasNeighbors && <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
-              {help && <PageHelp items={help} />}
-              {helpSlotRef && <HelpSlot ref={helpSlotRef} />}
+              <PageHelp items={help} />
             </TitleEnd>
           ) : <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
         </TitleRow>

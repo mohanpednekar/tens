@@ -17,6 +17,7 @@ import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
+import { getPageHelp } from 'game/missions'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
 import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
 import { useResetConfirmation } from 'components/ResetConfirmation'
@@ -822,6 +823,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
       <NavGroupTabs
         group={compactGroup}
         titleIconAction={factoryTitleAction}
+        help={getPageHelp(id, game.state)}
         currentPage={id}
         onNavigate={navigate}
         wideProgress={rail && isProgressPage(id)}

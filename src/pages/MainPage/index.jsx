@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
-import { getProgressionMission } from 'game/missions'
+import { getPageHelp, getProgressionMission } from 'game/missions'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import PageHeader from 'components/PageHeader'
 import ItemDetails from 'components/ItemDetails'
@@ -564,13 +564,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </PurgeProgressBar>}
 
-      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} help={[
-        ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
-        ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
-        ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
-        ['⚙ Speed up', 'Spends units of that tier to make it deliver more often.'],
-        ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
-      ]} />
+      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} help={getPageHelp('game', state)} />
 
       {onOpenHyperscale && !activeChallenge && !game.goal &&
         <Button type="button" variant="prestige" onClick={onOpenHyperscale}>⏻ Reboot</Button>}
