@@ -11,6 +11,8 @@ Terminology: player-facing "Prestige" is the umbrella term for all reset-for-rew
 
 ## Task ownership
 
+Read the owner's [shared task-ownership rules](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md), including the one-hour consent rule for settled internal-only design discussions. This never authorizes a public web deployment, App Store release or an otherwise required approval by silence.
+
 Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
 including verification, waiting for checks, and fixing recoverable failures. Use reasonable,
 reversible assumptions for routine choices and disclose them when they affect the result.
