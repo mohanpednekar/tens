@@ -1,0 +1,24 @@
+name: Canonical gate temporary browser verification
+on:
+  pull_request:
+    branches: [dot/canonical-online-save]
+permissions:
+  contents: read
+jobs:
+  gate-browser:
+    if: github.head_ref == 'dot/canonical-gate-browser-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-node-yarn
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify native modal and portal interactions and capture actual gate screenshots
+        run: yarn test:e2e e2e/online-save-gate-modal.e2e.js e2e/online-save-gate-visual.e2e.js
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: canonical-gate-browser-evidence
+          path: test-results/
+          if-no-files-found: warn
