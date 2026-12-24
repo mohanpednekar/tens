@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Reaching 1 KiB takes three ×10 Capacity upgrades instead of ten doublings, so the opening is about a minute.
-- Before your first disk, Data Stream upgrades take your stored bits at once, so saving up pays off.
+- While the Data Stream is under 1 KiB, before your first disk, its upgrades take your stored bits at once, so saving up pays off.
 - Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, "⚙ Faster" on tier speed, and "Tap to speed up" on pools.
 
 ### Fixed

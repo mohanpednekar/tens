@@ -4401,7 +4401,7 @@ export const tickSpeedUpgradeDrain = elapsedSeconds => state => {
 
 // Upgrade Data Stream click: starts the upgrade. From then on tickCapacityUpgradeDrain pulls from the
 // Data Stream Buffer at the base Speed (constant 1x) into
-// intro.capacityUpgradeProgress, ahead of every other consumer; Capacity doubles when the bar fills.
+// intro.capacityUpgradeProgress, ahead of every other consumer; Capacity rises (getNextIntroCapacity) when the bar fills.
 export const pickIntroCapacityMilestone = state => queueIntroCapacityUpgrade(state)
 
 export const queueIntroCapacityUpgrade = state => {
