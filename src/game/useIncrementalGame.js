@@ -1,5 +1,6 @@
 import { getAvailableFactoryChallengeIds } from './challengeUi.js'
 import { prepareICloudForLocalReplacement } from 'game/iCloudDeviceBackupState'
+import { decodeOnlineGame, useCanonicalGameState } from './useCanonicalGameState'
 import { hasPendingTapHaptic, skipTapHaptic } from 'components/ManualGameFeedback/haptics'
 import { clearManualFeedback, clearTierBalanceFeedback, getManualProductionPause, MANUAL_FEEDBACK, TIER_BALANCE_FEEDBACK, withManualFeedback, withTierBalanceFeedback } from './manualFeedback.js'
 import { markGuideSeen } from './guides.js'
@@ -27,17 +28,25 @@ const CLOCK_JUMP_MS = 5000
 const GAME_SERVICES_RETRY_MS = 60000
 const GAME_SERVICES_MAX_RETRIES = 10
 
-  export const useIncrementalGame = () => {
+  export const useIncrementalGame = ({ onlineSession = null, onlineView = null } = {}) => {
+    const onlineAuthoritative = Boolean(onlineSession)
     // Computed once — the lazy initializer only ever runs on mount — and read into two more
     // useStates below rather than one combined state, since actions.* only ever needs to touch
     // `state`, not the one-shot offlineProgress summary.
-    const [initial] = useState(computeInitialGame)
-    const [state, setState] = useState(initial.state)
+    const [initial] = useState(() => {
+      if (!onlineAuthoritative) return computeInitialGame()
+      const state = decodeOnlineGame(onlineView?.confirmed?.progress)
+      return { state, offlineProgress: null, incompatibleSaveReason: null,
+        baselineEarned: state.achievements?.earned ?? {}, baselineChallengeIds: getAvailableFactoryChallengeIds(state) }
+    })
+    const canonical = useCanonicalGameState({ initialState: initial.state, session: onlineSession, view: onlineView })
+    const { state, dispatch: setState, tick: dispatchTick, setCanonicalBuyUnitMode } = canonical
     const viewedTrialRef = useRef(null)
     const trialPageHiddenRef = useRef(false)
     const getViewedTrial = useCallback(() =>
       !trialPageHiddenRef.current && document.visibilityState === 'visible' ? viewedTrialRef.current : null, [])
     const setTrialViewing = useCallback((formatId, viewing) => {
+      if (onlineAuthoritative) return
       if (!viewing && viewedTrialRef.current !== formatId) return
       viewedTrialRef.current = viewing ? formatId : null
       setState(syncDailyViewing(getViewedTrial(), Date.now()))
@@ -45,14 +54,15 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [offlineProgress, setOfflineProgress] = useState(initial.offlineProgress)
     const [incompatibleSaveReason, setIncompatibleSaveReason] = useState(initial.incompatibleSaveReason)
     const [savesMeta, setSavesMeta] = useState(() => loadSavesMeta())
-    const [saveSlots, setSaveSlots] = useState(() => listSaveSlots())
+    const [saveSlots, setSaveSlots] = useState(() => onlineAuthoritative ? [] : listSaveSlots())
     // Dev Mode (see pages/DevModePage) — whether the app is currently reading/writing the separate
     // dev save instead of the real active player slot. Its own entry point is gated behind
     // DEV_MODE_ENABLED, so this stays inert (and unreachable) in public builds.
-    const [devModeActive, setDevModeActiveState] = useState(() => isDevModeActive())
+    const [devModeActive, setDevModeActiveState] = useState(() => !onlineAuthoritative && isDevModeActive())
     const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(isDevSupporterUnlocked)
     const [sandboxId, setSandboxId] = useState(null)
     const [returnSession] = useState(() => {
+      if (onlineAuthoritative) return null
       const session = readSandboxSession()
       return session && !isDevModeActive() && Date.now() - session.lastSeenAt <= SANDBOX_RETURN_WINDOW_MS ? session : null
     })
@@ -78,7 +88,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       setState(clearTierBalanceFeedback(clearManualFeedback(next)))
     }
     const getSaveIdentity = () => `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
-    const supporterUnlocked = import.meta.env.DEV && devModeActive
+    const supporterUnlocked = onlineAuthoritative ? false : import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
       : savesMeta.supporterUnlocked
     // In-session Ops dashboard samples — not persisted; meta QoL sparkline only.
@@ -99,7 +109,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
     const refreshSavesUi = useCallback(() => {
       setSavesMeta(loadSavesMeta())
-      setSaveSlots(listSaveSlots())
+      setSaveSlots(onlineAuthoritative ? [] : listSaveSlots())
     }, [])
 
     const manualAction = useCallback((id, action) => {
@@ -120,9 +130,23 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }, [])
 
     // Unit mode makes a manual Factory tier Buy exactly one unit and takes precedence over Buy max.
-    const [buyUnitMode, setBuyUnitModeState] = useState(loadBuyUnitPreference)
+    const [buyUnitMode, setBuyUnitModeState] = useState(() => onlineAuthoritative
+      ? Boolean(onlineView?.confirmed?.buyUnitMode) : loadBuyUnitPreference())
     const buyUnitModeRef = useRef(buyUnitMode)
+    useEffect(() => {
+      if (!onlineAuthoritative || !onlineView?.confirmed) return
+      const value = onlineView.confirmed.buyUnitMode
+      buyUnitModeRef.current = value
+      setBuyUnitModeState(value)
+    }, [onlineAuthoritative, onlineView?.confirmed?.buyUnitMode])
     const setBuyUnitMode = useCallback(enabled => {
+      if (onlineAuthoritative) {
+        const chosenMode = enabled ? 2 : 1
+        setCanonicalBuyUnitMode(enabled, previous => withEasterEggCounter(
+          'buyModesTried', (previous.achievements?.counters?.buyModesTried ?? 0) | chosenMode,
+        )(previous))
+        return
+      }
       buyUnitModeRef.current = Boolean(enabled)
       if (!sandboxIdRef.current) saveBuyUnitPreference(Boolean(enabled))
       setBuyUnitModeState(Boolean(enabled))
@@ -188,6 +212,32 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // small extra gap; harmless, since that only happens for the short gap a queued claim implies.)
       const runTick = () => {
         const now = Date.now()
+        if (onlineAuthoritative) {
+          // The canonical startup acquisition is the ONLY offline catch-up.
+          // Do not replay a local timer gap or an invisible/background session.
+          if (document.visibilityState !== 'visible' || onlineSession.view().status !== 'ready' || navigator.onLine === false) {
+            lastTickRealTime = now
+            return
+          }
+          if (now - lastTickRealTime > 2000) {
+            lastTickRealTime = now
+            onlineSession.suspend()
+            return
+          }
+          const elapsed = TICK_RATE_MS / 1000
+          const mono = performance.now()
+          dispatchTick(prev => {
+            const productionPause = getManualProductionPause(prev, mono, true)
+            const input = prev[MANUAL_FEEDBACK]?.until <= mono ? clearManualFeedback(prev) : prev
+            const next = tickGame(elapsed, autobuyerBatchFor(buyUnitModeRef.current), {
+              isActivePlay: true, observeFoundryBuffers: true, productionPause,
+            })(input)
+            const advanced = addActivePlaySeconds(elapsed)(next)
+            return productionPause ? advanced : withTierBalanceFeedback(prev, advanced, mono)
+          })
+          lastTickRealTime = now
+          return
+        }
         const ad = webAdPauseState(now)
         const crossedAd = ad.playing || ad.revision !== lastAd.revision || deferredNonAdMs > 0
         const effectiveGapMs = crossedAd
@@ -272,6 +322,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       // fully suspended timer may never reach on its own until some other event wakes the page.
       const pauseViewedTrial = () => {
         trialPageHiddenRef.current = true
+        if (onlineAuthoritative) return
         const now = Date.now()
         if (!sandboxIdRef.current && sleepBegan === null) {
           sleepBegan = { slotId: getActiveSlotId(), at: now }
@@ -281,6 +332,11 @@ const GAME_SERVICES_MAX_RETRIES = 10
         setState(prev => stop(clearTierBalanceFeedback(clearManualFeedback(prev))))
       }
       const handleVisibilityChange = () => {
+        if (onlineAuthoritative) {
+          trialPageHiddenRef.current = document.visibilityState !== 'visible'
+          lastTickRealTime = Date.now()
+          return
+        }
         if (document.visibilityState === 'visible') {
           trialPageHiddenRef.current = false
           if (!sandboxIdRef.current) {
@@ -315,11 +371,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
         window.removeEventListener('pagehide', pauseViewedTrial)
         window.removeEventListener('pageshow', handlePageShow)
       }
-    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame])
+    }, [getViewedTrial, persistBackgroundGame, restoringSandbox, tickBackgroundGame, onlineAuthoritative, onlineSession, dispatchTick])
 
     // Daily challenge runs advance by wall-clock time (their own lastTickAt), so one slow interval also
     // covers backgrounded gaps. A no-op (same state reference) while no run is active.
     useEffect(() => {
+      // Sprints and competitive settlement still need their trusted online
+      // clock/reward event integration. Fail closed in this dormant mode.
+      if (onlineAuthoritative) return undefined
       const id = window.setInterval(() => {
         const now = Date.now()
         // The Hackathon's clock (join, active problem run, weekly settlement) runs beside the Sprints', on host time,
@@ -360,7 +419,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
         }
       }, 1000)
       return () => window.clearInterval(id)
-    }, [getViewedTrial, tickBackgroundGame])
+    }, [getViewedTrial, tickBackgroundGame, onlineAuthoritative])
 
     // Hackathon results on the platform’s own native board (display only; a no-op unless GAME_SERVICES_ENABLED): the current
     // week's points and the level, from a real player slot only (never Sandbox or Dev Mode), on host time.
@@ -372,7 +431,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [reportRetry, setReportRetry] = useState(0)
     const reportFailures = useRef(0)
     useEffect(() => {
-      if (!MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
+      if (onlineAuthoritative || !MULTIPLAYER_PLATFORM_SUPPORTED || !HACKATHON_FEATURE.enabled || !hostSynced || !hackathonJoined || sandboxId || devModeActive || hostOffsetRef.current === null) return undefined
       const weekId = getWeekId(Date.now() + hostOffsetRef.current)
       let cancelled = false
       let retryTimer = null
@@ -393,7 +452,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
     // Persist to localStorage whenever state changes
     useEffect(() => {
-      if (sandboxId !== sandboxIdRef.current) return
+      if (onlineAuthoritative || sandboxId !== sandboxIdRef.current) return
       if (!sandboxId) {
         saveGameState(state, devModeActive ? undefined : savesMeta.activeSlotId)
         return
@@ -402,7 +461,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       if (IS_NATIVE_BUILD && Date.now() - lastSandboxWriteAt.current < 1000) return
       lastSandboxWriteAt.current = Date.now()
       void saveSandbox(backgroundGame.current.slotId, sandboxId, state, currentBuyPreferences()).catch(() => {})
-    }, [buyMaxMode, buyUnitMode, currentBuyPreferences, devModeActive, sandboxId, savesMeta.activeSlotId, state])
+    }, [buyMaxMode, buyUnitMode, currentBuyPreferences, devModeActive, sandboxId, savesMeta.activeSlotId, state, onlineAuthoritative])
 
     useEffect(() => {
       if (!sandboxId) return undefined
@@ -540,12 +599,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
       enterChallenge: id => setState(enterChallenge(id)),
       exitChallenge: () => setState(exitChallenge),
       purge: () => manualAction('purge', purgeGame),
-      dailyStart: (formatId, setup) => setState(startDailyRun(formatId, Date.now(), setup)),
+      dailyStart: (formatId, setup) => !onlineAuthoritative && setState(startDailyRun(formatId, Date.now(), setup)),
       setTrialViewing,
-      setTrialAutoPause: (formatId, enabled) => setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
-      dailyForfeit: formatId => setState(forfeitDailyRun(formatId)),
-      dailyRestart: formatId => setState(restartDailyRun(formatId, Date.now())),
+      setTrialAutoPause: (formatId, enabled) => !onlineAuthoritative && setState(setDailyAutoPause(formatId, enabled, getViewedTrial(), Date.now())),
+      dailyForfeit: formatId => !onlineAuthoritative && setState(forfeitDailyRun(formatId)),
+      dailyRestart: formatId => !onlineAuthoritative && setState(restartDailyRun(formatId, Date.now())),
       dailyPlay: (formatId, actionName, arg) => {
+        if (onlineAuthoritative) return false
         const now = Date.now()
         const at = performance.now()
         const observed = getViewedTrial() === formatId && actionName === 'buyTier'
@@ -560,13 +620,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
             : next
         })
       },
-      dailyRepair: () => setState(repairDailyStreak(Date.now())),
+      dailyRepair: () => !onlineAuthoritative && setState(repairDailyStreak(Date.now())),
       // Every start (attempt or Practice) syncs with the game's host first; resolves to syncTime's result
       // (`{ ok: false, reason }` when the sync failed and nothing started).
       // The request stays with the save it came from: a slot, Sandbox or Dev Mode switch while syncing drops it.
       // Taking part needs the platform’s Game Center or Play Games account (`{ ok: false, reason: 'account_required' }` without one);
       // Only supported native platforms participate, including for testing and Practice.
       hackathonStart: async ({ practice = false } = {}) => {
+        if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
         if (!MULTIPLAYER_PLATFORM_SUPPORTED) return { ok: false, reason: 'platform_unavailable' }
         if (!HACKATHON_FEATURE.enabled) return { ok: false, reason: 'feature_unavailable' }
         const origin = getSaveIdentity()
@@ -584,10 +645,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
         return sync
       },
       hackathonPlay: (actionName, arg) => {
-        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
+        if (!onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(playHackathonRun(actionName, arg, Date.now() + hostOffsetRef.current))
       },
       hackathonFinish: () => {
-        if (MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
+        if (!onlineAuthoritative && MULTIPLAYER_PLATFORM_SUPPORTED && HACKATHON_FEATURE.enabled && hostOffsetRef.current !== null) setState(finishHackathonRun(Date.now() + hostOffsetRef.current))
       },
       scaleUp: () => manualAction('scaleUp', scaleUpGame),
       overclock: () => manualAction('overclock', overclockGame),
@@ -657,6 +718,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [getViewedTrial, manualAction, setTrialViewing])
 
   const resetGame = useCallback(() => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (!sandboxIdRef.current) {
       const result = clearGameState()
       if (result?.ok === false) return result
@@ -680,6 +742,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [])
 
   const clearSlot = useCallback(slotId => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = clearSaveSlot(slotId)
     if (!result.ok) return result
@@ -695,6 +758,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [refreshSavesUi])
 
   const eraseAllSaveProgress = useCallback(() => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     // clearAllSaveProgress refuses to run (returns ok: false) while Dev Mode is active — it
     // iterates real numbered slot ids directly, bypassing getActiveSlotId's dev-mode redirect, so
@@ -720,6 +784,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   const [rewardSession, setRewardSession] = useState(0)
   const offlineRewardSession = useRef(0)
   const claimOfflineAdReward = useCallback(summary => {
+    if (onlineAuthoritative) return false
     if (offlineRewardSession.current !== rewardSession || !summary || summary.rewardClaimed || claimedOfflineRewardsRef.current.has(summary)) return false
     claimedOfflineRewardsRef.current.add(summary)
     setState(prev => applyOfflineRewardBonus(summary.elapsedRealSeconds, autobuyerBatchFor(buyUnitModeRef.current), summary.capSeconds)(prev))
@@ -730,12 +795,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [rewardSession])
 
   const dismissIncompatibleSaveNotice = useCallback(() => {
+    if (onlineAuthoritative) return
     const slotId = getActiveSlotId()
     if (!isDevModeActive() && !prepareICloudForLocalReplacement(slotId)) return
     setIncompatibleSaveReason(null)
   }, [])
 
   const switchSaveSlot = useCallback(slotId => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxIdRef.current || sandboxTransition.current) return { ok: false, reason: 'sandbox_active' }
     saveGameState(stateRef.current)
     const result = setActiveSaveSlot(slotId)
@@ -767,6 +834,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   // save last held (or a fresh state, the first time). No offline-progress catch-up either
   // direction — a dev save experiment shouldn't get free production for however long it sat idle.
   const toggleDevMode = useCallback(() => {
+    if (onlineAuthoritative) return
     if (!DEV_MODE_ENABLED || sandboxIdRef.current || sandboxTransition.current) return
     if (backgroundGame.current) persistBackgroundGame(backgroundGame.current, true)
     backgroundGame.current = null
@@ -842,13 +910,13 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   // Cloud save (SettingsPage's Cloud save section): serialize the live state for upload, and
   // replace the active slot from a downloaded payload.
-  const canUseCloudBackup = () => !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
+  const canUseCloudBackup = () => !onlineAuthoritative && !isDevModeActive() && !sandboxIdRef.current && !sandboxTransition.current
   const exportSaveJson = () => canUseCloudBackup() ? serializeSaveForExport(stateRef.current) : null
 
   // A clipboard write can finish after a slot switch or restore. Credit only the same real
   // progress that supplied the pre-backup snapshot, never a newly loaded slot or Dev Mode.
   const prepareManualBackup = () => {
-    if (sandboxIdRef.current || sandboxTransition.current) return null
+    if (onlineAuthoritative || sandboxIdRef.current || sandboxTransition.current) return null
     const json = serializeSaveForExport(stateRef.current)
     const owner = getSaveIdentity()
     const canEarn = !isDevModeActive() && !sandboxTransition.current
@@ -905,6 +973,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }
 
   const restoreSandboxBackup = useCallback(async jsonText => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     const activeId = sandboxIdRef.current
     const slotId = backgroundGame.current?.slotId
     if (!activeId || slotId == null || sandboxTransition.current || isDevModeActive()) {
@@ -944,6 +1013,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [currentBuyPreferences, rebaseAchievements])
 
   const renameActiveSaveSlot = useCallback((slotId, name) => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = renameSaveSlot(slotId, name)
     if (result.ok) refreshSavesUi()
@@ -951,6 +1021,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [refreshSavesUi])
 
   const redeemUnlockCode = useCallback(code => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxIdRef.current) return { ok: false, reason: 'sandbox_active' }
     const result = redeemSupporterUnlockCode(code)
     if (result.ok) refreshSavesUi()
@@ -958,12 +1029,14 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [refreshSavesUi])
 
   const purchaseSupporterDummy = useCallback(() => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     const result = completeDummySupporterPurchase()
     if (result.ok) setDevSupporterUnlocked(true)
     return result
   }, [])
 
   const changeSandbox = useCallback(async (action, expectedSession = null) => {
+    if (onlineAuthoritative) return { ok: false, reason: 'online_operation_unavailable' }
     if (sandboxTransition.current || isDevModeActive()) return { ok: false, reason: 'unavailable' }
     const leaving = action === 'exit' || action === 'exit_without_saving'
     const activeId = sandboxIdRef.current
@@ -1103,6 +1176,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [changeSandbox, sandboxReturnExpired])
 
   return {
+    onlineAuthoritative,
     actions,
     applyCloudSave,
     applyDevStateJson,

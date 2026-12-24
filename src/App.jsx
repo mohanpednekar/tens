@@ -219,8 +219,8 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function App() {
-  const game = useIncrementalGame()
+function App({ onlineSession = null, onlineView = null } = {}) {
+  const game = useIncrementalGame({ onlineSession, onlineView })
   // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
@@ -331,7 +331,7 @@ function App() {
     (!mainGameUnlocked || page === 'foundry')
 
   const showingProgress = isProgressPage(page)
-  const showDev = DEV_MODE_ENABLED && !game.sandboxActive
+  const showDev = !game.onlineAuthoritative && DEV_MODE_ENABLED && !game.sandboxActive
   // Progress → Dark web lists the secret achievements once one is earned.
   const showDarkWeb = DARK_WEB_ENABLED && ACHIEVEMENTS_FEATURE.enabled && isAchievementConditionMet(game.state, { kind: 'secretsEarned', min: 1 })
 
@@ -344,9 +344,9 @@ function App() {
     && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
   const arenaUnlocked = mainGameUnlocked && isDailyChallengesAvailable(game.state)
-  const showArena = SPRINTS_ENABLED && arenaUnlocked
+  const showArena = !game.onlineAuthoritative && SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
-  const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
+  const showMinute = !game.onlineAuthoritative && MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
     (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([

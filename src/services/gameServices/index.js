@@ -69,6 +69,14 @@ const createGameServices = ({ platform = MULTIPLAYER_PLATFORM, load = loadGameSe
       const adapter = await getAdapter()
       return Boolean(adapter) && ensureSignedIn(adapter)
     },
+    // Online-save startup must not trust the cached leaderboard session after
+    // an Apple identity changed. Native signIn handles the system prompt.
+    authenticateOnlinePlayer: async () => {
+      const adapter = await getAdapter()
+      if (!adapter || adapter.platform !== 'ios') return false
+      try { return Boolean((await adapter.signIn())?.signedIn) }
+      catch { return false }
+    },
     showHackathonLeaderboard: async () => {
       const adapter = await getAdapter()
       const leaderboardId = adapter && leaderboards.hackathonWeek[adapter.platform]
@@ -84,4 +92,4 @@ const createGameServices = ({ platform = MULTIPLAYER_PLATFORM, load = loadGameSe
 }
 
 export { createGameServices }
-export const { reportHackathon, ensureArenaAccount, showHackathonLeaderboard } = createGameServices()
+export const { reportHackathon, ensureArenaAccount, showHackathonLeaderboard, authenticateOnlinePlayer } = createGameServices()

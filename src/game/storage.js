@@ -843,6 +843,13 @@ export const readStoredICloudProgress = slotId => {
   }
 }
 
+// Canonical migration must distinguish unavailable storage from a genuinely
+// empty numbered slot. It is read-only and never reads Dev/Sandbox progress.
+export const readOnlineLegacyProgress = slotId => {
+  if (isDevModeActive() || getActiveSlotId() !== slotId) throw new Error('save_changed')
+  return localStorage.getItem(slotStateKey(slotId))
+}
+
 export const loadGameState = storage => {
   try {
     const parsed = readActiveSavePayload(storage)

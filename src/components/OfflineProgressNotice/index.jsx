@@ -187,6 +187,8 @@ const OfflineProgressNotice = ({
   dismissOfflineProgress,
   claimOfflineAdReward,
   capRaisable = false,
+  requiredChoice = false,
+  onRewardPending,
   monetization = getMonetizationService(),
 }) => {
   const theme = useTheme()
@@ -216,7 +218,7 @@ const OfflineProgressNotice = ({
     active: Boolean(offlineProgress) && !(WEB_ADS_ENABLED && pendingAction === 'video'),
     modalRef,
     initialFocusRef: titleRef,
-    onEscape: () => { if (!adPending) dismissOfflineProgress() },
+    onEscape: () => { if (!requiredChoice && !adPending) dismissOfflineProgress() },
   })
 
   const bonusSeconds = offlineProgress
@@ -284,7 +286,7 @@ const OfflineProgressNotice = ({
     // Guarded on offlineProgress (not just offlineNoticeTiming) so this effect re-runs — and its
     // interval cleanup fires — the instant the notice is dismissed (manually or via the fade
     // below), rather than leaving a 100ms interval running forever in the background.
-    if (!offlineProgress || !offlineNoticeTiming || offlineNoticeFading || adPending) return undefined
+    if (requiredChoice || !offlineProgress || !offlineNoticeTiming || offlineNoticeFading || adPending) return undefined
     const { start, end } = offlineNoticeTiming
     const total = end - start
     const tick = () => {
@@ -299,13 +301,13 @@ const OfflineProgressNotice = ({
     tick()
     const interval = setInterval(tick, OFFLINE_NOTICE_PROGRESS_INTERVAL_MS)
     return () => clearInterval(interval)
-  }, [offlineProgress, offlineNoticeTiming, offlineNoticeFading, adPending])
+  }, [offlineProgress, offlineNoticeTiming, offlineNoticeFading, adPending, requiredChoice])
 
   useEffect(() => {
-    if (!offlineNoticeFading || adPending) return undefined
+    if (requiredChoice || !offlineNoticeFading || adPending) return undefined
     const timeout = setTimeout(dismissOfflineProgress, OFFLINE_NOTICE_FADE_MS)
     return () => clearTimeout(timeout)
-  }, [offlineNoticeFading, adPending, dismissOfflineProgress])
+  }, [offlineNoticeFading, adPending, dismissOfflineProgress, requiredChoice])
 
   if (!offlineProgress) return null
 
@@ -321,9 +323,10 @@ const OfflineProgressNotice = ({
     setOfflineNoticeFading(false)
     setVideoMessage(null)
     setPendingAction('video')
+    onRewardPending?.(true)
     try {
       const result = await monetization.showRewarded('offline_full_speed')
-      if (result.rewarded) claimOfflineAdReward(summary)
+      if (result.rewarded) await claimOfflineAdReward(summary)
       else if (result.reason === 'consent_unavailable') {
         // Only a real consent refusal hides the offer; a failed consent lookup stays retryable.
         const blocked = monetization.adsBlockedByConsent
@@ -336,6 +339,7 @@ const OfflineProgressNotice = ({
     } catch {
       setVideoMessage(VIDEO_FAILURE_MESSAGES.load_failed)
     } finally {
+      onRewardPending?.(false)
       setPendingAction(null)
     }
   }
@@ -358,10 +362,10 @@ const OfflineProgressNotice = ({
   }
 
   const dismissFromBackdrop = event => {
-    if (event.target === event.currentTarget && !adPending) dismissOfflineProgress()
+    if (!requiredChoice && event.target === event.currentTarget && !adPending) dismissOfflineProgress()
   }
 
-  const countdown = (
+  const countdown = requiredChoice ? null : (
     <VisuallyHidden
       role="progressbar"
       aria-label="Time until this notice auto-dismisses"
@@ -381,7 +385,7 @@ const OfflineProgressNotice = ({
             <dd>{formatOfflineDuration(elapsedRealSeconds)}</dd>
           </NoticeStat>
           <NoticeStat>
-            <dt>Progress made</dt>
+            <dt>{requiredChoice ? 'Available progress' : 'Progress made'}</dt>
             <dd>{formatOfflineDuration(effectiveSeconds)}</dd>
           </NoticeStat>
         </NoticeStats>
@@ -396,9 +400,9 @@ const OfflineProgressNotice = ({
             <SpeedFill $full={speedPercent >= 100} $percent={speedPercent} />
           </SpeedTrack>
           <NoticeText>
-            {rewardClaimed
-              ? 'Caught up at 100% speed with the bonus.'
-              : `Caught up at ${speedPercent}% speed.`}
+            {requiredChoice ? `Ready to catch up at ${speedPercent}% speed.`
+              : rewardClaimed ? 'Caught up at 100% speed with the bonus.'
+                : `Caught up at ${speedPercent}% speed.`}
           </NoticeText>
         </SpeedMeter>
         {capped && (
@@ -407,7 +411,7 @@ const OfflineProgressNotice = ({
           </NoticeHint>
         )}
         <NoticeActions>
-          {canClaimBonus ? (
+          {canClaimBonus && (
             <OfferButton
               aria-label={adFree
                 ? 'Claim 100% speed for your time away, without a video'
@@ -428,22 +432,23 @@ const OfflineProgressNotice = ({
               {!adPending && <OfferDetail>+{formatOfflineDuration(bonusSeconds)} more progress · or keep {reducedSpeedPercent}%{WEB_ADS_ENABLED && ' · Test ad'}</OfferDetail>}
               {countdown}
             </OfferButton>
-          ) : (
+          )}
+          {(requiredChoice || !canClaimBonus) && (
             <CloseButton
-              aria-label="Continue: dismiss offline progress notice"
+              aria-label={requiredChoice ? `Continue at ${speedPercent}% speed` : "Continue: dismiss offline progress notice"}
               disabled={adPending}
               variant="neutral"
               onClick={dismissOfflineProgress}
-              title="Close this notice"
+              title={requiredChoice ? 'Commit the selected offline progress' : 'Close this notice'}
               type="button"
               $progress={offlineNoticeRemainingPercent}
               $progressColor={theme.color.textFaint}
             >
-              Continue
+              {requiredChoice ? `Continue at ${speedPercent}%` : 'Continue'}
               {countdown}
             </CloseButton>
           )}
-          {canClaimBonus && removeAdsOffer === 'available' && (
+          {!requiredChoice && canClaimBonus && removeAdsOffer === 'available' && (
             <Button disabled={adPending} onClick={buyRemoveAds} type="button" variant="ghost">
               {pendingAction === 'purchase' ? 'Opening Store…' : 'Remove ads'}
             </Button>

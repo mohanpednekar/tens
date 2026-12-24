@@ -606,7 +606,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     <RootDiv>
       <PageHeader title="Settings" />
 
-      <SettingsGroup
+      {!game.onlineAuthoritative && <SettingsGroup
         label="Saved Progress"
         footer={!sandboxActive && !devModeActive && (
           <ProgressPortabilityNote
@@ -700,7 +700,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <ManualSaveSection game={game} />
           </SettingsItem>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="Display">
         <SettingsItem
@@ -834,7 +834,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <SandboxRestoreSection restoreBackup={game.restoreSandboxBackup} unlocked={IS_NATIVE_BUILD || supporter} />
           </SettingsItem>
         )}
-        {!sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
+        {!game.onlineAuthoritative && !sandboxActive && !devModeActive && (!IS_NATIVE_BUILD || IAP_ENABLED) && (
           <SettingsItem icon="🧪" label="Tens Labs">
             <SandboxSection
               changeSandbox={game.changeSandbox}
@@ -949,7 +949,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Purchases" landmark>
+      {!game.onlineAuthoritative && <SettingsGroup label="Purchases" landmark>
         {import.meta.env.DEV && devModeActive && (
           <SettingsItem icon="💛" label="Test Supporter" value={supporter ? 'Unlocked' : null}>
             <Section aria-label="test supporter section">
@@ -1009,7 +1009,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             </PurchaseRowBody>
           </Item>
         )}
-      </SettingsGroup>
+      </SettingsGroup>}
 
       <SettingsGroup label="About">
         <SettingsItem icon="ℹ" label="About TENS">
@@ -1034,7 +1034,7 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
             <Button
               aria-describedby="settings-reset-description"
               aria-label="Reset game"
-              disabled={frozen}
+              disabled={game.onlineAuthoritative || frozen}
               onClick={onReset}
               title={
                 frozen
