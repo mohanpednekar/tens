@@ -437,7 +437,7 @@ const OfflineProgressNotice = ({
             <CloseButton
               aria-label={requiredChoice ? `Continue at ${speedPercent}% speed` : "Continue: dismiss offline progress notice"}
               disabled={adPending}
-              variant="neutral"
+              variant={requiredChoice && !canClaimBonus ? 'primary' : 'neutral'}
               onClick={dismissOfflineProgress}
               title={requiredChoice ? 'Commit the selected offline progress' : 'Close this notice'}
               type="button"
