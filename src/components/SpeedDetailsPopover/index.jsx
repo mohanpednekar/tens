@@ -9,8 +9,8 @@ import styled from 'styled-components'
 // a press on the anchor is not treated as "outside" (a scroll gesture over it is).
 const Panel = styled.div`
   position: fixed;
-  /* Above the Factory's sticky balances (100, 900 when compressed), below dialogs and toasts. */
-  z-index: 905;
+  /* Above the Factory's sticky balances (100), below notices (850+), toasts and dialogs. */
+  z-index: 800;
   width: 17rem;
   max-width: calc(var(--tens-fixed-width, 100vw) - 16px);
   box-sizing: border-box;

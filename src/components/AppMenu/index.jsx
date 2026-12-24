@@ -1,6 +1,6 @@
-import PageHeader, { NestedPageContext, PageIconContext, PageNeighborContext, PageTabs } from 'components/PageHeader'
+import PageHeader, { HelpSlotContext, NestedPageContext, PageIconContext, PageNeighborContext, PageTabs } from 'components/PageHeader'
 import { ACHIEVEMENTS_FEATURE } from 'game/layers'
-import { useContext, useId } from 'react'
+import { useContext, useId, useState } from 'react'
 import styled, { css } from 'styled-components'
 
 // The wide rail keeps its existing Progress header and view links.
@@ -36,6 +36,7 @@ export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 // Keep the active page at the same React tree position while folding/unfolding.
 export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, titleIconAction, titleOverride, children }) => {
   const id = useId()
+  const [helpSlot, setHelpSlot] = useState(null)
   const neighbors = useContext(PageNeighborContext)
   const panelId = `${id}-panel`
   const progress = wideProgress && ACHIEVEMENTS_FEATURE.enabled
@@ -55,7 +56,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     <>
       {enabled && (
         <Top>
-          <PageHeader icon={titleIcon} iconAction={titleIconAction} title={title} />
+          <PageHeader icon={titleIcon} iconAction={titleIconAction} title={title} helpSlotRef={setHelpSlot} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}
@@ -68,7 +69,9 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
         tabIndex={progress ? 0 : undefined}
       >
         <NestedPageContext.Provider value={enabled}>
-          <PageIconContext.Provider value={currentView?.icon}>{children}</PageIconContext.Provider>
+          <HelpSlotContext.Provider value={enabled ? helpSlot : null}>
+            <PageIconContext.Provider value={currentView?.icon}>{children}</PageIconContext.Provider>
+          </HelpSlotContext.Provider>
         </NestedPageContext.Provider>
       </Panel>
     </>

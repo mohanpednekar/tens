@@ -63,7 +63,7 @@ component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), 
 
 ## `PageHeader/index.jsx`
 
-The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children, iconAction, help })` (`help`: `[term, explanation]` pairs; renders a "?" button named "How it works" in the header's top-right corner, also when the title is hidden, opening the list in `SpeedDetailsPopover`; the Byte Foundry and Byte Factory use it): centered
+The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children, iconAction, help })` (`help`: `[term, explanation]` pairs; renders a "?" button named "How it works" in the header's top-right corner, also when the title is hidden, opening the list in `SpeedDetailsPopover`; the Byte Foundry and Byte Factory use it. Under a shared group header (`NavGroupTabs`), which passes `helpSlotRef`, the nested page's "?" is portaled into that header): centered
 `font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
 the h1 screen-reader-only when a bar owns the top in an ungrouped layout. A standalone compact view keeps its heading visible so a status bar cannot hide the current screen name. Inside `NestedPageContext` (Progress) the
 title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
