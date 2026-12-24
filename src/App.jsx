@@ -823,7 +823,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
       <NavGroupTabs
         group={compactGroup}
         titleIconAction={factoryTitleAction}
-        help={getPageHelp(id, game.state)}
+        help={needsFullGuide ? undefined : getPageHelp(id, game.state)}
         currentPage={id}
         onNavigate={navigate}
         wideProgress={rail && isProgressPage(id)}

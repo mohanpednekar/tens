@@ -1187,14 +1187,11 @@ test('the Factory has one How it works panel and one row of column headings', ()
   expect(screen.getAllByText('Speed up')).toHaveLength(1)
 })
 
-test.each([
-  ['Factory', () => seedMainGameState({ purge: { count: 3, points: 50 } })],
-  ['Foundry', () => seedIntroState({ byteCreated: true, mainGameUnlocked: true, capacity: 8192 })],
-])('a phone %s page under a shared group header keeps its ? button', (_page, seed) => {
+test('a phone Factory page under a shared group header keeps its ? button', () => {
   const width = window.innerWidth
   Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true })
   try {
-    seed()
+    seedMainGameState({ purge: { count: 3, points: 50 } })
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: /how it works/i }))
     expect(screen.getByRole('dialog', { name: 'How it works' })).toBeInTheDocument()
