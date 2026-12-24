@@ -10,6 +10,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { DEFAULT_THEME_STYLE, THEME_STYLES, THEME_STYLE_SECTIONS, buildTheme, styledThemes } from 'theme/tokens'
 import { gamePanel } from 'theme/game'
 import CloudSaveSection from './CloudSaveSection'
+import OnlineAccountSection from './OnlineAccountSection'
 import ICloudDeviceBackupSection from './ICloudDeviceBackupSection'
 import ManualSaveSection, { SandboxRestoreSection } from './ManualSaveSection'
 import LegalSection from './LegalSection'
@@ -535,7 +536,7 @@ const DailyThoughtItem = memo(function DailyThoughtItem() {
   ) : null
 })
 
-const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
+const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, onAchievementGestureChange, achievementNotificationSeconds, onAchievementNotificationSecondsChange, game, gameHaptics, onReset, onResetByteFoundry, onRestartPurge, onSandboxOpened, navSide = 'left', onNavSideChange, themePreference = 'system', onThemePreferenceChange, themeStyle = DEFAULT_THEME_STYLE, onThemeStyleChange, themeEntitlements = null, themePreview = null, onThemePreviewChange, themesForSale = THEMES_FOR_SALE, tabletSinglePage = false }) => {
   const iCloudBackup = iCloudSync?.backend ?? null
   const frozen = isProductionFrozen(game.state)
   const devModeActive = DEV_MODE_ENABLED && Boolean(game.devModeActive)
@@ -606,6 +607,13 @@ const SettingsPage = ({ iCloudSync, achievementGestures, onAchievementGestureCha
     <RootDiv>
       <PageHeader title="Settings" />
 
+      {game.onlineAuthoritative && (
+        <SettingsGroup label="Saved Progress">
+          <SettingsItem icon="💾" label="Game name">
+            <OnlineAccountSection account={onlineAccount} slotId={game.savesMeta?.activeSlotId} />
+          </SettingsItem>
+        </SettingsGroup>
+      )}
       {!game.onlineAuthoritative && <SettingsGroup
         label="Saved Progress"
         footer={!sandboxActive && !devModeActive && (

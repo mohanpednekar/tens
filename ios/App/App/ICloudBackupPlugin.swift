@@ -868,7 +868,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func onlineRecordID(slot: String, account: String, player: String) -> CKRecord.ID {
-        CKRecord.ID(recordName: "tens-online-v1-\(account)-\(player)-slot-\(slot)")
+        // This bridge is currently compiled for the verified Internal Only
+        // TestFlight lane. Do not reuse its test records for production.
+        CKRecord.ID(recordName: "tens-online-internal-v1-\(account)-\(player)-slot-\(slot)")
     }
 
     private func onlineDate(_ record: CKRecord) throws -> Int64 {
@@ -890,8 +892,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         // sharing an Apple account must agree which player owns each old lineage
         // and each exact legacy payload. This is separate from the game record.
         return [
-            CKRecord.ID(recordName: "tens-online-migration-source-v1-\(account)-slot-\(slot)-\(proof.sourceId)"),
-            CKRecord.ID(recordName: "tens-online-migration-content-v1-\(account)-slot-\(slot)-\(proof.fingerprint)")
+            CKRecord.ID(recordName: "tens-online-internal-migration-source-v1-\(account)-slot-\(slot)-\(proof.sourceId)"),
+            CKRecord.ID(recordName: "tens-online-internal-migration-content-v1-\(account)-slot-\(slot)-\(proof.fingerprint)")
         ]
     }
 
@@ -1048,6 +1050,122 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Reserved online-only account metadata record; never pass this ID to the
+    // legacy backup APIs, which continue to accept numeric slots only.
+    private func onlineInputs(for call: CAPPluginCall) throws -> String {
+        if call.getString("slotId") == "account" { return "account" }
+        return try inputs(for: call)
+    }
+
+    private struct OnlineMinuteSpend: Codable, Equatable {
+        let matchId: String
+        let requestId: String
+    }
+
+    private struct OnlineAccountBank: Codable, Equatable {
+        var balance: Int
+        var accruedAtMs: Int64?
+        var spent: [OnlineMinuteSpend]
+        var practiceUseId: String?
+    }
+
+    private struct OnlineAccountMetadata: Codable, Equatable {
+        let format: Int
+        var names: [String: String]
+        var bank: OnlineAccountBank
+    }
+
+    private func validOnlineSlotName(_ value: String) -> Bool {
+        !value.isEmpty && value.utf8.count <= 128 &&
+            value.trimmingCharacters(in: .whitespacesAndNewlines) == value &&
+            value.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 })
+    }
+
+    private func validMinuteMatchID(_ value: String) -> Bool {
+        value.range(of: "^match-v[1-9][0-9]*-[0-9a-f]{32}$", options: .regularExpression) != nil
+    }
+
+    private func onlineAccountMetadata(_ payload: String) throws -> OnlineAccountMetadata {
+        let metadata = try JSONDecoder().decode(OnlineAccountMetadata.self, from: Data(payload.utf8))
+        let bank = metadata.bank
+        guard metadata.format == 1, Set(metadata.names.keys) == Set(["0", "1", "2"]),
+              metadata.names.values.allSatisfy(validOnlineSlotName),
+              (0...10).contains(bank.balance),
+              bank.accruedAtMs.map({ $0 > 0 && $0 <= maxOnlineInteger }) ?? true,
+              bank.spent.count <= 80_000,
+              bank.spent.allSatisfy({ validMinuteMatchID($0.matchId) && validInstallation($0.requestId) }),
+              Set(bank.spent.map(\.matchId)).count == bank.spent.count,
+              Set(bank.spent.map(\.requestId)).count == bank.spent.count,
+              bank.practiceUseId.map(validInstallation) ?? true else { throw BackupError.invalid }
+        return metadata
+    }
+
+    private func settleOnlineAccount(_ metadata: OnlineAccountMetadata, from cursor: Int64, through observed: Int64) throws -> OnlineAccountMetadata {
+        guard cursor > 0, observed >= cursor else { throw BackupError.invalid }
+        var next = metadata
+        let accrued = metadata.bank.accruedAtMs ?? cursor
+        guard accrued <= observed else { throw BackupError.invalid }
+        if metadata.bank.balance == 10 {
+            next.bank.accruedAtMs = accrued
+            return next
+        }
+        let interval: Int64 = 3_600_000
+        let gained = (observed - accrued) / interval
+        let balance = min(10, metadata.bank.balance + Int(gained))
+        next.bank.balance = balance
+        next.bank.accruedAtMs = balance == 10 ? observed : accrued + gained * interval
+        return next
+    }
+
+    // Account economics cannot be modified by an opaque numbered-game reducer.
+    // Every allowed delta is recomputed from the prior CloudKit date and exact
+    // metadata. Labels never grant an entitlement. A paid match ID and its
+    // admission token survive all subsequent writes, so a different match
+    // session cannot replay the receipt as another attempt.
+    private func validateOnlineAccountTransition(_ next: OnlineEnvelope, previous: OnlineEnvelope?,
+                                                 record: CKRecord?) throws {
+        guard next.migrationProof == nil, !next.buyUnitMode else { throw BackupError.invalid }
+        let selected = try onlineAccountMetadata(next.progress)
+        guard let old = previous, let record else {
+            guard next.operationKind == "initialize", selected.bank.balance == 1,
+                  selected.bank.accruedAtMs == nil, selected.bank.spent.isEmpty,
+                  selected.bank.practiceUseId == nil else { throw BackupError.invalid }
+            return
+        }
+        if next.operationKind == "acquire" || next.operationKind == "release" { return }
+        let observed = try onlineDate(record)
+        let cursor = old.cursorMs ?? observed
+        let settled = try settleOnlineAccount(onlineAccountMetadata(old.progress), from: cursor, through: observed)
+        if next.operationKind == "offlineClaim" {
+            guard next.claim?.percent == 50, selected == settled else { throw BackupError.invalid }
+            return
+        }
+        guard next.operationKind == "checkpoint", next.cursorMs == cursor else { throw BackupError.invalid }
+        if selected == settled { return }
+        if selected.bank == settled.bank {
+            // Exactly one metadata label change; never unlock a new game slot.
+            guard selected.names.keys.filter({ selected.names[$0] != settled.names[$0] }).count == 1 else {
+                throw BackupError.invalid
+            }
+            return
+        }
+        guard selected.names == settled.names else { throw BackupError.invalid }
+        if selected.bank.practiceUseId != settled.bank.practiceUseId, settled.bank.practiceUseId == nil {
+            var expected = settled
+            expected.bank.practiceUseId = selected.bank.practiceUseId
+            guard selected == expected else { throw BackupError.invalid }
+            return
+        }
+        guard let entry = selected.bank.spent.last, settled.bank.balance > 0,
+              !settled.bank.spent.contains(where: { $0.matchId == entry.matchId || $0.requestId == entry.requestId }),
+              settled.bank.spent.count < 80_000 else { throw BackupError.invalid }
+        var expected = settled
+        expected.bank.spent.append(entry)
+        expected.bank.balance -= 1
+        if settled.bank.balance == 10 { expected.bank.accruedAtMs = observed }
+        guard selected == expected else { throw BackupError.invalid }
+    }
+
     private func onlineResponse(_ existing: CKRecord?, account: String, player: String,
                                 writer: String) throws -> [String: Any] {
         var reply: [String: Any] = ["accountToken": account, "playerToken": player, "writer": writer]
@@ -1065,7 +1183,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func onlineRead(_ call: CAPPluginCall) {
         Task {
             do {
-                let slot = try inputs(for: call)
+                let slot = try onlineInputs(for: call)
                 let cloud = try container()
                 let account = try await accountToken(in: cloud)
                 let player = try await onlinePlayerToken()
@@ -1073,6 +1191,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let id = onlineRecordID(slot: slot, account: account, player: player)
                 let existing = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
                 let reply = try onlineResponse(existing, account: account, player: player, writer: writer)
+                if slot == "account", let existing {
+                    _ = try onlineAccountMetadata(onlineEnvelope(snapshotData(existing)).progress)
+                }
                 try await requireOnlineIdentity(account, player, in: cloud)
                 call.resolve(reply)
             } catch { reject(call, error) }
@@ -1082,7 +1203,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func onlineCommit(_ call: CAPPluginCall) {
         Task {
             do {
-                let slot = try inputs(for: call)
+                let slot = try onlineInputs(for: call)
                 guard let account = call.getString("accountToken"), let player = call.getString("playerToken"),
                       let payload = call.getString("payload"), let schema = call.getInt("schemaVersion"),
                       schema > 0, schema < reconciliationStride else { throw BackupError.invalid }
@@ -1105,6 +1226,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
                 let old = try existing.map { try onlineEnvelope(snapshotData($0)) }
                 try validateOnlineTransition(next, previous: old, record: existing, writer: writer,
                                              allowTakeover: call.getBool("allowTakeover") == true)
+                if slot == "account" {
+                    try validateOnlineAccountTransition(next, previous: old, record: existing)
+                }
                 if old == nil, let proof = next.migrationProof {
                     for claimID in try onlineMigrationIDs(proof, account: account, slot: slot) {
                         guard let binding = try await record(in: database, id: claimID, includeAsset: true) else {

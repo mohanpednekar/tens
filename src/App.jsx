@@ -219,7 +219,7 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function App({ onlineSession = null, onlineView = null } = {}) {
+function App({ onlineSession = null, onlineView = null, onlineAccount = null } = {}) {
   const game = useIncrementalGame({ onlineSession, onlineView })
   // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
@@ -779,7 +779,7 @@ function App({ onlineSession = null, onlineView = null } = {}) {
         break
       case 'settings':
         content = (
-          <SettingsPage
+          <SettingsPage onlineAccount={onlineAccount}
             iCloudSync={iCloudSync}
             achievementGestures={achievementGestures}
             onAchievementGestureChange={changeAchievementGesture}

@@ -84,3 +84,28 @@ No physical CloudKit/GameKit or native compile evidence is claimed from Linux. N
 
 CloudKit CAS protects normal concurrent clients; it is not an authoritative anti-cheat game
 server and cannot validate arbitrary modified clients. No standalone backend anticipated.
+
+
+## Account-scoped metadata (internal source, rollout disabled)
+
+The reserved online-only account record is separate from numbered game saves. It uses the same
+private CloudKit CAS and durable journal, with a short writer lease per account operation.
+Game names are shared presentation metadata, not proof of paid entitlement. The existing
+Settings screen can read and rename the active game through an acknowledged operation without
+backup/restore controls. Numbered games remain individually fenced. Switching additional
+slots still requires verified entitlement and a controlled release/acquire route.
+
+The account record also models a shared Min It attempt bank: one initial attempt, one per
+server-observed hour, cap ten. Installation-local attempt balances and mock purchases are not
+imported as shared credit. Both Swift and JS validate the exact bank transition and retain a
+match ID plus unique admission-request UUID for each debit; the same request can recover an
+acknowledgement but another request cannot replay that match ID. No ledger truncation for
+convenience. Free practice also has a durable one-time admission token. The actual Min It
+phone/Watch start handshake and signed verification remain disabled until the round can
+start without consuming time or an attempt before confirmed admission, and disconnected
+competitive play cannot progress.
+
+The native bridge is currently available only in verified internal TestFlight configurations,
+and the new CloudKit names explicitly use the internal-test namespace. They do not become
+production data by accident. A future production rollout must deliberately provision its own
+environment and migrate only approved real progress.

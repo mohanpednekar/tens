@@ -25,8 +25,8 @@ const canonical = ONLINE_SAVE_ROLLOUT_ENABLED && DEV_MODE_ENABLED && GAME_SERVIC
 
 createRoot(rootElement, errorReporter.rootOptions).render(
   <React.StrictMode>
-    {canonical ? <OnlineSaveGate namespace="tens-native" renderGame={({ session, view }) =>
-      <App onlineSession={session} onlineView={view} />} /> : <App />}
+    {canonical ? <OnlineSaveGate namespace="tens-native" renderGame={({ session, view, account }) =>
+      <App onlineSession={session} onlineView={view} onlineAccount={account} />} /> : <App />}
   </React.StrictMode>,
 )
 

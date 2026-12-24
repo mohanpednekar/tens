@@ -185,6 +185,14 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
 
   return {
     view,
+    // Private scope projection for an account-level operation. Never log or
+    // display the account/player tokens. A suspended or blocked game cannot
+    // authorize a new shared-account mutation.
+    scope() {
+      return current && ['ready', 'settling'].includes(status) && !blockedCode
+        ? { accountToken: current.accountToken, playerToken: current.playerToken, writer: current.writer }
+        : null
+    },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     // The first read is authoritative. A missing record is never inferred from
     // a denied/failed request, and migration must be separately validated.

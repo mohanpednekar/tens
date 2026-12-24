@@ -236,7 +236,7 @@ const OnlineSaveGate = ({
       <GlobalStyle />
       {hasReady && view.confirmed && (
         <div inert={view.status !== 'ready' ? true : undefined}>
-          {renderGame({ session, view })}
+          {renderGame({ session, view, account: connection?.account })}
         </div>
       )}
       {view.status !== 'ready' && gate}

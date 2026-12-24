@@ -7,6 +7,7 @@ import { loadBuyUnitPreference, parseImportedGame,
 import { authenticateOnlinePlayer } from 'services/gameServices'
 import { loadICloudBackup } from 'services/iCloudBackup'
 import { isOnlineMigrationProof, OnlineSaveError } from './onlineSaveProtocol.js'
+import { createOnlineAccountAuthority } from './onlineAccountAuthority.js'
 import { createOnlineSaveClient } from './onlineSaveClient.js'
 import { createOnlineOperationJournal, createOnlineSaveSession } from './onlineSaveSession.js'
 
@@ -109,8 +110,9 @@ export const inspectOnlineMigration = async ({ backend, scope, slotId }) => {
 // nor mutating device backup after authoritative mode is selected.
 export const connectNativeOnlineSave = async ({ namespace }) => {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') fail('not_configured')
-  let slotId
-  try { slotId = readOnlineLegacyMeta().activeSlotId } catch { fail('migration_unavailable') }
+  let legacyMeta
+  try { legacyMeta = readOnlineLegacyMeta() } catch { fail('migration_unavailable') }
+  const slotId = legacyMeta.activeSlotId
   ensurePlayerSlot(slotId)
   if (!await authenticateOnlinePlayer()) fail('no_account')
   ensurePlayerSlot(slotId)
@@ -118,8 +120,13 @@ export const connectNativeOnlineSave = async ({ namespace }) => {
   ensurePlayerSlot(slotId)
   const client = createOnlineSaveClient({ backend, slotId, schemaVersion: SAVE_SCHEMA_VERSION })
   const journal = createOnlineOperationJournal({ storage: localStorage, namespace, slotId })
+  const session = createOnlineSaveSession({ client, journal, simulateOffline: simulateOnlineOfflineClaim })
+  const account = createOnlineAccountAuthority({
+    backend, storage: localStorage, namespace, schemaVersion: SAVE_SCHEMA_VERSION,
+    initialSlots: legacyMeta.slots, getGameScope: () => session.scope(),
+  })
   return {
-    session: createOnlineSaveSession({ client, journal, simulateOffline: simulateOnlineOfflineClaim }),
+    session, account,
     inspectMigration: scope => inspectOnlineMigration({ backend, scope, slotId }),
   }
 }
