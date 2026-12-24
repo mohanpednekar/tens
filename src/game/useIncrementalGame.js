@@ -1182,7 +1182,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
   }, [currentBuyPreferences, offlineProgress, rebaseAchievements, savesMeta.activeSlotId])
 
   useEffect(() => {
-    if (sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
+    // Canonical startup has no legacy Sandbox fallback. In particular an
+    // eligible old Lab purchase must not cause background catch-up and
+    // rewrite of a detached old Sandbox while the online mode is active.
+    if (onlineAuthoritative || sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
     const slotId = savesMeta.activeSlotId
     if (backgroundGame.current?.slotId === slotId) return undefined
 
@@ -1203,7 +1206,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     }
     void loadBackground().catch(() => {})
     return () => { live = false }
-  }, [devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId])
+  }, [devModeActive, persistBackgroundGame, restoringSandbox, sandboxActive, savesMeta.activeSlotId, onlineAuthoritative])
 
   const restoreStarted = useRef(false)
   useEffect(() => {

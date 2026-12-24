@@ -5,6 +5,7 @@ import OnlineSaveGate from './index'
 import App from '../../App'
 import { openSettings } from '../../appTestHarness'
 import { createInitialGameState } from 'game/engine'
+import * as sandboxStorage from 'game/sandboxStorage'
 import { parseImportedGame, serializeSaveForExport } from 'game/storage'
 import { createOnlineSaveClient } from 'services/onlineSaveClient'
 import { createOnlineOperationJournal, createOnlineSaveSession } from 'services/onlineSaveSession'
@@ -112,6 +113,10 @@ describe('visible authoritative online startup', () => {
     })))
     const legacy = JSON.stringify({ intro: { bits: 7 } })
     localStorage.setItem('tens_game_state', legacy)
+    const loadOldSandbox = vi.spyOn(sandboxStorage, 'loadSandbox').mockResolvedValue({
+      state: createInitialGameState(), sandboxId: 'old-detached-sandbox', savedAt: 1000,
+    })
+    const saveOldSandbox = vi.spyOn(sandboxStorage, 'saveSandbox').mockResolvedValue()
     const h = makeHarness(false, 100)
     render(<OnlineSaveGate namespace="alpha" connect={h.connect}
       renderGame={({ session, view }) => <App onlineSession={session} onlineView={view} />}
@@ -130,6 +135,8 @@ describe('visible authoritative online startup', () => {
     expect(await screen.findByText('0 → 1 bit')).toBeVisible()
     expect(h.committedProgress().intro.bits).toBe(1)
     expect(localStorage.getItem('tens_game_state')).toBe(legacy)
+    expect(loadOldSandbox).not.toHaveBeenCalled()
+    expect(saveOldSandbox).not.toHaveBeenCalled()
   })
 
   it('uses the actual Settings reset confirmation and never erases the legacy save before or after canonical acknowledgement', async () => {
@@ -153,6 +160,7 @@ describe('visible authoritative online startup', () => {
     await screen.findByRole('button', { name: /open settings/i }, { timeout: 10000 })
     await openSettings(user)
     const button = screen.getByRole('button', { name: 'Reset game' })
+    expect(screen.queryByRole('button', { name: 'Erase all game progress' })).not.toBeInTheDocument()
     await user.click(button)
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('on all devices'))
     expect(h.committedProgress().resources.base).toBe(1000)

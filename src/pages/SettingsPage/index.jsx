@@ -592,7 +592,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
   }
 
   const handleEraseAll = () => {
-    if (frozen || devModeActive) return
+    if (game.onlineAuthoritative || frozen || devModeActive) return
     if (!window.confirm(buildEraseAllSavesConfirmMessage())) return
     if (game.eraseAllSaveProgress()?.reason === 'storage_error') window.alert('Could not disconnect local sync. Progress was not erased.')
   }
@@ -1096,7 +1096,7 @@ const SettingsPage = ({ onlineAccount = null, iCloudSync, achievementGestures, o
                 Power tiers without Auto-charge, Factory and Purge progress stay.
               </VisuallyHidden>
             </Button>
-            {!sandboxActive && <>
+            {!game.onlineAuthoritative && !sandboxActive && <>
             <p>Wipe every player slot’s progress on this device. Keeps Sandbox and Supporter.</p>
             <Button
               aria-label="Erase all game progress"

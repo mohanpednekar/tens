@@ -635,7 +635,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
     capabilities: {
       rewardedAds: !isolatedSave && monetization.adsAvailable,
       store: !isolatedSave && monetization.iapAvailable,
-      cloudSave: !isolatedSave && CLOUD_SAVE_ENABLED,
+      cloudSave: !game.onlineAuthoritative && !isolatedSave && CLOUD_SAVE_ENABLED,
     },
   }
   const guideEpoch = game.achievementBaseline.epoch
