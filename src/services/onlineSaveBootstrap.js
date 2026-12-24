@@ -31,8 +31,10 @@ const bindingFor = scope => JSON.stringify([scope.accountToken, scope.playerToke
 // explicitly selects that local legacy save; a remote backup selection is
 // not permission to import the installation's unrelated local labels.
 const labelKey = slotId => `tens_legacy_online_labels_v1:${slotId}`
+const selectedSlotLabel = (slots, slotId) => slots.filter(slot =>
+  slot && slot.id === slotId && typeof slot.name === 'string')
 const rememberLocalLabels = (scope, slotId, slots) => {
-  const value = JSON.stringify({ identity: bindingFor(scope), slots })
+  const value = JSON.stringify({ identity: bindingFor(scope), slots: selectedSlotLabel(slots, slotId) })
   localStorage.setItem(labelKey(slotId), value)
   if (localStorage.getItem(labelKey(slotId)) !== value) fail('storage_error')
 }
@@ -42,7 +44,7 @@ const scopedLocalLabels = (scope, slotId) => {
     if (localStorage.getItem(bindingKey(slotId)) !== identity) return []
     const snapshot = JSON.parse(localStorage.getItem(labelKey(slotId)))
     return snapshot?.identity === identity && Array.isArray(snapshot.slots)
-      ? snapshot.slots.filter(slot => slot && /^[0-2]$/.test(slot.id) && typeof slot.name === 'string')
+      ? selectedSlotLabel(snapshot.slots, slotId)
       : []
   } catch { return [] }
 }

@@ -125,7 +125,8 @@ describe('canonical migration isolates the real numbered game', () => {
     expect(localStorage.getItem('tens_saves_meta')).toBe(meta)
     const labels = JSON.parse(localStorage.getItem('tens_legacy_online_labels_v1:0'))
     expect(labels.identity).toBe(JSON.stringify([scope.accountToken, scope.playerToken]))
-    expect(labels.slots).toEqual(expect.arrayContaining([expect.objectContaining({ id: '0', name: 'First' })]))
+    expect(labels.slots).toEqual([expect.objectContaining({ id: '0', name: 'First' })])
+    expect(labels.slots.some(slot => slot.id === '1')).toBe(false)
   })
 
   it('requires an explicit new Game 1 selection if an old extra game was active, and rechecks its absence', async () => {
@@ -174,11 +175,11 @@ describe('canonical migration isolates the real numbered game', () => {
     ['other scope', ['old-apple', 'old-player'], 'Game 1'],
     ['same selected scope', [scope.accountToken, scope.playerToken], 'Private old label'],
   ])('only carries a selected local label into its bound account (%s)', async (_, oldScope, expectedName) => {
-    localStorage.setItem('tens_saves_meta', JSON.stringify({ activeSlotId: '0', slots: [{ id: '0', name: 'Private old label' }] }))
+    localStorage.setItem('tens_saves_meta', JSON.stringify({ activeSlotId: '1', slots: [{ id: '0', name: 'Private old label' }, { id: '1', name: 'Another private label' }] }))
     const oldIdentity = JSON.stringify(oldScope)
     localStorage.setItem('tens_legacy_online_binding_v1:0', oldIdentity)
     localStorage.setItem('tens_legacy_online_labels_v1:0', JSON.stringify({
-      identity: oldIdentity, slots: [{ id: '0', name: 'Private old label' }],
+      identity: oldIdentity, slots: [{ id: '0', name: 'Private old label' }, { id: '1', name: 'Another private label' }],
     }))
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
     vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
@@ -205,6 +206,7 @@ describe('canonical migration isolates the real numbered game', () => {
     expect(backend.deviceList).not.toHaveBeenCalled()
     expect(localStorage.getItem('tens_legacy_online_binding_v1:0')).toBe(oldIdentity)
     expect(localStorage.getItem('tens_saves_meta')).toContain('Private old label')
+    expect(localStorage.getItem('tens_saves_meta')).toContain('Another private label')
   })
 
 })
