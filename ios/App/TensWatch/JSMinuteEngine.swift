@@ -8,6 +8,7 @@ final class JSMinuteEngine: MinuteEngine {
 
     private let js: OpaquePointer
     private let decoder = JSONDecoder()
+    private(set) var localProgressAllowed = false
 
     init(bundle: Bundle = .main) throws {
         guard let url = bundle.url(forResource: "minute-engine", withExtension: "js"),
@@ -20,6 +21,8 @@ final class JSMinuteEngine: MinuteEngine {
         guard version == String(Self.apiVersion) else {
             throw MinuteEngineError.invalidFrame("engine version \(version)")
         }
+        // Missing/unknown policy must never enable the old local bank.
+        localProgressAllowed = try eval("String(TensMinute.localProgressAllowed)") == "true"
     }
 
     deinit {

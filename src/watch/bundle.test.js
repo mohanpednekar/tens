@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import vm from 'node:vm'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { ONLINE_SAVE_ROLLOUT_ENABLED } from '../services/onlineSaveRollout.js'
 import { getWatchMinuteFrame, startWatchMinute, tapWatchMinute } from './minuteWatch.js'
 
 const SEED = '0123456789abcdef0123456789abcdef'
@@ -44,6 +45,7 @@ const playBoth = mode => {
 describe('watch engine bundle without Intl', () => {
   it('exposes the host API', () => {
     expect(host.version).toBe(1)
+    expect(host.localProgressAllowed).toBe(!ONLINE_SAVE_ROLLOUT_ENABLED)
     expect(() => host.frame(0)).toThrow()
   })
 

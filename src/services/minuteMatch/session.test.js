@@ -261,3 +261,79 @@ test('if the guest leaves a staged duel, the host does not pay to play against n
   expect(guest.attemptsSpent).toEqual([])
   expect(host.state).toMatchObject({ phase: 'error', error: 'Not enough players reached the shared start. No attempt was used.' })
 })
+
+const canonicalBot = async (options = {}) => {
+  let time = 10_000, tick, state, marker = 0, online = true, resolveDebit
+  const debits = []
+  const roster = { localPlayerId: 'bot-local', localName: 'You', players: [] }
+  const session = createMinuteSession({
+    transport: { connect: async () => roster, seal: async () => roster, send: async () => {}, leave: async () => {} },
+    creator: true, kind: 'duel', code: 'D-ABCDEFGH', soloBots: 1,
+    now: () => time, randomToken: () => (++marker).toString(16).padStart(32, '0'),
+    computeProof: async () => 'local-room', commitAttemptAsync: id => {
+      debits.push(id)
+      return new Promise(resolve => { resolveDebit = resolve })
+    },
+    canContinue: () => online, onChange: next => { state = next },
+    every: next => { tick = next; return 1 }, stopEvery: () => {},
+    ...options,
+  })
+  await session.connect()
+  await Promise.resolve()
+  return {
+    session, debits, state: () => state,
+    advance: async ms => { time += ms; tick(); await flush([]) },
+    disconnect: () => { online = false },
+    acknowledge: async result => { resolveDebit?.(result); await flush([]) },
+  }
+}
+
+test('canonical bot admission waits until countdown ends, never simulates before acknowledgement and preserves all 60 seconds', async () => {
+  const h = await canonicalBot()
+  const firstSeed = h.state().frame.problem.id
+  await h.advance(9_500)
+  expect(h.debits).toEqual([])
+  await h.advance(500)
+  expect(h.debits).toEqual([firstSeed])
+  expect(h.state()).toMatchObject({ attemptConfirmed: false, admissionPending: true })
+  h.session.action('accelerate')
+  await h.advance(3_500)
+  expect(h.debits).toHaveLength(1)
+  expect(h.state().frame.remaining).toBe(10)
+  await h.acknowledge(true)
+  expect(h.state()).toMatchObject({ attemptConfirmed: true, admissionPending: false })
+  expect(h.state().frame.startAt).toBe(23_500)
+  expect(h.state().frame.endAt).toBe(83_500)
+  expect(h.state().frame.problem.id).toBe(firstSeed)
+  h.session.action('accelerate')
+  await h.advance(250)
+  expect(h.state().frame.remaining).toBe(9)
+  await h.advance(59_750)
+  expect(h.state().phase).toBe('finished')
+  expect(h.debits).toHaveLength(1)
+})
+
+test('canonical bot cancellation before start is free; refused or disconnected admissions never allow gameplay', async () => {
+  const cancelled = await canonicalBot()
+  await cancelled.advance(9_000)
+  cancelled.session.close()
+  await cancelled.advance(5_000)
+  expect(cancelled.debits).toEqual([])
+  const denied = await canonicalBot()
+  await denied.advance(10_000)
+  await denied.acknowledge(false)
+  expect(denied.state()).toMatchObject({ phase: 'error', attemptConfirmed: false })
+  const dropped = await canonicalBot()
+  await dropped.advance(10_000)
+  dropped.disconnect()
+  await dropped.advance(250)
+  await dropped.acknowledge(true)
+  expect(dropped.state()).toMatchObject({ phase: 'error', attemptConfirmed: false })
+  expect(dropped.debits).toHaveLength(1)
+})
+
+test('an asynchronous result cannot accidentally satisfy the legacy synchronous attempt callback', async () => {
+  const h = await canonicalBot({ commitAttemptAsync: null, commitAttempt: () => Promise.resolve(true) })
+  await h.advance(10_000)
+  expect(h.state()).toMatchObject({ phase: 'error', attemptConfirmed: false })
+})

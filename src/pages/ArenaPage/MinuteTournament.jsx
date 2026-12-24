@@ -244,14 +244,15 @@ function MinuteBoard({ seed, balance, score, objective, remaining, choices, fact
   </>
 }
 
-export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive }) {
-  const friends = allowFriends && minuteFriendsAvailable
+export default function MinuteTournament({ allowFriends = false, allowPractice = false, allowBots = false, eventHaptics = false, onRoundActive, onlineAccount = null, onlineSession = null }) {
+  const canonical = Boolean(onlineAccount)
+  const friends = !canonical && allowFriends && minuteFriendsAvailable
   const usesAttempts = friends || allowBots
   const [run, setRun] = useState(null)
-  const [intro, setIntro] = useState(readIntro)
+  const [intro, setIntro] = useState(() => canonical ? null : readIntro())
   const [freeRun, setFreeRun] = useState(false)
-  const showIntro = (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
-  const freeAvailable = (friends || allowPractice || allowBots) && intro !== 'played'
+  const showIntro = !canonical && (friends || allowPractice || allowBots) && intro !== 'seen' && intro !== 'played'
+  const freeAvailable = !canonical && (friends || allowPractice || allowBots) && intro !== 'played'
   const saveIntro = useCallback(next => {
     setIntro(next)
     try { window.localStorage.setItem(INTRO_KEY, next) } catch { /* Local solo practice only. */ }
@@ -266,17 +267,36 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   const session = useRef(null)
   const resultHeading = useRef(null)
   const bankClock = useRef(null)
+  const canonicalBank = useRef(null)
+  const canContinue = useCallback(() => !canonical ||
+    (navigator.onLine !== false && !document.hidden && Boolean(onlineSession?.scope())), [canonical, onlineSession])
+  const applyCanonicalBank = useCallback(result => {
+    const minute = result?.ok ? result.status?.minute : null
+    canonicalBank.current = minute ?? null
+    bankClock.current = minute ? { wall: minute.observedAt, monotonic: performance.now() } : null
+    setAttempts(minute ?? null)
+    return minute
+  }, [])
+  const refreshCanonical = useCallback(async () => {
+    if (!onlineAccount || !canContinue()) return applyCanonicalBank(null)
+    return applyCanonicalBank(await onlineAccount.refresh())
+  }, [onlineAccount, canContinue, applyCanonicalBank])
   const bankNow = useCallback(() => bankClock.current
     ? Math.round(bankClock.current.wall + performance.now() - bankClock.current.monotonic)
     : NaN, [])
   const refreshAttempts = useCallback(() => {
     const observedAt = bankNow()
+    if (canonical) {
+      const bank = canContinue() ? canonicalBank.current : null
+      setAttempts(bank ? { ...bank, observedAt } : null)
+      return bank
+    }
     const bank = getMinuteAttempts(window.localStorage, observedAt)
     setAttempts(previous => bank?.nextAt === null && previous?.nextAt === null
       ? previous
       : bank && { ...bank, observedAt })
     return bank
-  }, [bankNow])
+  }, [bankNow, canonical, canContinue])
   const home = !match && !run
   const lobby = home && !showIntro
   const matchFinished = match?.phase === 'finished'
@@ -332,6 +352,15 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
 
   useEffect(() => {
     if (!usesAttempts) return undefined
+    if (canonical) {
+      // Periodic authority reads; monotonic interpolation is presentation
+      // only and can never make a locally earned attempt spendable.
+      const sync = () => { if (!document.hidden && !session.current) void refreshCanonical() }
+      sync()
+      const resync = setInterval(sync, 60_000)
+      document.addEventListener('visibilitychange', sync)
+      return () => { clearInterval(resync); document.removeEventListener('visibilitychange', sync) }
+    }
     let disposed = false
     let syncing = false
     const sync = async () => {
@@ -355,7 +384,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       clearInterval(resync)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [usesAttempts, refreshAttempts])
+  }, [usesAttempts, refreshAttempts, canonical, refreshCanonical])
 
   useEffect(() => {
     if (!usesAttempts || !lobby) return undefined
@@ -384,13 +413,36 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     if ((solo ? !allowBots : !friends) || session.current) return
     setNotice('')
     const available = refreshAttempts()
-    if (!available?.balance) {
+    if ((canonical && !solo) || !available?.balance) {
       setNotice('No attempt is available right now.')
       return
     }
+    const requestId = canonical ? crypto.randomUUID() : null
+    const startingScope = canonical ? onlineSession?.scope() : null
+    const sameRoundScope = () => {
+      if (!canContinue() || !startingScope) return false
+      const current = onlineSession?.scope()
+      return Boolean(current && startingScope.accountToken === current.accountToken &&
+        startingScope.playerToken === current.playerToken && startingScope.writer === current.writer &&
+        startingScope.writerEpoch === current.writerEpoch)
+    }
     const next = createMinuteSession({
+      ...(canonical ? {
+        canContinue: sameRoundScope,
+        commitAttemptAsync: async matchId => {
+          let result = await onlineAccount.spendMinuteAttempt(matchId, requestId)
+          // Recover only the *same* uncertain debit. Never issue a new
+          // admission with a different receipt identifier on retry.
+          if (!result.ok && result.reason === 'commit_unconfirmed' && sameRoundScope()) {
+            result = await onlineAccount.spendMinuteAttempt(matchId, requestId)
+          }
+          applyCanonicalBank(result)
+          return result.ok === true && result.accepted === true
+        },
+      } : {}),
       transport: solo ? createMinuteBotTransport() : createMinuteTransport(), kind, code, creator, soloBots: solo ? 1 : 0, onChange: setMatch,
       commitAttempt: matchId => {
+        if (canonical) return false
         const ok = spendMinuteAttempt(window.localStorage, matchId, bankNow())
         refreshAttempts()
         return ok
@@ -407,6 +459,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
     practiceClock.current = null
     setRun(null)
     setNotice('')
+    if (canonical) void refreshCanonical()
   }
 
   const exitPractice = () => {
@@ -442,7 +495,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
   }
 
   const hostNow = frame ? Math.max(frame.hostNow, (matchClock || performance.timeOrigin + performance.now()) + (match.offset ?? 0)) : null
-  const matchTimeLeft = frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
+  const matchTimeLeft = match?.admissionPending ? MINUTE_LENGTH_MS : frame ? Math.max(0, Math.min(MINUTE_LENGTH_MS, frame.endAt - hostNow)) : MINUTE_LENGTH_MS
   const result = frame?.results
   const winLine = result?.winners.length
     ? result.winners.length > 1
@@ -490,6 +543,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
             {allowPractice && <LobbyKey variant={freeAvailable ? 'neutral' : 'primary'} onClick={() => open()}>Start practice</LobbyKey>}
           </Actions>
         </LobbyModule>}
+        {canonical && <Meta>Bot rounds use your online attempt bank. Friends and practice are not yet available in this internal preview.</Meta>}
         {!friends && !allowBots && <Meta>Practice preview. Live matches are not available in this build.</Meta>}
       </LobbyDeck>}
       {match?.phase === 'waiting' && <Lobby>
@@ -518,7 +572,7 @@ export default function MinuteTournament({ allowFriends = false, allowPractice =
       {frame && match.phase !== 'error' && <>
         <MinuteBoard eventHaptics={eventHaptics} seed={frame.problem} balance={frame.balance} score={frame.score} objective={frame.problem.objective} remaining={frame.remaining} timeLeft={matchTimeLeft}
           choices={matchFinished ? null : frame.choices} factory={frame.factory} prepMs={Math.max(0, frame.startAt - hostNow)} waiting={!match.attemptConfirmed || hostNow < frame.startAt}
-          opponentScore={frame.opponentScore} liveScores={frame.liveScores} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch ? exitBot : undefined} />
+          opponentScore={frame.opponentScore} liveScores={frame.liveScores} onTap={id => session.current?.action(id)} onExitPrep={match.solo && playingMatch && !match.admissionPending ? exitBot : undefined} />
         {matchFinished && result && <Lobby>
           <h3 tabIndex={-1} ref={resultHeading}>{winLine}</h3>
           <ol aria-label="Match results">{result.rows.map(row => (

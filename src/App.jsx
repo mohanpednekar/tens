@@ -364,8 +364,9 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
   const arenaUnlocked = mainGameUnlocked && isDailyChallengesAvailable(game.state)
   const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
-  const showMinute = !game.onlineAuthoritative && MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
-    (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
+  const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
+    (game.onlineAuthoritative ? Boolean(onlineAccount && allowMinuteBots) :
+      DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([
     (!showBoosters || inlinePower) && 'boosters',
@@ -759,7 +760,7 @@ function App({ onlineSession = null, onlineView = null, onlineAccount = null } =
         content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'minute':
-        content = <MinutePage game={game} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
+        content = <MinutePage game={game} onlineAccount={onlineAccount} onlineSession={onlineSession} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />

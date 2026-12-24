@@ -109,3 +109,26 @@ The native bridge is currently available only in verified internal TestFlight co
 and the new CloudKit names explicitly use the internal-test namespace. They do not become
 production data by accident. A future production rollout must deliberately provision its own
 environment and migrate only approved real progress.
+
+### Bot rounds and Watch boundary
+
+The native internal Min It bot lobby now uses the acknowledged account bank;
+local attempt storage is never read or written in that route. The existing
+ten-second preparation remains free to exit. At the boundary admission pauses
+until the exact match/request debit is acknowledged; the same seed is then
+started with a full sixty seconds and no pre-ack simulation or taps. An ambiguous
+debit is retried only with the same receipt identity. Account scope/lease epoch
+change, loss of confirmed game connectivity, or denial ends the round without
+publishing a result. A confirmed debit is not rolled back after a started
+admission. Until the multi-peer protocol has a real agreed admission barrier,
+friends rounds and free practice are unavailable in the canonical preview.
+Neither phone nor Watch claims competitive results are server verified.
+
+The Watch embeds the very same compile-time rollout constant in its rules
+bundle. If canonical rollout is enabled, the old Watch-local free-round and
+attempt banks fail closed (including missing/unknown engine policy). The model
+does not read or settle the local bank, does not write or play, and shows why.
+The Watch is currently embedded in internal archives only. A genuine
+authenticated authority/companion relay, receipt admission and device tests
+are still required before enabling canonical rollout. Legacy Watch behavior is
+unchanged while the guard is off.

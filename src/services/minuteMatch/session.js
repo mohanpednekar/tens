@@ -71,8 +71,11 @@ const readFrame = value => {
 
 export const createMinuteSession = ({
   transport, kind, code, creator, soloBots = 0, onChange = () => {}, commitAttempt = () => false, now = monotonicNow, randomToken = token, computeProof = proveRoomCode,
-  every = setInterval, stopEvery = clearInterval,
+  every = setInterval, stopEvery = clearInterval, commitAttemptAsync = null, canContinue = () => true,
 }) => {
+  // An acknowledged admission may move the starting time. That is safe only
+  // in the local bot round; never negotiate a new clock with remote peers.
+  if (commitAttemptAsync && (!creator || soloBots <= 0)) throw new Error('Online admission requires a local bot round')
   const nonce = randomToken()
   let closed = false
   let shell = { phase: 'waiting', creator, solo: soloBots > 0, attemptConfirmed: false, canAddBot: false, people: [], seats: [], ready: 0, canStart: false, frame: null, error: '', code, me: nonce, offset: null }
@@ -84,6 +87,7 @@ export const createMinuteSession = ({
   let bots = Array.from({ length: Math.max(0, Math.min(soloBots, minuteSize(kind) - 1)) }, (_, i) => makeMinuteBot(randomToken(), i))
   let seq = 0
   let attemptConfirmed = false
+  let admissionPending = false
   const sentActions = new Map()
   let lastPing = null
   let bestClock = null
@@ -148,7 +152,39 @@ export const createMinuteSession = ({
     emit({ phase: frame.results ? 'finished' : 'play', frame, offset, attemptConfirmed })
   }
 
+  const admissionAllowed = () => {
+    try { return canContinue() === true } catch { return false }
+  }
+
+  const confirmBotAdmission = () => {
+    if (admissionPending) return
+    admissionPending = true
+    emit({ admissionPending: true })
+    const original = round
+    Promise.resolve().then(() => {
+      if (closed || shell.phase === 'error' || !admissionAllowed()) return false
+      return commitAttemptAsync(original.problem.id)
+    }).then(accepted => {
+      if (closed || shell.phase === 'error') return
+      if (accepted !== true || !admissionAllowed() || roster?.players.length !== 0) {
+        fail('The online attempt could not be confirmed. Reconnect before starting another round.')
+        return
+      }
+      // No simulation/tap precedes this acknowledgement. Rebuild the exact
+      // same seed with a full sixty seconds from the confirmed start.
+      round = startMinuteMatch({ kind, seed: original.seed, startAt: now(), players: [...original.players.values()] })
+      attemptConfirmed = true
+      admissionPending = false
+      emit({ admissionPending: false })
+      publish()
+    }).catch(() => fail('The online attempt could not be confirmed. Reconnect before starting another round.'))
+  }
+
   const publish = () => {
+    if (!admissionAllowed()) {
+      fail('Online progress is unavailable. This round has no result.')
+      return
+    }
     const hostNow = now()
     if (hostNow >= round.startAt && !attemptConfirmed) {
       const remainingSeats = [...round.players.values()].filter(player => !player.left).length
@@ -156,7 +192,15 @@ export const createMinuteSession = ({
         fail('Not enough players reached the shared start. No attempt was used.')
         return
       }
-      if (hostNow >= round.endAt || !commitAttempt(round.problem.id)) {
+      if (commitAttemptAsync) {
+        if (roster?.players.length !== 0) {
+          fail('Online bot rounds cannot include remote players.')
+          return
+        }
+        confirmBotAdmission()
+        return
+      }
+      if (hostNow >= round.endAt || commitAttempt(round.problem.id) !== true) {
         fail('No attempt could be used. This match won’t start.')
         return
       }
@@ -189,6 +233,7 @@ export const createMinuteSession = ({
         fail('Game Center couldn’t confirm who was in the room.')
         return
       }
+      if (commitAttemptAsync && sealed.players.length !== 0) { fail('Online bot rounds cannot include remote players.'); return }
       onRoster(sealed)
       const readyNow = readyPeers().map(([, p]) => p.nonce).sort().join('|')
       if (!everyoneReady() || readyNow !== membersAt) {
@@ -232,6 +277,10 @@ export const createMinuteSession = ({
 
   const onRoster = next => {
     if (closed || shell.phase === 'finished' || shell.phase === 'error' || !next?.localPlayerId || !Array.isArray(next.players)) return
+    if (commitAttemptAsync && next.players.length !== 0) {
+      fail('Online bot rounds cannot include remote players.')
+      return
+    }
     const previous = roster
     roster = next
     if (!round) bots = bots.slice(0, Math.max(0, minuteSize(kind) - 1 - next.players.length))
@@ -312,7 +361,7 @@ export const createMinuteSession = ({
         }
       }
       if (!attemptConfirmed && frame.hostNow >= frame.startAt) {
-        if (frame.results || now() + bestClock >= frame.endAt || !commitAttempt(frame.problem.id)) {
+        if (frame.results || now() + bestClock >= frame.endAt || commitAttempt(frame.problem.id) !== true) {
           fail('No attempt could be used. You did not enter this match.')
           return
         }
@@ -329,6 +378,10 @@ export const createMinuteSession = ({
 
   const tick = () => {
     if (closed || shell.phase === 'error') return
+    if (!admissionAllowed()) {
+      fail('Online progress is unavailable. This round has no result.')
+      return
+    }
     if (round) publish()
     else if (latestFrame && !latestFrame.results && bestClock !== null && now() + bestClock > latestFrame.endAt + FINAL_WAIT_MS) {
       fail('The final result didn’t arrive from the host.')
@@ -345,7 +398,7 @@ export const createMinuteSession = ({
   }
 
   const action = id => {
-    if (closed || shell.phase !== 'play' || !attemptConfirmed || !shell.frame?.choices.some(c => c.id === id && c.enabled && c.affordable)) return
+    if (closed || !admissionAllowed() || shell.phase !== 'play' || !attemptConfirmed || !shell.frame?.choices.some(c => c.id === id && c.enabled && c.affordable)) return
     const time = now()
     const refereeTime = time + (creator ? 0 : bestClock ?? 0)
     if (refereeTime < shell.frame.startAt || refereeTime >= shell.frame.endAt) return

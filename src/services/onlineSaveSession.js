@@ -190,7 +190,7 @@ export const createOnlineSaveSession = ({ client, journal, simulateOffline, make
     // authorize a new shared-account mutation.
     scope() {
       return current && ['ready', 'settling'].includes(status) && !blockedCode
-        ? { accountToken: current.accountToken, playerToken: current.playerToken, writer: current.writer }
+        ? { accountToken: current.accountToken, playerToken: current.playerToken, writer: current.writer, writerEpoch: current.envelope.epoch }
         : null
     },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },

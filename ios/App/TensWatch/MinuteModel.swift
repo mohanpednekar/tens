@@ -12,6 +12,7 @@ final class MinuteModel: ObservableObject {
     @Published private(set) var attempts: AttemptBank.Status?
     @Published private(set) var freeAvailable: Bool
     @Published var notice: String?
+    let localProgressAllowed: Bool
 
     private let engine: MinuteEngine
     private let bank: AttemptBank
@@ -27,8 +28,11 @@ final class MinuteModel: ObservableObject {
         self.engine = engine
         self.defaults = defaults
         bank = AttemptBank(defaults: defaults)
-        freeAvailable = defaults.string(forKey: Self.introKey) != "played"
-        refreshAttempts()
+        let allowed = engine.localProgressAllowed
+        localProgressAllowed = allowed
+        freeAvailable = allowed && defaults.string(forKey: Self.introKey) != "played"
+        if localProgressAllowed { refreshAttempts() }
+        else { notice = "Online Min It is not ready on this watch yet." }
     }
 
     var inRound: Bool { frame != nil }
@@ -37,16 +41,17 @@ final class MinuteModel: ObservableObject {
     private var elapsedMs: Double { max(0, (ProcessInfo.processInfo.systemUptime - origin) * 1_000) }
 
     func refreshAttempts() {
+        guard localProgressAllowed else { return }
         attempts = bank.status(now: wallMs)
     }
 
     func playFree() {
-        guard freeAvailable, !inRound else { return }
+        guard localProgressAllowed, freeAvailable, !inRound else { return }
         begin(.free(wallMs: Double(wallMs)))
     }
 
     func playBot() {
-        guard !inRound else { return }
+        guard localProgressAllowed, !inRound else { return }
         refreshAttempts()
         guard (attempts?.balance ?? 0) > 0 else {
             notice = "No attempt is available right now."
@@ -92,6 +97,7 @@ final class MinuteModel: ObservableObject {
     }
 
     private func begin(_ next: MinuteMode) {
+        guard localProgressAllowed else { return }
         notice = nil
         do {
             try engine.start(next)
@@ -131,6 +137,7 @@ final class MinuteModel: ObservableObject {
 
     /// The free round counts as played, and a bot duel spends its attempt, once play starts.
     private func commitStart(_ next: MinuteFrame) -> Bool {
+        guard localProgressAllowed else { return false }
         guard !attemptSpent else { return true }
         attemptSpent = true
         switch mode {

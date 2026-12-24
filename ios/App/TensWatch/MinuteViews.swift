@@ -57,12 +57,14 @@ struct HomeView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(TensWatchStyle.accelerate)
                 }
-                Button(action: model.playBot) {
-                    Label("Bot duel", systemImage: "cpu").frame(maxWidth: .infinity)
+                if model.localProgressAllowed {
+                    Button(action: model.playBot) {
+                        Label("Bot duel", systemImage: "cpu").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled((model.attempts?.balance ?? 0) == 0)
+                    AttemptLine(status: model.attempts, refresh: model.refreshAttempts)
                 }
-                .buttonStyle(.bordered)
-                .disabled((model.attempts?.balance ?? 0) == 0)
-                AttemptLine(status: model.attempts, refresh: model.refreshAttempts)
                 if let notice = model.notice {
                     Text(notice)
                         .font(.footnote)
