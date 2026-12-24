@@ -16,6 +16,10 @@ export const loadICloudBackup = async () => {
     // `then`. Returning the proxy from an async loader invokes a fake native
     // then() and leaves startup waiting forever. Return only the supported methods.
     return {
+      ...(status.onlineSaves ? {
+        onlineRead: request => bridge.onlineRead(request),
+        onlineCommit: request => bridge.onlineCommit(request),
+      } : {}),
       ...(status.deviceSaves ? {
         deviceAccount: () => bridge.deviceAccount(),
         deviceRename: request => bridge.deviceRename(request),

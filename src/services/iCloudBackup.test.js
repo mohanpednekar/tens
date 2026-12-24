@@ -7,6 +7,8 @@ const native = vi.hoisted(() => ({
     inspect: vi.fn(),
     backup: vi.fn(),
     restore: vi.fn(),
+    onlineRead: vi.fn(),
+    onlineCommit: vi.fn(),
   },
 }))
 vi.mock('@capacitor/core', () => ({
@@ -45,8 +47,22 @@ describe('iCloud native capability gate', () => {
     const backend = await loadICloudBackup()
     expect(backend).not.toBe(native.bridge)
     expect(backend.then).toBeUndefined()
+    expect(backend.onlineRead).toBeUndefined()
+    expect(backend.onlineCommit).toBeUndefined()
     expect(native.bridge.inspect).not.toHaveBeenCalled()
     expect(native.bridge.backup).not.toHaveBeenCalled()
     expect(native.bridge.restore).not.toHaveBeenCalled()
+  })
+  it('uses only explicitly advertised native online-save methods', async () => {
+    native.platform.mockReturnValue('ios')
+    native.bridge.status.mockResolvedValue({ configured: true, onlineSaves: true })
+    native.bridge.onlineRead.mockResolvedValue({ accountToken: 'a', playerToken: 'p', writer: 'w' })
+    const backend = await loadICloudBackup()
+    const request = { slotId: '0' }
+    expect(await backend.onlineRead(request)).toMatchObject({ accountToken: 'a', playerToken: 'p' })
+    expect(native.bridge.onlineRead).toHaveBeenCalledWith(request)
+    await backend.onlineCommit({ ...request, payload: '{}', version: 'v' })
+    expect(native.bridge.onlineCommit).toHaveBeenCalledWith({ ...request, payload: '{}', version: 'v' })
+    expect(native.bridge.backup).not.toHaveBeenCalled()
   })
 })

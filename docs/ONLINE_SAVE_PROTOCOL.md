@@ -1,0 +1,57 @@
+# Native online save protocol (work in progress)
+
+Tracked in #1797. The approved design replaces the independent per-device backup gameplay path
+with one automatic canonical online save per Apple/GameKit identity and numbered player slot.
+Native GameKit authenticates the player; CloudKit owns the version-checked commit. GameKit
+Saved Games alone is not a compare-and-swap store. The separate legacy backups are not
+authoritative and must not be used as an offline accrual baseline.
+
+This patch is the **protocol and native transport foundation**, not an enabled gameplay change.
+Keep the existing product behavior until the startup/foreground gate, migration, controls,
+payment, retry and live simulation integration is complete. No entitlement or release profile
+changes, no web changes, no change to the frozen premiere. No new cloud schema: the already
+deployed private TensProgressBackup record type, Asset and schemaVersion fields are reused,
+under a new identity-scoped record name that cannot collide with existing saves.
+
+## Transitions
+
+- Initialize once, only after migration has selected an appropriate same-account source.
+- A writer acquisition preserves progress and the last successful state commit's server timestamp.
+  It increments a writer epoch in the **same** record as the progress. Contending writers cannot
+  combine progress; explicit takeover fences an old writer. Do not auto-reacquire from an active
+  old writer who was fenced.
+- On acquisition, derive offline calculation from that canonical state and the acquisition's
+  server date. Choose 50% or an eligible 100% (existing completed ad/entitlement rules); commit
+  the chosen outcome and interval exactly once, before accepting any checkpoint or gameplay.
+  Canonical buy-unit mode is part of the record. Use the existing simulation/cap, not a local
+  device timestamp or a stale backup.
+- Each checkpoint, offline claim or release must carry the current epoch and exact CloudKit
+  change tag. Native checks reject stale/replayed transitions. Each durable command has a
+  stable operation ID; after ambiguous response, re-read the same scope and confirm the exact
+  operation or retry once on the unchanged tag. Never blindly create another claim or charge.
+- An ordinary checkpoint or claim sets the effective cursor to the server modification time
+  of that commit; writer acquisition/release preserves the preceding effective cursor. A
+  claim covers the entire offered absence even when only 50% of production is credited.
+- A failed or stale write cannot authorize further mutations. Account changes quarantine local
+  data; retain legacy records until verified migration and never restore a backup over the
+  canonical ledger. Gated integration must preserve existing save slots, Dev and Sandbox
+  isolation and handle the app lifecycle, not merely put a visual overlay over live state.
+
+## Verification and remaining work
+
+Pure protocol/transport tests exercise conflicting writers, stale epochs, single claim,
+trusted interval, lost acknowledgement, same-command replay, invalid records and account
+changes. Engine tests exercise the existing production choices using the canonical input.
+No physical CloudKit/GameKit or native compile evidence is claimed from Linux. Next:
+1. Identity-safe migration and automatic launch/foreground controller, explicit choice UI
+   (including rewarded completion), no local fallback, and durable pending intent.
+2. Centralize mutations/checkpoint ordering, disable independent backups, protect receipts and
+   reward ledger, ensure slot/reset/Dev/Sandbox switches cannot bypass the authority, and
+   test on normal visible controls. Coalesce deterministic live ticks with bounded
+   pending state, never treat network reachability as a committed write.
+3. Signed internal-only two-device tests including same account, simultaneous devices,
+   time jumps, airplane mode, lost response, crash, reload, old client and account switch.
+   Only enable after this evidence. No PR macOS; one globally serialized native run.
+
+CloudKit CAS protects normal concurrent clients; it is not an authoritative anti-cheat game
+server and cannot validate arbitrary modified clients. No standalone backend anticipated.
