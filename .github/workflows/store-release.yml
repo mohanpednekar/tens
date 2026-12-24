@@ -260,12 +260,22 @@ jobs:
       contents: read
       actions: read
     steps:
-      - name: Reuse exact successful Linux CI and CodeQL checks
+      - name: Reuse exact successful Linux CI
         uses: mohanpednekar/.github/actions/wait-for-workflows@main
         with:
-          workflows: |
-            ci.yml
-            codeql.yml
+          workflows: ci.yml
+          sha: ${{ inputs.expected_sha }}
+          branch: main
+          timeout-minutes: '60'
+          failure-grace-minutes: '10'
+          on-superseded: continue-exact
+      # GitHub's active default setup uses a dynamic event and a custom run name.
+      # Resolve its workflow name (CodeQL), never an earlier or skipped scan.
+      - name: Reuse exact successful default CodeQL scan
+        uses: mohanpednekar/.github/actions/wait-for-workflows@main
+        with:
+          workflows: CodeQL
+          event: dynamic
           sha: ${{ inputs.expected_sha }}
           branch: main
           timeout-minutes: '60'
