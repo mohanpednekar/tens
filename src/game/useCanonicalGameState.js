@@ -145,7 +145,7 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
   }, [flush])
   const resetConfirmed = useCallback(async makeFreshState => {
     const online = currentSession.current
-    if (!online || !mounted.current || applying.current || queued.current.length ||
+    if (!online || !mounted.current || applying.current ||
         online.view().status !== 'ready' || navigator.onLine === false ||
         document.visibilityState !== 'visible') return { ok: false, reason: 'online_busy' }
     const active = online.view()
@@ -155,7 +155,11 @@ export const useCanonicalGameState = ({ initialState, session, view }) => {
       if (!fresh) return { ok: false, reason: 'reset_forbidden' }
       payload = serializeSaveForExport(fresh)
     } catch { return { ok: false, reason: 'invalid_online_save' } }
-    clearQueue() // only an unsubmitted heartbeat may be discarded here
+    // Capture bookkeeping for the reset button itself run before the
+    // confirmed handler. They and any other *unsubmitted* reducers belong
+    // to the game the player has explicitly chosen to erase. Never abort
+    // or overwrite a previously transmitted checkpoint.
+    clearQueue()
     applying.current = true
     try {
       const result = await online.reset({ expectedRevision: active.revision, progress: payload })
