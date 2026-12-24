@@ -58,7 +58,7 @@ export const getGuidePresentation = (state, guide) => {
   }
   if (guide?.id === 'byteFoundry' && isGuideSeen(state, OPENING_GUIDE_ID)) {
     // In the prologue the player already saw Compile's effect. Keep only the new upgrade help.
-    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade draws bits from the Data Stream until its bar fills; there’s no up-front payment.', '⚡')
+    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade takes your stored bits at once, then new ones until its bar fills.', '⚡')
     return { ...guide, steps: [openingFinale, upgrades] }
   }
   return guide
@@ -83,14 +83,15 @@ export const GUIDE_DEFINITIONS = [
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to store more, or Upgrade Bitrate to fill faster. You don’t pay up front: the upgrade draws bits from the Data Stream until the bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to hold more bits, or Upgrade Bitrate to get them faster. The upgrade takes your stored bits at once, then new ones until its bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
     ],
   },
   {
-    id: 'storage', introducedIn: '0.11.0', updatedIn: '0.45.0',
+    id: 'storage', introducedIn: '0.11.0', updatedIn: 'next',
+    whatsNew: { next: 'Your first disk now installs free with one tap and opens the Factory.' },
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
-      step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool. Tap Provision Disk to build your first 1 KB disk.', '💾'),
+      step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool, which builds disks. Tap Install 1 KB disk: the first one is free.', '💾'),
       step('Move data sooner', 'Ping a pool to boost its transfers. Tap an empty disk to prioritize filling it with available data.', '⚡'),
     ],
   },

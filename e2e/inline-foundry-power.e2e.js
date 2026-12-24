@@ -276,7 +276,7 @@ test('iPad selects a tier on the left and keeps disk work above all three expand
   await expect(detail.getByRole('button', { name: 'KB Lake', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(detail.getByRole('group', { name: 'compute boost' })).toBeVisible()
   await expect(list.getByRole('button', { name: 'KB Lake', exact: true })).toHaveAttribute('aria-expanded', 'false')
-  const diskWork = details.locator('[aria-label="Provision Disk"]')
+  const diskWork = details.locator('[aria-label="Disks"]')
   await expect(diskWork).toBeVisible()
   expect((await diskWork.boundingBox()).y).toBeLessThan((await detail.boundingBox()).y)
   await list.getByRole('button', { name: 'MB Power', exact: true }).click()

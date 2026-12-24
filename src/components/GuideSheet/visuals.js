@@ -28,7 +28,7 @@ export const MECHANIC_VISUALS = {
   ],
   storage: [
     guide(
-      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Provision Disk', 'Builds over time', 1), node('💾', 'First disk', 'Fills on its own', 1)),
+      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Build Disk', 'Uses pool data', 1), node('💾', 'First disk', 'Fills on its own', 1)),
     ),
     guide(choices(node('👆', 'Ping pool', 'Faster transfers', 0.85), node('💾', 'Tap empty disk', 'Fill this one first', 1))),
   ],

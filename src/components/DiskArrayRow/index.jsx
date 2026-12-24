@@ -451,7 +451,7 @@ const DiskArrayRow = ({ actions, size, state }) => {
                 : null)}
               aria-label={
                 isActive
-                  ? `${activeKind === 'provision' ? 'provisioning' : 'rebuilding'} ${sizeLabel} disk`
+                  ? `${activeKind === 'provision' ? 'building' : 'rebuilding'} ${sizeLabel} disk`
                   : isFull
                   ? (pullEligible
                     ? `${sizeLabel} disk pulling into ${redeemTierName}`
@@ -466,7 +466,7 @@ const DiskArrayRow = ({ actions, size, state }) => {
               }
               title={
                 isActive
-                  ? `${activeKind === 'provision' ? 'Provisioning' : 'Rebuilding'} this disk — ${activePercent}%${activePaused ? ' (paused)' : ''}`
+                  ? `${activeKind === 'provision' ? 'Building' : 'Rebuilding'} this disk — ${activePercent}%${activePaused ? ' (paused)' : ''}`
                   : rebuilding
                   ? 'This array is offline while it rebuilds'
                   : isFull

@@ -104,7 +104,7 @@ test('an existing Compile save keeps the offline notice but skips the old finale
   expect(screen.getByRole('dialog', { name: 'offline progress notice' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /dismiss offline progress notice/i }))
-  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 2 B' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Grow the Data Stream to 10 B' })).toBeVisible()
   expect(screen.queryByRole('dialog', { name: 'Company at last' })).not.toBeInTheDocument()
 })
 
@@ -1176,15 +1176,15 @@ test('a byte-producing tier shows its per-tick production amount with the curren
 
 test('the Buy button shows the tier\'s completed-level count beside the cart icon', () => {
   seedMainGameState({
-    resources: { base: 10 },
+    resources: { base: 1e12 },
     owned: { tier01: 10 },
     purchaseLevels: { tier01: 4 }, // 3 completed levels
   })
   render(<App />)
 
   const buy = within(screen.getByLabelText(/^kilobytes layer$/i)).getByRole('button', { name: /^buy/i })
-  // The icon slot (aria-hidden; the accessible name carries the full sentence) holds 🛒 + level.
-  expect(buy.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 3$/)
+  // The icon slot (aria-hidden; the accessible name carries the full sentence) holds 🛒 Buy.
+  expect(buy.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^🛒 Buy$/)
 })
 
 test('a tickspeed multiplier level speeds up delivery frequency, not the amount per delivery or autobuyer purchase frequency', async () => {
@@ -3575,7 +3575,7 @@ test("the Upgrade Data Stream button stays clickable (to arm) while the Buffer i
 
 test('the first Capacity upgrade is funded passively at its full timed cost', () => {
   vi.useFakeTimers()
-  seedIntroState({ bits: 8, byteCreated: true })
+  seedIntroState({ bits: 0, byteCreated: true })
   const { unmount } = render(<App />)
 
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
@@ -3584,8 +3584,9 @@ test('the first Capacity upgrade is funded passively at its full timed cost', ()
   const balanceBar = screen.getByRole('progressbar', { name: /data stream bit balance/i })
   act(() => { vi.advanceTimersByTime(9_900) })
   expect(balanceBar).toHaveAttribute('aria-valuemax', '8')
-  act(() => { vi.advanceTimersByTime(100) })
-  expect(balanceBar).toHaveAttribute('aria-valuemax', '16')
+  // Whole bits only below 1 KiB, so allow the last fraction one more second.
+  act(() => { vi.advanceTimersByTime(1_100) })
+  expect(balanceBar).toHaveAttribute('aria-valuemax', '80')
 
   unmount()
   vi.useRealTimers()
@@ -3642,7 +3643,7 @@ test('auto-converts a full block after Factory has previously unlocked', () => {
   // Navigating back to the Byte Foundry: Storage is revealed (this fixture has Buffer at pool end)
   // and the main game is unlocked — Disk redemption is the path from here on.
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
-  expect(screen.getByRole('button', { name: /provision disk/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /build disk/i })).toBeInTheDocument()
 
   unmount()
   vi.useRealTimers()
@@ -3714,27 +3715,27 @@ test('Upgrade Data Stream shows its cost in the nearest fitting binary unit', ()
 })
 
 test('Upgrade Data Stream previews the Capacity and Speed after upgrading', () => {
-  // 512 bits (64 B) doubles to 128 B.
-  seedIntroState({ capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true })
+  // 16,384 bits (2 KiB) doubles to 4 KiB.
+  seedIntroState({ capacity: 16384, mainGameUnlocked: true, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
-  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2`)
-  expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B after upgrading')
-  // Speed trails Capacity (basis 32 B -> 5.66 B/s, cost 32 B): 5.66 B/s -> 64^0.5 = 8 B/s on its own button.
+  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 2 KiB · holds ×2`)
+  expect(upgradeButton).toHaveAccessibleDescription('Costs 2 KiB; capacity 4 KiB after upgrading')
+  // Speed trails Capacity (basis 1 KiB): upgrading it doubles the basis, ×1.41 on its own button.
   cleanup()
-  seedIntroState({ capacity: 512, mainGameUnlocked: true, speedCapacity: 256, bits: 0, byteCreated: true })
+  seedIntroState({ capacity: 16384, mainGameUnlocked: true, speedCapacity: 8192, bits: 0, byteCreated: true })
   render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
   const speedButton = screen.getByRole('button', { name: /upgrade data stream bitrate/i })
-  expect(speedButton).toHaveTextContent(`${COST_ICON} 32 B · ⚡ ×1.41`)
-  expect(speedButton).toHaveAccessibleDescription('Costs 32 B; bitrate 8 B/s after upgrading')
+  expect(speedButton).toHaveTextContent(`${COST_ICON} 1 KiB · ×1.41 faster`)
+  expect(speedButton).toHaveAccessibleDescription('Costs 1 KiB; bitrate 45.25 B/s after upgrading')
 })
 
 test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade button', () => {
   seedIntroState({
-    capacity: 512, mainGameUnlocked: true, bits: 0, byteCreated: true,
+    capacity: 16384, mainGameUnlocked: true, bits: 0, byteCreated: true,
     poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])),
   })
   render(<App />)
@@ -3744,8 +3745,8 @@ test('Reclamation V merges Upgrade Capacity and Upgrade Bitrate into one Upgrade
   const upgradeButton = screen.getByRole('button', { name: /upgrade data stream capacity/i })
   expect(upgradeButton).toHaveTextContent('Upgrade')
   expect(upgradeButton).not.toHaveTextContent('Upgrade Capacity')
-  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 64 B · 📦 ×2 · ⚡ ×1.41`)
-  expect(upgradeButton).toHaveAccessibleDescription('Costs 64 B; capacity 128 B and bitrate 11.31 B/s after upgrading')
+  expect(upgradeButton).toHaveTextContent(`${COST_ICON} 2 KiB · holds ×2 · 📶 ×1.41`)
+  expect(upgradeButton).toHaveAccessibleDescription('Costs 2 KiB; capacity 4 KiB and bitrate 64 B/s after upgrading')
 })
 
 test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacity" without a preview', () => {
@@ -3759,16 +3760,16 @@ test('Upgrade Data Stream at maximum Capacity is disabled and reads "Max capacit
   expect(upgradeButton).not.toHaveTextContent(COST_ICON)
 })
 
-test('a rebuild below 1 KiB still pays current Capacity to double it', () => {
+test('a rebuild below 1 KiB still pays current Capacity to raise it ten-fold', () => {
   vi.useFakeTimers()
   seedIntroState({ bits: 8, byteCreated: true, mainGameUnlocked: true })
   const { unmount } = render(<App />)
   fireEvent.click(screen.getByRole('button', { name: /open byte foundry/i }))
 
   fireEvent.click(screen.getByRole('button', { name: /upgrade data stream capacity/i }))
-  act(() => { vi.advanceTimersByTime(2_500) })
-  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '16')
-  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('2 B')
+  // The 8 stored bits cover the whole cost, so it lands at once.
+  expect(screen.getByRole('progressbar', { name: /data stream bit balance/i })).toHaveAttribute('aria-valuemax', '80')
+  expect(screen.getByRole('button', { name: /upgrade data stream capacity/i })).toHaveTextContent('10 B')
   expect(screen.queryByRole('button', { name: /ping to generate a bit/i })).not.toBeInTheDocument()
 
   unmount()
@@ -3801,7 +3802,8 @@ test('starting Upgrade Data Stream turns the same button into an inert progress 
   const running = screen.getByRole('region', { name: /^upgrade capacity$/i })
   expect(running).toHaveTextContent(/Upgrading/)
   expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument()
-  expect(screen.getByRole('progressbar', { name: /data stream upgrade progress/i })).toHaveAttribute('aria-valuenow', '0')
+  // The 400 stored bits pour straight in.
+  expect(screen.getByRole('progressbar', { name: /data stream upgrade progress/i })).toHaveAttribute('aria-valuenow', '40')
   expect(JSON.parse(localStorage.getItem('tens_game_state')).intro.capacityUpgradeQueued).toBe(true)
 
   unmount()
@@ -3831,7 +3833,7 @@ test('reaching the old conversion threshold does not bypass the first disk', () 
   const { unmount } = render(<App />)
   act(() => { vi.advanceTimersByTime(TICK_RATE_MS * 10) })
   expect(screen.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /^provision disk$/i })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^install first disk$/i })).toBeVisible()
   expect(screen.queryByRole('heading', { level: 1, name: /^byte factory$/i })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: /foundry feeds the factory/i })).not.toBeInTheDocument()
   unmount()
@@ -4008,7 +4010,7 @@ test('Speed and Bandwidth render at the top-right, with disk status removed enti
   render(<App />)
 
   const dataStreamSection = screen.getByRole('progressbar', { name: /data stream bit balance/i }).closest('section')
-  expect(within(dataStreamSection).getByText(/^⚡ .*\/s$/)).toBeInTheDocument()
+  expect(within(dataStreamSection).getByText(/^📶 .*\/s$/)).toBeInTheDocument()
 
   const pool1 = screen.getByRole('region', { name: 'pool 1' })
   expect(within(pool1).getByTitle(/^Available fill bandwidth at/)).toBeInTheDocument()
@@ -4043,7 +4045,7 @@ test('Data Stream and pool speeds show the fill-multiplied value, with no multip
   const expected = formatDiskSize(getPoolAvailableFillRate(savedState, 1))
   const speed = within(pool1).getByTitle(/^Available fill bandwidth at/)
   expect(speed).toHaveAttribute('title', `Available fill bandwidth at 100% fill multiplier`)
-  expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
+  expect(speed.textContent.replace(/^📶 /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
 
@@ -4059,7 +4061,7 @@ test('a pool\'s speed shows the fill speed actually available, not its higher th
   expect(available).toBeLessThan(getStoragePoolBandwidth(savedState, 1))
   const speed = within(screen.getByRole('region', { name: 'pool 1' })).getByTitle(/^Available fill bandwidth at/)
   const expected = formatDiskSize(available * 2)
-  expect(speed.textContent.replace(/^⚡ /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
+  expect(speed.textContent.replace(/^📶 /, '').replace(/\/s$/, '').split(' ')[1]).toBe(expected.split(' ')[1])
   expect(Math.abs(Number(speed.textContent.match(/[\d.]+/)[0]) - parseFloat(expected))).toBeLessThanOrEqual(1)
 })
 

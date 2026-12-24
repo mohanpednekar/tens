@@ -102,6 +102,20 @@ export const reveal = keyframes`
 // TierNameTrigger, in the 'name' area) is the only trigger (no whole-tile click) — a React-controlled
 // disclosure rather than native <details>/<summary>, see openTierDetailIds in MainPage for why.
 // The per-tier autobuyer status badge is gone from this row (status lives on Firmware).
+// Column headings, on the same grid as TierLine.
+export const TierColumns = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem 9rem;
+  column-gap: ${props => props.theme.space.sm};
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 ${props => props.theme.space.xs} 0 ${props => props.theme.space.md};
+  color: ${props => props.theme.color.textMuted};
+  font-size: 0.7rem;
+
+  > span:not(:first-child) { text-align: center; }
+`
+
 export const TierLine = styled(StatCard)`
   display: grid;
   grid-template-areas:

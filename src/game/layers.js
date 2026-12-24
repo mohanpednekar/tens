@@ -427,7 +427,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, shortBonus: 'Overclock step −1', trigger: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, bonus: 'Overclock step +3 → +2', details: `After earning Patient Overclock, reach Overclock readiness and Purge. The Scale Up counter must stay at ${OVERCLOCK_FAST_SCALE_UP_CAP} or less in each stretch, including the stretch before Purge. Each Overclock starts a new count. Scale Up Head Start counts; Accelerate is allowed.`, condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
   { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +2 → +1', details: 'Counts only after Overclock fast. Levels are completed last-tier levels.', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
-  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
+  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock Power (tap the Data tab again to open it)', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
   { id: 'batteriesIncluded', name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
   { id: 'turboButton', name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
   { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
@@ -552,6 +552,9 @@ export const INTRO_BITRATE_UPGRADE_SECONDS = 6
 // describe the common level table pools draw start/end bounds from — not a player-facing Sacrifice
 // multiplier anymore (#506 / Revision 2 of #456). Kept so docs/tests can name the ladder spacing.
 export const INTRO_CAPACITY_DOUBLING_STEP = 2
+// Upgrade Capacity below the 1 KiB Storage unlock multiplies by this instead (1 B → 10 B → 100 B → 1 KiB),
+// so the opening is three jumps rather than ten doublings. See getNextIntroCapacity in engine.js.
+export const INTRO_OPENING_CAPACITY_STEP = 10
 // Shared binary-unit ladder step for Data Stream Buffer display ONLY — 1 KiB = 1024 Bytes (vs. a
 // Disk's own SI 1 KB = 1000 Bytes; see MEMORY_BINARY_UNIT_SYMBOLS/getMemoryUnit in engine.js). The
 // Data Stream card's own balance/Buffer figure stays binary-denominated — this step governs that

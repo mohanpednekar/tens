@@ -38,33 +38,33 @@ describe('progression missions', () => {
     const pinged = { ...state, intro: { ...state.intro, bits: 1 } }
     expect(getProgressionMission(pinged).now).toMatchObject({ title: 'Collect 8 bits', progress: { current: 1, target: 8 } })
     expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, bits: 8 } }).now.title).toBe('Compile your first Byte')
-    expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, byteCreated: true } }).now.title).toBe('Grow the Data Stream to 2 B')
+    expect(getProgressionMission({ ...pinged, intro: { ...pinged.intro, byteCreated: true } }).now.title).toBe('Grow the Data Stream to 10 B')
   })
 
   test('keeps the next reachable doubling but counts only finished Capacity upgrades toward 1 KiB', () => {
     const first = foundry()
-    const steps = current => ({ current, target: 10, unit: 'steps to 1 KiB' })
+    const steps = current => ({ current, target: 3, unit: 'steps to 1 KiB' })
     expect(getProgressionMission(first)).toMatchObject({
-      page: 'foundry', now: { title: 'Grow the Data Stream to 2 B', progress: steps(0) },
+      page: 'foundry', now: { title: 'Grow the Data Stream to 10 B', progress: steps(0) },
       next: { title: 'Reach 1 KiB to unlock Storage Pools' },
     })
     const queued = queueIntroCapacityUpgrade(first)
     expect(getProgressionMission(queued).now.hint).toBe('Capacity upgrade running.')
     const inFlight = { ...queued, intro: { ...queued.intro, capacityUpgradeProgress: 4 } }
     expect(getProgressionMission(inFlight).now.progress).toEqual(steps(0))
-    for (let completed = 1; completed < 10; completed++) {
-      expect(getProgressionMission(foundry(8 * 2 ** completed)).now.progress).toEqual(steps(completed))
+    for (let completed = 1; completed < 3; completed++) {
+      expect(getProgressionMission(foundry(8 * 10 ** completed)).now.progress).toEqual(steps(completed))
     }
     const almost = foundry(INTRO_DISK_UNLOCK_CAPACITY / 2)
     expect(getProgressionMission(almost)).toMatchObject({
-      now: { title: 'Grow the Data Stream to 1 KiB', progress: steps(9) },
-      next: { title: 'Build your first disk' },
+      now: { title: 'Grow the Data Stream to 1 KiB', progress: steps(2) },
+      next: { title: 'Add your first disk' },
     })
-    // Legacy off-ladder capacities report the number of full doublings still needed.
-    expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(9))
+    // Legacy off-ladder capacities report the upgrades still needed.
+    expect(getProgressionMission(foundry(8191)).now.progress).toEqual(steps(2))
     const storage = foundry(INTRO_DISK_UNLOCK_CAPACITY)
     expect(getProgressionMission(storage)).toMatchObject({
-      page: 'foundry', now: { title: 'Build your first disk', hint: 'Tap Provision Disk to build a 1 KB disk.' },
+      page: 'foundry', now: { title: 'Add your first disk', hint: 'Tap Install 1 KB disk. It opens the Factory.' },
     })
     expect(getProgressionMission(builtFirstDisk())).toMatchObject({
       page: 'game', now: { action: 'Open the Factory' },
@@ -73,14 +73,14 @@ describe('progression missions', () => {
 
   test('recommends Bitrate only when its separate purchase is actionable', () => {
     expect(getProgressionMission(foundry()).now.tip).toBeUndefined()
-    const expanded = foundry(16)
-    const ready = { ...expanded, intro: { ...expanded.intro, speedCapacity: 8 } }
-    expect(getProgressionMission(ready).now.tip).toBe('Upgrade Bitrate to finish Capacity upgrades faster.')
+    const expanded = foundry(80)
+    const ready = { ...expanded, intro: { ...expanded.intro, speedCapacity: 40, bits: 0 } }
+    expect(getProgressionMission(ready).now.tip).toBe('Upgrade Bitrate makes bits arrive faster.')
     const upgrading = queueIntroSpeedUpgrade(ready)
     expect(getProgressionMission(upgrading).now.tip).toBeUndefined()
     expect(getProgressionMission(upgrading).now.hint).toContain('Bitrate upgrade')
     expect(getProgressionMission(upgrading).now.progress.current).toBe(1)
-    const caughtUp = { ...ready, intro: { ...ready.intro, speedCapacity: 16 } }
+    const caughtUp = { ...ready, intro: { ...ready.intro, speedCapacity: 80 } }
     expect(getProgressionMission(caughtUp).now.tip).toBeUndefined()
     const synced = { ...ready, intro: { ...ready.intro, poolExponentBonuses: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 1])) } }
     expect(getProgressionMission(synced).now.tip).toBeUndefined()
@@ -88,10 +88,10 @@ describe('progression missions', () => {
 
   test('the first Factory mission does not preview Scale Up before two completed KB levels', () => {
     const initial = factory()
-    expect(getProgressionMission(initial).now.hint).toBe('Tap Buy on KB to build your first level.')
+    expect(getProgressionMission(initial).now.hint).toBe('Each KB makes Bytes. Tap Buy on the KB row for more.')
     expect(getProgressionMission(initial).next).toEqual({ title: 'Complete 2 KB levels' })
     const almost = { ...initial, purchaseLevels: { tier01: 2 }, purchaseLevelProgress: { tier01: 7 } }
-    expect(getProgressionMission(almost).now.hint).toBe('Build up the KB tier.')
+    expect(getProgressionMission(almost).now.hint).toBe('Buy more KB. Disks also complete levels for free.')
     expect(getProgressionMission(almost).next).toEqual({ title: 'Complete 2 KB levels' })
     const ready = { ...almost, purchaseLevels: { tier01: 3 } }
     expect(getProgressionMission(ready).next).toEqual({ title: 'Scale Up' })
