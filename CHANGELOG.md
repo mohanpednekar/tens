@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The game no longer runs at a tenth of its speed while its tab is in the background.
 - A running upgrade no longer stops a disk you asked for from being built.
+- The Data Stream no longer shows a fill-time estimate before your first Byte, when only Ping fills it.
 
 
 ## [0.71.0] - 2026-12-24

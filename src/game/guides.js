@@ -58,7 +58,7 @@ export const getGuidePresentation = (state, guide) => {
   }
   if (guide?.id === 'byteFoundry' && isGuideSeen(state, OPENING_GUIDE_ID)) {
     // In the prologue the player already saw Compile's effect. Keep only the new upgrade help.
-    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade takes your stored bits at once, then new ones until its bar fills.', '⚡')
+    const upgrades = step('Upgrade the Data Stream', 'Upgrade Capacity stores more bits. Upgrade Bitrate makes them arrive faster. Either upgrade takes your stored bits at once, then new ones until its bar fills.', '📶')
     return { ...guide, steps: [openingFinale, upgrades] }
   }
   return guide
@@ -84,7 +84,7 @@ export const GUIDE_DEFINITIONS = [
     trigger: byteCreated,
     steps: [
       step('Byte Foundry', `Compile turns your first ${INTRO_BYTE_COMBINE_COST} Bits into a generator. It fills the Data Stream on its own.`, '🔥'),
-      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to hold more bits, or Upgrade Bitrate to get them faster. The upgrade takes your stored bits at once, then new ones until its bar fills. After Compile, the generator fills the stream automatically.', '⚡'),
+      step('Upgrade the Data Stream', 'Tap Upgrade Capacity to hold more bits, or Upgrade Bitrate to get them faster. The upgrade takes your stored bits at once, then new ones until its bar fills. After Compile, the generator fills the stream automatically.', '📶'),
     ],
   },
   {

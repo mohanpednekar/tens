@@ -1000,7 +1000,10 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
   const dataStreamRateText = !intro.byteCreated ? null : formatStreamRate(getDataStreamDeliveredRate(intro))
   const dataStreamMultiplierPercent = getDataStreamMultiplierPercent(intro)
   const streamTapPercent = intro.dataStreamTapBonusPercent ?? 0
-  const dataStreamTimeLeftText = formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier * getDataStreamTapMultiplier(intro), foundrySpeed)
+  // No estimate before the first Byte: nothing fills the stream on its own until then, only Ping does.
+  const dataStreamTimeLeftText = intro.byteCreated
+    ? formatBufferTimeToFull(intro.bits, intro.capacity, productionRate * boostMultiplier * getDataStreamTapMultiplier(intro), foundrySpeed)
+    : null
   // Matches tapIntroBit's own post-reveal no-op guard (engine.js) — only relevant once Storage
   // pools are revealed (visiblePoolCount >= 1), the same condition that switches the tap itself
   // from a direct bit credit into a multiplier-bonus tap.
@@ -1497,7 +1500,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             <RunningUpgradeContent>
               <RunningTitle><LeadIcon>⏫</LeadIcon>Upgrading<UpgradingDots>…</UpgradingDots></RunningTitle>
               <RunningChange>
-                <LeadIcon>{speedUpgradeQueued ? '📶' : '📦'}</LeadIcon>
+                <LeadIcon>{speedUpgradeQueued ? '📶' : '🌊'}</LeadIcon>
                 {speedUpgradeQueued
                   ? formatBitsTransition(productionRate, nextRate, '/s')
                   : formatBitsTransition(intro.capacity, nextCapacity)}
