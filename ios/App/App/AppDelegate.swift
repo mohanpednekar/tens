@@ -34,8 +34,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 private final class CanonicalMinuteWatchRelay: NSObject, WCSessionDelegate {
     static let shared = CanonicalMinuteWatchRelay()
     private let backend = ICloudBackupPlugin()
-    private var scope: ICloudBackupPlugin.WatchAccountScope?
-    private var token: String?
     private var pending: Task<Void, Never>?
     private var operation: UUID?
 
@@ -54,7 +52,6 @@ private final class CanonicalMinuteWatchRelay: NSObject, WCSessionDelegate {
     }
 
     private func invalidate() {
-        scope = nil; token = nil
         pending?.cancel()
     }
 
@@ -69,19 +66,22 @@ private final class CanonicalMinuteWatchRelay: NSObject, WCSessionDelegate {
               message["version"] as? Int == 1,
               let requestID = message["requestID"] as? String,
               let uuid = UUID(uuidString: requestID), uuid.uuidString.lowercased() == requestID,
+              let clientID = message["clientID"] as? String,
+              let clientUUID = UUID(uuidString: clientID), clientUUID.uuidString.lowercased() == clientID,
               let kind = message["kind"] as? String, pending == nil else {
             reply(["ok": false, "reason": "unavailable"]); return
         }
         let command: ICloudBackupPlugin.WatchAccountCommand
-        let expected: ICloudBackupPlugin.WatchAccountScope?
+        let expectedToken: String?
         if kind == "refresh" {
             command = .refresh
-            expected = nil
+            expectedToken = nil
         } else {
-            guard let scope, let token, message["token"] as? String == token else {
+            guard let token = message["token"] as? String, token.count == 64,
+                  token.allSatisfy({ "0123456789abcdef".contains($0) }) else {
                 reply(["ok": false, "reason": "scope_changed"]); return
             }
-            expected = scope
+            expectedToken = token
             if kind == "free" { command = .free(requestID: requestID) }
             else if kind == "bot", let match = message["matchID"] as? String {
                 command = .bot(matchID: match, requestID: requestID)
@@ -120,21 +120,17 @@ private final class CanonicalMinuteWatchRelay: NSObject, WCSessionDelegate {
                 if self.operation == id { self.operation = nil; self.pending = nil }
             }
             do {
-                let status = try await backend.watchAccount(command, expected: expected)
+                let status = try await backend.watchAccount(command, clientID: clientID, expectedToken: expectedToken)
                 try Task.checkCancellation()
                 guard self.operation == id, WCSession.default.activationState == .activated,
                       WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
                     finish(["ok": false, "reason": "unconfirmed"]); return
                 }
-                if kind == "refresh" {
-                    self.scope = status.scope
-                    self.token = UUID().uuidString.lowercased()
-                } else if self.scope != status.scope || self.token != (message["token"] as? String) {
+                if let expectedToken, status.token != expectedToken {
                     finish(["ok": false, "reason": "scope_changed"]); return
                 }
-                guard let token = self.token else { finish(["ok": false, "reason": "unavailable"]); return }
                 var response: [String: Any] = [
-                    "ok": true, "version": 1, "requestID": requestID, "token": token,
+                    "ok": true, "version": 1, "requestID": requestID, "clientID": clientID, "token": status.token,
                     "accepted": status.accepted, "balance": status.balance,
                     "observedAt": status.observedAt, "practiceUsed": status.practiceUsed
                 ]

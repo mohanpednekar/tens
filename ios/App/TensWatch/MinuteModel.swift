@@ -351,6 +351,7 @@ private final class CanonicalMinuteWatchClient: NSObject, WCSessionDelegate {
     }
     enum Failure: Error { case unavailable, uncertain }
     var onReachability: (() -> Void)?
+    private let clientID = UUID().uuidString.lowercased()
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -369,7 +370,7 @@ private final class CanonicalMinuteWatchClient: NSObject, WCSessionDelegate {
               completion: @escaping (Result<Status, Failure>) -> Void) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               WCSession.default.isReachable else { completion(.failure(.unavailable)); return }
-        var message: [String: Any] = ["version": 1, "kind": kind, "requestID": requestID]
+        var message: [String: Any] = ["version": 1, "kind": kind, "requestID": requestID, "clientID": clientID]
         if let token { message["token"] = token }
         if let matchID { message["matchID"] = matchID }
         var finished = false
@@ -381,8 +382,9 @@ private final class CanonicalMinuteWatchClient: NSObject, WCSessionDelegate {
         WCSession.default.sendMessage(message, replyHandler: { reply in
             Task { @MainActor in
                 guard reply["ok"] as? Bool == true, reply["version"] as? Int == 1,
-                      reply["requestID"] as? String == requestID,
-                      let returned = reply["token"] as? String, UUID(uuidString: returned) != nil,
+                      reply["requestID"] as? String == requestID, reply["clientID"] as? String == self.clientID,
+                      let returned = reply["token"] as? String, returned.count == 64,
+                      returned.allSatisfy({ "0123456789abcdef".contains($0) }),
                       token == nil || token == returned,
                       (reply["matchID"] as? String) == matchID,
                       let accepted = reply["accepted"] as? Bool,

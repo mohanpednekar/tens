@@ -1190,13 +1190,13 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // lease stranded if iOS suspends the background message handler.
     // The scope stays inside the phone; only an ephemeral relay token and
     // confirmed status are returned to the paired Watch.
-    struct WatchAccountScope: Equatable {
-        fileprivate let account: String
-        fileprivate let player: String
+    private struct WatchAccountScope: Equatable {
+        let account: String
+        let player: String
     }
 
     struct WatchAccountStatus {
-        let scope: WatchAccountScope
+        let token: String
         let balance: Int
         let nextAt: Int64?
         let observedAt: Int64
@@ -1212,6 +1212,38 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     var watchCanonicalConfigured: Bool {
         configured && Bundle.main.object(forInfoDictionaryKey: "TensCanonicalWatchEnabled") as? String == "YES"
+    }
+
+    // A process-random Watch client ID + a backup-excluded phone secret
+    // bind an opaque token to the exact current Apple account and player.
+    // It survives phone process termination without granting a new Watch
+    // process access to an old visible round or leaking account identifiers.
+    private func watchSecret() throws -> SymmetricKey {
+        installationLock.lock()
+        defer { installationLock.unlock() }
+        let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: true)
+        var dir = root.appendingPathComponent("TensWatchRelay", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try dir.setResourceValues(values)
+        let file = dir.appendingPathComponent("secret")
+        if FileManager.default.fileExists(atPath: file.path) {
+            let bytes = try Data(contentsOf: file)
+            guard bytes.count == 32 else { throw BackupError.invalid }
+            return SymmetricKey(data: bytes)
+        }
+        let key = SymmetricKey(size: .bits256)
+        try key.withUnsafeBytes { try Data($0).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        return key
+    }
+
+    private func watchToken(scope: WatchAccountScope, clientID: String) throws -> String {
+        guard validInstallation(clientID) else { throw BackupError.invalid }
+        let key = try watchSecret()
+        let material = try JSONSerialization.data(withJSONObject: ["tens-watch-account-v1", scope.account, scope.player, clientID])
+        return HMAC<SHA256>.authenticationCode(for: material, using: key).map { String(format: "%02x", $0) }.joined()
     }
 
     private func encodeWatchAccount(_ metadata: OnlineAccountMetadata) throws -> String {
@@ -1274,14 +1306,19 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     // of inactivity. The second CAS credits only that previously observed time
     // and optionally spends exactly one admission. No device clock or WebView
     // cached balance is used. A failed/unknown reply is never 'success'.
-    func watchAccount(_ command: WatchAccountCommand, expected: WatchAccountScope?) async throws -> WatchAccountStatus {
+    func watchAccount(_ command: WatchAccountCommand, clientID: String, expectedToken: String?) async throws -> WatchAccountStatus {
         guard watchCanonicalConfigured else { throw BackupError.unavailable }
         try Task.checkCancellation()
         let cloud = try container()
         let account = try await accountToken(in: cloud)
         let player = try await onlinePlayerToken()
         let scope = WatchAccountScope(account: account, player: player)
-        if let expected, expected != scope { throw BackupError.accountChanged }
+        let token = try watchToken(scope: scope, clientID: clientID)
+        if let expectedToken, expectedToken != token { throw BackupError.accountChanged }
+        switch command {
+        case .refresh: break
+        case .free, .bot: guard expectedToken != nil else { throw BackupError.accountChanged }
+        }
         let database = cloud.privateCloudDatabase
         let id = onlineRecordID(slot: "account", account: scope.account, player: scope.player)
         guard let first = try await record(in: database, id: id, includeAsset: true) else {
@@ -1304,11 +1341,11 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         switch command {
         case .refresh: break
         case .free(let request):
-            guard expected != nil, validInstallation(request) else { throw BackupError.invalid }
+            guard expectedToken != nil, validInstallation(request) else { throw BackupError.invalid }
             if let existing = selected.bank.practiceUseId { accepted = existing == request }
             else { selected.bank.practiceUseId = request }
         case .bot(let match, let request):
-            guard expected != nil, validMinuteMatchID(match), validInstallation(request) else { throw BackupError.invalid }
+            guard expectedToken != nil, validMinuteMatchID(match), validInstallation(request) else { throw BackupError.invalid }
             if let previous = selected.bank.spent.first(where: { $0.matchId == match }) {
                 accepted = previous.requestId == request
             } else if selected.bank.balance == 0 || selected.bank.spent.count >= 80_000 ||
@@ -1321,7 +1358,7 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         let (_, confirmedAt) = try await nativeWatchCAS(current, in: database, cloud: cloud, scope: scope, selected: selected)
-        return WatchAccountStatus(scope: scope, balance: selected.bank.balance,
+        return WatchAccountStatus(token: token, balance: selected.bank.balance,
                                   nextAt: selected.bank.balance == 10 ? nil : selected.bank.accruedAtMs.map { $0 + 3_600_000 },
                                   observedAt: confirmedAt, practiceUsed: selected.bank.practiceUseId != nil, accepted: accepted)
     }
