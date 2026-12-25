@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { NAVIGATION, cleanups, launchOptions, parseArgs, startDevServer } from '../lib/capture.mjs'
+import { navigateCapturePage, cleanups, launchOptions, parseArgs, startDevServer } from '../lib/capture.mjs'
 import { MOCKUPS, SEEDS, composeFrame, galleryMarkdown } from './manifest.mjs'
 
 const args = parseArgs(process.argv.slice(2))
@@ -61,10 +61,7 @@ const capturePane = async (browser, baseUrl, pane, dir) => {
   await page.goto(baseUrl)
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)
-  for (const label of NAVIGATION[pane.page] ?? []) {
-    await page.getByLabel(label, { exact: true }).click()
-    await page.waitForTimeout(400)
-  }
+  await navigateCapturePage(page, pane.page)
   if (!pane.raw) await page.evaluate(applyTweaks, { cols: pane.cols, hideHud: pane.hideHud })
   await page.waitForTimeout(200)
   await page.screenshot({ path: join(dir, `${pane.name}.png`) })

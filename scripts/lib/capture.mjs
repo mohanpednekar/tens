@@ -3,6 +3,7 @@
 // it on exit — including on Ctrl-C / SIGTERM, which skip `finally` blocks.
 import { spawn } from 'node:child_process'
 import { connect } from 'node:net'
+import { groupForPage } from '../../src/components/AppNav/groups.js'
 
 export const portInUse = port => new Promise(done => {
   const socket = connect({ host: '127.0.0.1', port })
@@ -48,7 +49,8 @@ export const parseArgs = argv => Object.fromEntries(argv.reduce((pairs, arg, ind
 
 export const launchOptions = () => (process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {})
 
-// Page id → accessible navigation labels to click from the Factory landing page.
+// Stable page id → direct wide-rail navigation labels. Compact capture uses the
+// same revealed group order and visible buttons as a player.
 export const NAVIGATION = {
   foundry: ['open byte foundry'],
   boosters: ['open power'],
@@ -58,5 +60,50 @@ export const NAVIGATION = {
   arena: ['open sprints'],
   milestones: ['open progress', 'open milestones'],
   achievements: ['open progress', 'open achievements'],
-  game: [],
+  game: ['open byte factory'],
+}
+
+// Both store and large-screen captures must actually navigate on the rendered
+// layout. Do not click a hidden fallback, dispatch a route event or choose a
+// new page in saved state. Unavailable destinations fail, never silently capture
+// the wrong page. Callers may intentionally request null for the initial view.
+export async function navigateCapturePage(page, pageId) {
+  if (pageId == null) return
+  const directLabels = NAVIGATION[pageId]
+  const group = groupForPage(pageId)
+  const target = group?.pages.find(item => item.id === pageId)
+  if (!directLabels || !target) throw new Error(`Unknown capture destination: ${pageId}`)
+  const nav = page.getByRole('navigation', { name: 'main navigation', exact: true })
+  await nav.waitFor({ state: 'visible' })
+  const heading = page.getByRole('heading', { name: target.title ?? target.label, level: 1, exact: true })
+  if (await nav.getAttribute('data-rail') != null) {
+    // Progress alone has second-level buttons in the wide rail view. The
+    // first click opens Progress; the second uses the visible selected tab.
+    const button = nav.getByRole('button', { name: directLabels[0], exact: true })
+    await button.waitFor({ state: 'visible' })
+    if (await button.getAttribute('aria-current') !== 'page') await button.click()
+    if (directLabels.length > 1) {
+      const tab = page.getByRole('tab', { name: directLabels[1], exact: true })
+      await tab.waitFor({ state: 'visible' })
+      if (await tab.getAttribute('aria-selected') !== 'true') await tab.click()
+      if (await tab.getAttribute('aria-selected') !== 'true') throw new Error(`Capture tab not selected: ${pageId}`)
+    } else {
+      // A page's title can be visually replaced by a live boost HUD. The
+      // visible rail item still identifies the page and its heading confirms
+      // the renderer is mounted, not a stale route selection.
+      await heading.waitFor({ state: 'attached' })
+      if (await button.getAttribute('aria-current') !== 'page') throw new Error(`Capture page not selected: ${pageId}`)
+    }
+    return
+  }
+  const button = nav.getByRole('button', { name: group.ariaLabel, exact: true })
+  for (let i = 0; i < group.pages.length; i++) {
+    if (await heading.isVisible() && await button.getAttribute('aria-current') === 'page') return
+    await button.click()
+    // The active title is supplied by the visible renderer. Waiting for a
+    // heading (rather than an arbitrary sleep) also handles lazy page chunks.
+    await page.getByRole('heading', { level: 1 }).first().waitFor({ state: 'visible' })
+  }
+  await heading.waitFor({ state: 'visible' })
+  if (await button.getAttribute('aria-current') !== 'page') throw new Error(`Capture group not selected: ${pageId}`)
 }

@@ -1,6 +1,7 @@
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { expect, test, openSystemsPage, openSprints } from './player-test.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { navigateCapturePage } from '../scripts/lib/capture.mjs'
 
 const guidesAcknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
@@ -708,5 +709,29 @@ for (const platform of ['ios', 'web']) {
     const [tab] = await Promise.all([context.waitForEvent('page'), website.click()])
     await expect(tab).toHaveURL(websiteURL)
     expect(mediaRequests).toEqual([])
+  })
+}
+
+for (const [width, theme] of [[320, 'light'], [430, 'dark'], [1133, 'dark']]) {
+  test(`capture navigation uses actual visible routes at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.addInitScript(theme => localStorage.setItem('tens_theme_preference', theme), theme)
+    await loadStage(page, 'mid', { width, height: 850 })
+    const routes = [
+      ['foundry', 'Byte Foundry'], ['boosters', 'Power'], ['game', 'Byte Factory'],
+      ['compute', 'Compute'], ['perks', 'Firmware Upgrades'], ['challenges', 'Factory Challenges'],
+      ['arena', 'Sprints'], ['milestones', 'Milestones'], ['achievements', 'Achievements'],
+    ]
+    for (const [id, name] of routes) {
+      await navigateCapturePage(page, id)
+      if (width >= 600 && (id === 'milestones' || id === 'achievements')) {
+        await expect(page.getByRole('tab', { name: `open ${id}`, exact: true })).toHaveAttribute('aria-selected', 'true')
+      } else {
+        await expect(page.getByRole('heading', { name, level: 1, exact: true })).toBeVisible()
+      }
+      if (['boosters', 'perks', 'arena'].includes(id)) {
+        await page.screenshot({ path: test.info().outputPath(`capture-route-${width}-${theme}-${id}.png`), animations: 'disabled' })
+      }
+    }
   })
 }
