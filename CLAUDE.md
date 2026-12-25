@@ -24,6 +24,15 @@ or missing input prevents progress, or a concrete blocker remains after reasonab
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
 
+Internal-test-only changes (landing solely in Internal TestFlight or another private dev build): if a
+discussion with the owner settled the direction with no open disagreement or material decision, one hour
+after the owner's last message on it counts as go-ahead to implement and, after ordinary review and checks,
+merge; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
+public beta, the public site, store submission, external communications or purchase, and never over an
+explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
+discussion and checkpoint in the issue/PR
+([BASICS.md](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md)).
+
 ## Shared handoff (Claude Code and Codex)
 
 Run this routine automatically on every substantive TENS task, including when resuming it. No
@@ -273,8 +282,8 @@ Milestones group player-facing work toward a feature target, complementing (not 
 progress). **Named by feature, never by version** — versions are computed at release time (below), so a
 future number can't be promised. Interactive sessions and Planning (#53) assign player-facing
 feature/economy issues to the matching milestone; process/infrastructure `claude-task` issues typically
-stay off one. Shipped and closed: `UI revamp`, `Era ascension / Reboot`; open: `Guide screens` (#1228),
-`Guide screens — spotlights & What's new`. `scripts/sync-release-milestones.sh` keeps milestones and
+stay off one. Don't rely on a remembered list: read the current ones with
+`gh api 'repos/mohanpednekar/tens/milestones?state=all'`. `scripts/sync-release-milestones.sh` keeps milestones and
 assignments idempotent on every `autonomous-maintenance.yml` run.
 
 ## Automation workflows

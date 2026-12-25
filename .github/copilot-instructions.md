@@ -15,6 +15,15 @@ or missing input prevents progress, or a concrete blocker remains after reasonab
 Finish independent work first. Ask for the specific decision or input, explain its consequences,
 and report exactly what remains blocked. Respect the requested scope and existing approval gates.
 
+Internal-test-only changes (landing solely in Internal TestFlight or another private dev build): if a
+discussion with the owner settled the direction with no open disagreement or material decision, one hour
+after the owner's last message on it counts as go-ahead to implement and, after ordinary review and checks,
+merge; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
+public beta, the public site, store submission, external communications or purchase, and never over an
+explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
+discussion and checkpoint in the issue/PR
+([BASICS.md](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md)).
+
 ## Pull Requests
 
 - Always create a pull request when pushing a new branch or updating an existing branch, if one does not already exist for that branch.
