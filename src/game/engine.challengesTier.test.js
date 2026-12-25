@@ -4,7 +4,7 @@ import {
   getEffectiveTierTickSpeedSeconds, getTickspeedMultiplierCost, getTickspeedMultiplierSpend, getTierCost, getTierTickspeedRequirement, getTierTickspeedSpend, getTierScaleUpMultiplier,
   applyOfflineProgress, detectAchievements, isTierUnlocked, scaleUpGame, tickDiskLevelOneCachePull, tickDiskPull, tickGame,
 } from './engine'
-import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, WRITE_LOCK_HALT_SECONDS } from './layers'
+import { ADDRESS_SPACE_TIER_COUNT, HALF_DUPLEX_PRODUCTION_MULTIPLIER, BIT_ROT_DISK_RELIEF, BIT_ROT_GRACE_SECONDS, DISK_LADDER_BASE_SIZE_BITS, CHALLENGE_DEFINITIONS, LIVE_CHALLENGE_IDS, MONEY_ID, TIER_DEFINITIONS, PREMIUM_TIER_COST_MULTIPLIER, WRITE_LOCK_HALT_SECONDS } from './layers'
 
 const T = index => TIER_DEFINITIONS[index].id
 
@@ -484,5 +484,62 @@ describe('offline replay equals one long tick for time-based rules', () => {
     expect(offline.challenges.active).toBe('F9')
     expect(offline.challenges.bitRotLosses).toBeGreaterThanOrEqual(1)
     expect(offline.challenges.bitRotLosses).toBe(tickGame(600)(start).challenges.bitRotLosses)
+  })
+})
+
+// #1044: the targeted automation keeps running inside its challenge and obeys the active rule.
+// (`runOf` leaves every autobuyer off; each helper switches on just the one under test.)
+const tickspeedAutobuyerLevels = (id, tierIndex, startLevel = 1) => {
+  const tier = T(tierIndex)
+  const start = runOf(id, state => ({
+    owned: { ...state.owned, [tier]: 1e40 },
+    resources: { ...state.resources, [MONEY_ID]: 1e60, [tier]: 1e40 },
+    tickspeedLevels: { ...state.tickspeedLevels, [tier]: startLevel },
+    tierTickspeedAutobuyerEnabled: { ...state.tierTickspeedAutobuyerEnabled, [tier]: true },
+    tierTickspeedAttemptBudgets: { ...state.tierTickspeedAttemptBudgets, [tier]: 1 },
+  }))
+  let s = start
+  for (let i = 0; i < 40; i++) s = tickGame(1)(s)
+  return s.tickspeedLevels[tier] - startLevel
+}
+
+describe('tier tickspeed autobuyers inside their challenge', () => {
+  it('F2 control: the autobuyer raises tickspeed levels when no rule blocks it', () => {
+    expect(tickspeedAutobuyerLevels('F2', 1)).toBeGreaterThan(0)
+  })
+
+  it('F11 Clock Gated: the Kilobytes tickspeed autobuyer never gains a level', () => {
+    expect(tickspeedAutobuyerLevels('F11', 0)).toBe(0)
+  })
+
+  it('F14 Rate Limit: the Terabytes tickspeed autobuyer stops at the capped level', () => {
+    const gained = tickspeedAutobuyerLevels('F14', 3)
+    expect(gained).toBeGreaterThan(0)
+    expect(gained).toBeLessThanOrEqual(3)
+    expect(tickspeedAutobuyerLevels('F14', 3, gained + 1)).toBe(0)
+  })
+})
+
+describe('tier autobuyers inside their challenge', () => {
+  const bought = (id, tierIndex, money) => {
+    const tier = T(tierIndex)
+    const start = runOf(id, state => ({
+      resources: { ...state.resources, [MONEY_ID]: money },
+      purchaseLevels: { ...state.purchaseLevels, [tier]: 2 },
+      autobuyers: { ...state.autobuyers, [tier]: 1 },
+      autobuyerAttemptBudgets: { ...state.autobuyerAttemptBudgets, [tier]: 1 },
+    }))
+    let s = start
+    for (let i = 0; i < 5; i++) s = tickGame(1)(s)
+    return s.owned[tier] ?? 0
+  }
+
+  it('F4 Premium Tier: the Terabytes autobuyer pays the ×1000 price', () => {
+    expect(PREMIUM_TIER_COST_MULTIPLIER).toBe(1000)
+    // The smallest power-of-ten balance at which the ordinary price is paid.
+    const affordable = Array.from({ length: 120 }, (_, i) => 10 ** i).find(money => bought('F2', 3, money) > 0)
+    expect(affordable).toBeDefined()
+    expect(bought('F4', 3, affordable)).toBe(0)
+    expect(bought('F4', 3, affordable * PREMIUM_TIER_COST_MULTIPLIER * 10)).toBeGreaterThan(0)
   })
 })
