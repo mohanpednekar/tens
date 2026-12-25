@@ -73,14 +73,14 @@ jobs:
             e2e/nav-attention.e2e.js e2e/swipe-views.e2e.js \
             e2e/shell-accessibility.e2e.js \
             --workers=2 --retries=0 --reporter=list,html --output=test-results/navigation \
-            --trace=retain-on-failure --screenshot=only-on-failure || rc=1
+            --trace=retain-on-failure || rc=1
           # Verify actual entry into competitive play and solo Sprint controls,
           # without running their unrelated long-duration gameplay suites.
           PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/challenge-entry yarn test:e2e \
             e2e/minute-tournament.e2e.js e2e/sprint-controls.e2e.js \
             --grep 'Min It runs from real Arena controls|Sprint overview shows true teaser|Factory challenge tiles' \
             --workers=2 --retries=0 --reporter=list,html --output=test-results/challenge-entry \
-            --trace=retain-on-failure --screenshot=only-on-failure || rc=1
+            --trace=retain-on-failure || rc=1
           exit "$rc"
 
       - uses: actions/upload-artifact@v7
