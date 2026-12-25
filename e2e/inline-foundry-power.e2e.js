@@ -1,6 +1,7 @@
-import { expect, test, openPrestigeTab, openSystemsPage } from './player-test.js'
+import { expect, test, openPrestigeTab, openSystemsPage, dismissStartupAchievementToasts } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { POWER_ENTITY_ICONS } from '../src/components/icons.js'
+import { detectAchievements } from '../src/game/engine.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 
 const guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
@@ -11,17 +12,17 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
     guides,
     intro: {
       ...state.intro,
-      capacity: emptyThirdTier ? 8_589_934_592 : 8_388_608,
-      bits: 8_388_608,
+      capacity: emptyThirdTier ? 8_000_000_000 : 8_000_000,
+      bits: 8_000_000,
       computeMergePageUnlocked: true,
       computeCores: emptyThirdTier ? 0 : 9,
       autoMergeCoresIntoNode: automated,
       computeAutoBoostEnabled: false,
-      ...(earlyBattery ? { capacity: 1_048_576, bits: 1_048_576, computeNodes: 1,
-        autoMergeCoresIntoNode: true, disksBuiltTotal: { 8000: 1 } } : {}),
+      ...(earlyBattery ? { capacity: 800_000, bits: 800_000, computeNodes: 1,
+        autoMergeCoresIntoNode: true } : {}),
       ...(manualBatteries ? { computeNodes: 1, chargerUnlockProgress: { autoMergeNodesIntoCluster: 1 } } : {}),
       ...(queued ? { computeBoosts: { burst: { queue: [1, 2], remainingSeconds: 400 } } } : {}),
-      disksBuiltTotal: { 8000: 1, 8_000_000: 1, ...(emptyThirdTier ? { 8_000_000_000: 1 } : {}) },
+      disksBuiltTotal: earlyBattery ? { 8000: 1 } : { 8000: 1, 8_000_000: 1, ...(emptyThirdTier ? { 8_000_000_000: 1 } : {}) },
     },
   }
 }
@@ -45,8 +46,10 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
     }
     localStorage.setItem('tens_game_state', JSON.stringify(state))
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
-  }, { state: configureSave(save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries)), iPad, theme, nativeNav })
+  }, { state: detectAchievements(configureSave(save(automated, emptyThirdTier, queued, earlyBattery, manualBatteries))), iPad, theme, nativeNav })
   await page.goto('')
+  await page.getByRole('navigation', { name: 'main navigation', exact: true }).waitFor({ state: 'visible' })
+  await dismissStartupAchievementToasts(page)
 }
 
 const openPower = page => openSystemsPage(page, 'Power', 'open power')
@@ -72,6 +75,7 @@ for (const width of [320, 430]) {
     expect(face.y).toBeGreaterThan((await kbPower.locator('[data-cell-meter]').boundingBox()).y + 8)
     await expect(kbPower.getByRole('button', { name: /^charge up 8 cells/i })).toHaveCount(width === 320 ? 0 : 1)
     await turbo.click()
+    await dismissStartupAchievementToasts(page)
     await expect(kbPower.getByRole('button', { name: /queue turbo compute boost/i })).toBeVisible()
     await expect(kbPower.getByRole('group', { name: 'active boost controls' })).toBeVisible()
     await page.getByRole('button', { name: 'MB Power', exact: true }).click()
@@ -284,9 +288,10 @@ test('only the active funding tier shows whole-lane boost controls', async ({ pa
 
 test('an earned Battery can fund a boost before the MB pool is revealed', async ({ page }) => {
   await boot(page, { width: 430, earlyBattery: true })
+  await openFoundry(page)
+  await expect(page.getByRole('button', { name: 'MB Pool', exact: true })).toHaveCount(0)
   await openPower(page)
   const power = page.getByRole('region', { name: 'MB Power card' })
-  await expect(page.getByRole('button', { name: 'MB Pool', exact: true })).toHaveCount(0)
   await power.getByRole('button', { name: 'MB Power', exact: true }).click()
   await power.getByRole('button', { name: /activate turbo compute boost/i }).click()
   await expect(power.getByRole('group', { name: 'active boost controls' })).toBeVisible()
@@ -312,6 +317,10 @@ test('the manually charged Batteries meter fits the left column', async ({ page 
 })
 
 
+// A separate, affordable Foundry action is required now: Power's pending
+// merge actions no longer count as Foundry attention.
+const foundryAttentionSave = state => ({ ...state, intro: { ...state.intro, capacity: 8_000_000, bits: 8_000_000, speedCapacity: 8, capacityUpgradeQueued: false, speedUpgradeQueued: false } })
+
 test('the Foundry attention dot lands with its symbol on swipe and tap, and returns on cancellation', async ({ page }) => {
   await page.addInitScript(() => {
     const animate = Element.prototype.animate
@@ -323,7 +332,7 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
       return animation
     }
   })
-  await boot(page, { width: 430, motion: true, manualBatteries: true })
+  await boot(page, { width: 430, motion: true, manualBatteries: true, configureSave: foundryAttentionSave })
   await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important;width:8px!important;height:8px!important}' })
   await openPower(page)
   const factory = page.getByRole('heading', { name: 'Power', level: 1, exact: true })
@@ -333,7 +342,7 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
   const glyph = page.locator('[data-swipe-icon-flight]').first()
   const center = el => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2
   const at = (type, x) => factory.evaluate((target, { type, x }) => {
-    const touch = new Touch({ identifier: 14, target, clientX: x, clientY: 48 })
+    const touch = new Touch({ identifier: 14, target, clientX: x, clientY: target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2 })
     // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
     target.dispatchEvent(new TouchEvent(type, {
       bubbles: true, cancelable: true, changedTouches: [touch],
@@ -382,7 +391,7 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
 })
 
 test('the Foundry dot lands immediately when Reduce Motion is on', async ({ page }) => {
-  await boot(page, { width: 430 })
+  await boot(page, { width: 430, configureSave: foundryAttentionSave })
   await openPower(page)
   await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
   await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true }).locator('[data-nav-attention]')).toBeVisible()

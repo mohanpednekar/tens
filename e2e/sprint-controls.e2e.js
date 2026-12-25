@@ -1,7 +1,8 @@
-import { expect, test, openSprints } from './player-test.js'
+import { expect, test, openSprints, dismissStartupAchievementToasts } from './player-test.js'
 import { DAILY_AUTOMATIONS, startDailyRun } from '../src/game/dailyChallenges.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { detectAchievements } from '../src/game/engine.js'
 
 const date = Date.UTC(2026, 11, 7, 15)
 const loadRun = async (page, { theme = 'dark', width = 320 } = {}) => {
@@ -262,8 +263,10 @@ for (const width of [320, 1133]) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const state = SEEDS.s3()
     state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-    await page.addInitScript(snapshot => localStorage.setItem('tens_game_state', JSON.stringify(snapshot)), state)
+    await page.addInitScript(snapshot => localStorage.setItem('tens_game_state', JSON.stringify(snapshot)), detectAchievements(state))
     await page.goto('')
+    await page.getByRole('navigation', { name: 'main navigation' }).waitFor({ state: 'visible' })
+    await dismissStartupAchievementToasts(page)
     if (width === 320) {
       await page.getByRole('button', { name: 'open challenges', exact: true }).click()
       const challenges = page.getByRole('heading', { name: 'Factory Challenges', level: 1 })

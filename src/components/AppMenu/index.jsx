@@ -18,6 +18,9 @@ const Panel = styled.div`
     /* The shared title already owns the top safe-area inset. Custom page
        wrappers can consume the same content gap without adding it again. */
     --tens-grouped-page-gap: ${props.$compact ? '0.65rem' : '0.85rem'};
+    /* The Dark web's dotted frame adds a border to the already centered
+       title row. Count that frame in the compact content gap, not after it. */
+    ${props.$compact && '--tens-grouped-dark-page-gap: .25rem;'}
     /* A page inside a SidePanelLayout keeps its <main> two wrappers down. */
     > main,
     > [data-side-panel] > [data-side-panel-main] > main { padding-top: var(--tens-grouped-page-gap); }

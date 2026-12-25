@@ -219,6 +219,10 @@ const UtilityStrip = styled.nav`
   justify-content: flex-end;
   padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
   min-height: 44px;
+  /* Only the gear/help controls, not empty space across the entire screen,
+     may overlay the scrolled page or intercept a title's neighbor button. */
+  width: fit-content;
+  margin-inline-start: auto;
   margin-top: env(safe-area-inset-top, 0px);
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -226,6 +230,7 @@ const UtilityStrip = styled.nav`
   background: ${p => p.theme.color.page};
   [data-rail] & {
     position: static;
+    width: 100%;
     margin: 0;
     padding: .25rem 0;
     border-top: 1px solid ${p => p.theme.color.border};

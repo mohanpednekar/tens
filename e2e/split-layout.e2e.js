@@ -85,7 +85,8 @@ test('a dead hinge keeps Settings and Manual in one segment without losing the w
 
 for (const [width, hinge] of [[760, 370], [590, 285]]) {
   test(`an unpaired Factory at ${width}px keeps navigation and its fixed Purge meter off the dead hinge`, async ({ page }) => {
-    await loadStage(page, 's2', { width, height: 744 })
+    // Post-Purge save: a pre-Googol first run intentionally has no meter.
+    await loadStage(page, 's3', { width, height: 744 })
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width, height: 744, deviceScaleFactor: 1, mobile: false,
@@ -269,7 +270,7 @@ test('open, start and revisit Sprint details on a phone', async ({ page }) => {
 
   await open.click()
   const start = details.getByRole('button', { name: 'start sprint 10m' })
-  await expect(start).toHaveText('🏁 Start')
+  await expect(start).toHaveText('Start')
   await start.click()
   const active = page.getByLabel('sprint run 10m', { exact: true })
   await expect(active).toBeVisible()
@@ -419,6 +420,8 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
   const arena = bar.getByRole('button', { name: 'open arena', exact: true })
   const challenges = bar.getByRole('button', { name: 'open challenges', exact: true })
   const utility = page.getByRole('navigation', { name: 'utility navigation' })
+  await expect(utility).toBeVisible()
+  expect((await utility.boundingBox()).width).toBeLessThan(width / 2)
   await expect(utility.getByRole('button', { name: 'open settings' })).toBeInViewport()
   await expect(utility.getByRole('button', { name: 'open manual' })).toBeInViewport()
   await challenges.click()

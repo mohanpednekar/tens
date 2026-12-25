@@ -26,7 +26,7 @@ const OnionWindow = styled.div`
   box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
   color: ${DARK_WEB_COLORS.text};
   font-family: ${props => props.theme.font.mono};
-  margin: var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))) auto calc(1.25rem + env(safe-area-inset-bottom));
+  margin: var(--tens-grouped-dark-page-gap, var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))))) auto calc(1.25rem + env(safe-area-inset-bottom));
   width: min(880px, calc(100% - 2rem));
 
   & > main {

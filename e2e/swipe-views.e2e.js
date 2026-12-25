@@ -1,11 +1,13 @@
-import { expect, test } from './player-test.js'
+import { expect, test, dismissStartupAchievementToasts } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { detectAchievements } from '../src/game/engine.js'
 
 const acknowledged = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-const open = async (page, stage, viewport) => {
+const open = async (page, stage, viewport, settled = false) => {
   await page.setViewportSize(viewport)
-  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), { ...SEEDS[stage](), guides: acknowledged })
+  const state = { ...SEEDS[stage](), guides: acknowledged }
+  await page.addInitScript(state => localStorage.setItem('tens_game_state', JSON.stringify(state)), settled ? detectAchievements(state) : state)
   await page.goto('')
 }
 
@@ -143,9 +145,11 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
 })
 
 test('Firmware remains its own compact group with inner tabs', async ({ page }) => {
-  await open(page, 's3', { width: 390, height: 844 })
-  const systems = page.getByRole('button', { name: 'open firmware', exact: true })
-  for (let i = 0; i < 3 && !await title(page, 'Firmware Upgrades').isVisible(); i++) await systems.tap()
+  await open(page, 's3', { width: 390, height: 844 }, true)
+  await dismissStartupAchievementToasts(page)
+  const firmware = page.getByRole('button', { name: 'open firmware', exact: true })
+  // One tap selects Firmware. A second tap intentionally cycles its inner tab.
+  await firmware.tap()
   await expect(title(page, 'Firmware Upgrades')).toBeVisible()
   const tabs = page.getByRole('tablist', { name: 'firmware view' })
   const active = tabs.getByRole('tab', { selected: true })
@@ -158,8 +162,8 @@ test('Firmware remains its own compact group with inner tabs', async ({ page }) 
   await expect(active).toHaveText(/Automation/)
   const tabSurface = page.locator('main[data-swipe-views]')
   await expect(tabSurface).toBeVisible()
-  // Start in the heading-to-tab gap, not on an interactive upgrade control; a toast would cover it.
-  await page.addStyleTag({ content: '[aria-label="achievement notifications"]{display:none}' })
+  // Start in the heading-to-tab gap, not on an interactive upgrade control.
+  await dismissStartupAchievementToasts(page)
   const tabTop = (await tabs.boundingBox()).y
   await swipe(page, true, tabTop - 6)
   await expect(active).toHaveText(/Upgrades/)

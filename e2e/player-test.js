@@ -118,3 +118,12 @@ export async function openSprints(page) {
   }
   await expect(heading).toBeVisible()
 }
+
+// Legitimate startup notices can overlay top-page controls in a seeded save.
+// Dismiss only actual visible player controls; never hide the overlay or force
+// the covered click. A realistic progressed fixture should have few/no notices.
+export async function dismissStartupAchievementToasts(page) {
+  const dismiss = page.getByRole('status', { name: 'achievement notifications' })
+    .getByRole('button', { name: /^Dismiss / })
+  for (let i = 0; i < 30 && await dismiss.first().isVisible(); i++) await dismiss.first().click()
+}

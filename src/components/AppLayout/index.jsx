@@ -115,17 +115,52 @@ const AppLayout = ({
   const scrollPosition = useRef(0)
   const paneScroll = rail || foldSingle
   const lastPaneScroll = useRef(paneScroll)
+  const scrollResetRevision = useRef(0)
   useLayoutEffect(() => {
     const pane = primaryPane.current
+    const scroller = paneScroll ? pane : window
+    let restoring = false
+    let frame = null
+    let restoreAnchor = () => {}
     if (lastPaneScroll.current !== paneScroll) {
-      if (paneScroll) pane.scrollTop = scrollPosition.current
-      else window.scrollTo(0, scrollPosition.current)
+      const position = scrollPosition.current
+      const revision = scrollResetRevision.current
+      const element = paneScroll ? pane : document.scrollingElement
+      const previousAnchor = element?.style.overflowAnchor ?? ''
+      if (element) {
+        // Adding/removing the compact utility strip changes the layout above
+        // the pane. Do not let browser scroll anchoring add that height to the
+        // explicitly restored offset when the scroll owner changes.
+        element.style.overflowAnchor = 'none'
+        restoreAnchor = () => {
+          element.style.overflowAnchor = previousAnchor
+          restoreAnchor = () => {}
+        }
+      }
+      const restore = () => {
+        if (paneScroll) pane.scrollTop = position
+        else window.scrollTo(0, position)
+      }
+      restoring = true
+      restore()
+      frame = requestAnimationFrame(() => {
+        if (scrollResetRevision.current === revision) restore()
+        scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY
+        restoring = false
+        // Re-enable after the restored layout has had a chance to paint.
+        frame = requestAnimationFrame(restoreAnchor)
+      })
       lastPaneScroll.current = paneScroll
     }
-    const scroller = paneScroll ? pane : window
-    const record = () => { scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY }
+    const record = () => {
+      if (!restoring) scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY
+    }
     scroller.addEventListener('scroll', record, { passive: true })
-    return () => scroller.removeEventListener('scroll', record)
+    return () => {
+      scroller.removeEventListener('scroll', record)
+      if (frame !== null) cancelAnimationFrame(frame)
+      restoreAnchor()
+    }
   }, [paneScroll])
   const previousPrimary = useRef(primary)
   useLayoutEffect(() => {
@@ -136,6 +171,7 @@ const AppLayout = ({
     if (paneScroll && primaryPane.current) primaryPane.current.scrollTop = 0
     else if (window.scrollY) window.scrollTo(0, 0)
     scrollPosition.current = 0
+    scrollResetRevision.current += 1
   }, [primary, paneScroll])
   const split = Boolean(secondary)
   const primaryStyle = split ? { '--pane-right': 'calc(100vw - var(--fold-left))' } : undefined
