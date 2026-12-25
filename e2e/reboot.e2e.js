@@ -28,9 +28,10 @@ for (const theme of ['light', 'dark']) {
     if (theme === 'light') {
       await shortcut.click()
     } else {
-      await page.getByRole('button', { name: 'open progress', exact: true }).click()
-      await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).click()
-      await page.getByRole('button', { name: 'Go to Hyperscale', exact: true }).click()
+      // Reselecting Systems cycles its unlocked views; stop once Hyperscale is showing.
+      const systems = page.getByRole('button', { name: 'open systems', exact: true })
+      const hyperscaleTitle = page.getByRole('heading', { level: 1, name: 'Hyperscale' })
+      for (let i = 0; i < 8 && !await hyperscaleTitle.isVisible(); i++) await systems.click()
     }
     // The guide is modal; acknowledge it before inspecting the background screen.
     await expect(page.getByRole('heading', { name: 'Reboot & Kernels', exact: true })).toBeVisible()
@@ -42,7 +43,7 @@ for (const theme of ['light', 'dark']) {
     if (process.env.CAPTURE_PRESTIGE === '1') await page.screenshot({ path: `/tmp/tens-hyperscale-before-${theme}.png` })
     await panel.getByRole('button', { name: 'Reboot — open confirmation', exact: true }).click()
     const confirm = page.getByRole('dialog', { name: 'Reboot?', exact: true })
-    await expect(confirm.getByText('Start a new era and gain 1 Kernel.')).toBeVisible()
+    await expect(confirm.getByText('+1 Kernel', { exact: true })).toBeVisible()
     await confirm.getByRole('button', { name: 'Reboot', exact: true }).click()
     await expect(page.getByLabel('Hyperscale balances')).toHaveText('Era 2 · 1 Kernel held')
     await expect(panel).toHaveCount(0)
