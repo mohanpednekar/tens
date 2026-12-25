@@ -25,7 +25,7 @@ test('Hyperscale Reboot remembers the Foundry ladder without carrying live disks
   await expect(page.getByRole('heading', { level: 1, name: 'Hyperscale' })).toBeVisible()
   await page.getByRole('button', { name: /reboot — open confirmation/i }).click()
   const dialog = page.getByRole('dialog', { name: 'Reboot?', exact: true })
-  await expect(dialog.getByText(/Foundry upgrades that rebuild automatically/)).toBeVisible()
+  await expect(dialog.getByText('Foundry reprovisioning', { exact: true })).toBeVisible()
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 400))
   await dialog.getByRole('button', { name: 'Reboot', exact: true }).click()
   await page.clock.runFor(760)

@@ -78,8 +78,8 @@ export const GUIDE_DEFINITIONS = [
   opening,
   openingPrelude,
   {
-    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: 'next',
-    whatsNew: { next: 'Every Capacity upgrade is now ×10 and costs the Capacity you had, and sizes read in KB and MB. In your first Factory run, Kilobytes make ×10 and Capacity waits for Bitrate.' },
+    id: 'byteFoundry', milestone: 'First Compile', previewOnly: true, presentation: 'full', introducedIn: '0.9.0', updatedIn: '0.72.0',
+    whatsNew: { '0.72.0': 'Every Capacity upgrade is now ×10 and costs the Capacity you had, and sizes read in KB and MB. In your first Factory run, Kilobytes make ×10 and Capacity waits for Bitrate.' },
     page: 'foundry', manualSection: 'byte foundry section', priority: 100,
     trigger: byteCreated,
     steps: [
@@ -88,8 +88,8 @@ export const GUIDE_DEFINITIONS = [
     ],
   },
   {
-    id: 'storage', introducedIn: '0.11.0', updatedIn: 'next',
-    whatsNew: { next: 'Your first disk now installs free with one tap.' },
+    id: 'storage', introducedIn: '0.11.0', updatedIn: '0.72.0',
+    whatsNew: { '0.72.0': 'Your first disk now installs free with one tap.' },
     page: 'foundry', manualSection: 'storage section', priority: 90,
     steps: [
       step('Storage & Disks', 'Your Data Stream can now feed a Storage Pool, which builds disks. Tap Install 1 KB disk: the first one is free.', '💾'),

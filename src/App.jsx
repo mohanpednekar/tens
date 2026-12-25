@@ -36,7 +36,6 @@ import PageHeader from 'components/PageHeader'
 import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
-import ComputeFlopsPage from 'pages/ComputeFlopsPage'
 import ComputePage, { NativePowerPage } from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
@@ -123,6 +122,7 @@ export const lazyPage = loader => lazy(() => loadWithReload(loader))
 const AchievementsPage = lazyPage(() => import('pages/AchievementsPage'))
 const ChallengesPage = lazyPage(() => import('pages/ChallengesPage'))
 const PerksPage = lazyPage(() => import('pages/PerksPage'))
+const ComputeFlopsPage = lazyPage(() => import('pages/ComputeFlopsPage'))
 const HyperscalePage = lazyPage(() => import('pages/HyperscalePage'))
 const ArenaPage = lazyPage(() => import('pages/ArenaPage'))
 const MinutePage = lazyPage(() => import('pages/ArenaPage/MinutePage'))
