@@ -172,7 +172,7 @@ standing rule; `CLAUDE.md` "Economy model").
   (due date + automatic X/Y-closed progress); `Track` groups issues by theme/dependency chain and can
   span releases. Interactive sessions and Planning (#53) should assign **player-facing**
   feature/economy issues to the matching milestone. Milestones are named by feature, never by version
-  (versions are automatic); open: `Guide screens`, `Guide screens — spotlights & What's new`. Process/infrastructure
+  (versions are automatic); read the current list with `gh api 'repos/mohanpednekar/tens/milestones?state=all'`. Process/infrastructure
   `claude-task` issues typically stay off a milestone.
 
 ## Budget discipline

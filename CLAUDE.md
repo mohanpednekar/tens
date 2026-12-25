@@ -26,11 +26,12 @@ and report exactly what remains blocked. Respect the requested scope and existin
 
 Internal-test-only changes (landing solely in Internal TestFlight or another private dev build): if a
 discussion with the owner settled the direction with no open disagreement or material decision, one hour
-after the owner's last message on it counts as go-ahead to implement and, after ordinary review and checks,
-merge; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
-public beta, the public site, store submission, external communications or purchase, and never over an
+after the owner's last message on it counts as go-ahead to implement and, when appropriate, merge after ordinary review
+and checks; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
+public beta, the public site (a merge to `main` deploys it), store submission, external communications or purchase, and never over an
 explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
-discussion and checkpoint in the issue/PR
+discussion and checkpoint in the issue/PR so either agent can resume without duplication; finish
+current work first and don't leave settled discussions hanging
 ([BASICS.md](https://github.com/mohanpednekar/.github/blob/main/plugins/basics/BASICS.md)).
 
 ## Shared handoff (Claude Code and Codex)
