@@ -18,7 +18,7 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
   const navigate = vi.fn()
   render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="foundry" groups={NAV_GROUPS} onNavigate={navigate} />
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={navigate} />
     </ThemeProvider>,
   )
   await waitFor(() => expect(nativeRender).toHaveBeenCalled())
@@ -27,16 +27,16 @@ test('iOS uses group IDs and labels for its symbols without losing native resele
     id: group.id,
     label: group.label,
     accessibilityLabel: group.ariaLabel,
-    active: group.id === 'foundry',
-    canCycle: group.id === 'foundry',
+    active: group.id === 'game',
+    canCycle: group.id === 'game',
     attention: '',
     attentionWeight: 0,
   })))
 
   // Capacitor sends the selected group ID even on a repeat tap.
-  const select = () => window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id: 'foundry' }))
+  const select = () => window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id: 'game' }))
   act(() => { select(); select() })
-  expect(navigate.mock.calls).toEqual([['foundry'], ['foundry']])
+  expect(navigate.mock.calls).toEqual([['game'], ['game']])
 })
 
 test('Dark web takes the native bar dark and restores normal light mode on exit', async () => {
@@ -56,7 +56,7 @@ test('Dark web takes the native bar dark and restores normal light mode on exit'
 test('native and web use the same combined bounded weight and orange priority', async () => {
   const { container } = render(
     <ThemeProvider mode="dark">
-      <AppNav currentPage="foundry" groups={NAV_GROUPS} onNavigate={vi.fn()} attention={{
+      <AppNav currentPage="game" groups={NAV_GROUPS} onNavigate={vi.fn()} attention={{
         foundry: { level: 'high', weight: 2 },
         boosters: { level: 'normal', weight: 3 },
         game: { level: 'normal', weight: 1 },
@@ -65,11 +65,10 @@ test('native and web use the same combined bounded weight and orange priority', 
   )
   const snapshot = () => JSON.parse(nativeRender.mock.lastCall[0].snapshot)
   await waitFor(() => expect(snapshot().items[0]).toMatchObject({ attention: 'high', attentionWeight: 4 }))
-  expect(snapshot().items[1]).toMatchObject({ attention: 'normal', attentionWeight: 1 })
-  expect(container.querySelector('[data-nav-id="foundry"] [data-attention-weight="4"]'))
+  expect(snapshot().items[1]).toMatchObject({ attention: '', attentionWeight: 0 })
+  expect(container.querySelector('[data-nav-id="game"] [data-attention-weight="4"]'))
     .toHaveAttribute('data-attention-level', 'high')
-  expect(container.querySelector('[data-nav-id="game"] [data-attention-weight="1"]'))
-    .toHaveAttribute('data-attention-level', 'normal')
+  expect(container.querySelector('[data-nav-id="perks"] [data-attention-weight]')).toBeNull()
 })
 
 test('native selected-tab accent follows theme and appearance without changing dot priority', async () => {

@@ -1,4 +1,4 @@
-import { expect, test, openPrestigeTab } from './player-test.js'
+import { expect, test, openPrestigeTab, openSystemsPage } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { POWER_ENTITY_ICONS } from '../src/components/icons.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -26,7 +26,7 @@ const save = (automated = false, emptyThirdTier = false, queued = false, earlyBa
   }
 }
 
-const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false, configureSave = state => state, theme = null, nativeNav = true }) => {
+const boot = async (page, { width, iPad = false, automated = false, emptyThirdTier = false, queued = false, earlyBattery = false, manualBatteries = false, motion = false, configureSave = state => state, theme = null, nativeNav = false }) => {
   await page.setViewportSize({ width, height: iPad ? 744 : 844 })
   await page.emulateMedia({ reducedMotion: motion ? 'no-preference' : 'reduce' })
   await page.addInitScript(({ state, iPad, theme, nativeNav }) => {
@@ -49,33 +49,20 @@ const boot = async (page, { width, iPad = false, automated = false, emptyThirdTi
   await page.goto('')
 }
 
-const select = (page, id) => page.evaluate(id => {
-  // e2e:allow-synthetic Bridge simulation or deterministic touch-gesture regression, not a shortcut to a control.
-  window.dispatchEvent(Object.assign(new Event('tensNativeNavSelect'), { id }))
-}, id)
+const openPower = page => openSystemsPage(page, 'Power', 'open power')
+const openFoundry = page => openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
 
 for (const width of [320, 430]) {
-  test(`iPhone Systems and inline boosters at ${width}px`, async ({ page }) => {
+  test(`iPhone Power has its own tier cards at ${width}px`, async ({ page }) => {
     await boot(page, { width, automated: width === 320 })
-    await expect.poll(() => page.evaluate(() => window.navSnapshot?.items.map(item => item.label)))
-      .toEqual(['Systems', 'Firmware', 'Arena', 'Progress', 'Tools'])
-    // UIKit still decodes attention as a string even when no action is pending.
-    await expect.poll(() => page.evaluate(() => window.navSnapshot.items.every(item => typeof item.attention === 'string'))).toBe(true)
-    // With a Factory save restored, reselecting Systems cycles via its unlocked siblings.
-    for (let step = 0; step < 3 && !(await page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true }).count()); step++) {
-      await select(page, 'game')
-      await page.getByRole('heading', { level: 1 }).first().waitFor()
-    }
-    await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })).toBeVisible()
-    if (width === 430) await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1 }).locator('[data-nav-attention]')).toBeVisible()
-    const tier = n => page.locator(`[data-tier-stack="${n}"]:not([data-tier-detail])`)
-    const kbPower = tier(1).getByRole('region', { name: 'KB Power card' })
-    const kbLake = tier(1).getByRole('button', { name: 'KB Lake', exact: true })
+    await openFoundry(page)
+    await expect(page.getByRole('region', { name: 'KB Power card' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'KB Lake', exact: true })).toBeVisible()
+    await openPower(page)
+    const kbPower = page.getByRole('region', { name: 'KB Power card' })
+    await expect(page.getByRole('button', { name: 'KB Lake', exact: true })).toHaveCount(0)
     await expect(kbPower.locator('[data-cell-meter] > i')).toHaveCount(10)
-    await expect(kbLake).toHaveAttribute('aria-expanded', 'false')
-    await expect(tier(1).getByRole('region', { name: 'KB Lake card' }).getByRole('button')).toHaveCount(1)
     await kbPower.getByRole('button', { name: 'KB Power', exact: true }).click()
-    await expect(kbLake).toHaveAttribute('aria-expanded', 'false')
     const turbo = kbPower.getByRole('button', { name: /activate turbo compute boost/i })
     await expect(turbo).toBeVisible()
     const target = await turbo.boundingBox()
@@ -87,14 +74,10 @@ for (const width of [320, 430]) {
     await turbo.click()
     await expect(kbPower.getByRole('button', { name: /queue turbo compute boost/i })).toBeVisible()
     await expect(kbPower.getByRole('group', { name: 'active boost controls' })).toBeVisible()
-    await kbLake.click()
-    await expect(kbLake).toHaveAttribute('aria-expanded', 'true')
-    await expect(turbo.or(kbPower.getByRole('button', { name: /queue turbo/i }))).toBeVisible()
-    await tier(2).getByRole('button', { name: 'MB Lake', exact: true }).click()
-    await expect(kbLake).toHaveAttribute('aria-expanded', 'false')
+    await page.getByRole('button', { name: 'MB Power', exact: true }).click()
     await expect(kbPower.getByRole('button', { name: 'KB Power', exact: true })).toHaveAttribute('aria-expanded', 'false')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    await select(page, 'perks')
+    await page.getByRole('button', { name: 'open firmware' }).click()
     await expect(page.getByRole('heading', { name: 'Automation', exact: true })).toBeVisible()
     await openPrestigeTab(page)
     await expect(page.getByRole('heading', { name: 'Prestige', exact: true })).toBeVisible()
@@ -114,8 +97,8 @@ for (const { width, theme, cells, batteries, progress, automated, ready, name } 
       intro: { ...state.intro, computeCores: cells, computeNodes: batteries,
         chargerUnlockProgress: { ...state.intro.chargerUnlockProgress, autoMergeCoresIntoNode: progress } },
     }) })
-    await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
-    const power = page.locator('[data-tier-stack="1"]:not([data-tier-detail])').getByRole('region', { name: 'KB Power card' })
+    await openPower(page)
+    const power = page.getByRole('region', { name: 'KB Power card' })
     const title = power.getByRole('button', { name: 'KB Power', exact: true })
     await expect(title).toHaveAttribute('aria-expanded', 'false')
     const charge = power.getByRole('button', { name: /^charge up 8 cells/i })
@@ -155,12 +138,9 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
       intro: { ...state.intro, computeCores: cores, computeNodes: nodes ?? 0, computeCoresMergeRemainingSeconds: timer ?? 0,
         computeBoosts: { sustain: { queue: [1], remainingSeconds: 100 } } },
     }) })
-    if (iPad) await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
-    else await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
-    const stack = page.locator('[data-tier-stack="1"]:not([data-tier-detail])')
-    await stack.getByRole('button', { name: 'KB Power', exact: true }).click()
-    const scope = iPad ? page.getByRole('group', { name: 'Tier details' }) : stack
-    const power = scope.getByRole('region', { name: 'KB Power card' })
+    await openPower(page)
+    const power = page.getByRole('region', { name: 'KB Power card' })
+    await power.getByRole('button', { name: 'KB Power', exact: true }).click()
     const status = power.locator('[data-inline-merge-status]')
     await expect(status).toHaveAttribute('title', new RegExp(text))
     if (phase === 'running') {
@@ -188,12 +168,8 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
       const titleButton = power.getByRole('button', { name: 'KB Power', exact: true })
       await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
       await expect(titleButton).toHaveAccessibleDescription(new RegExp(text))
-      const lake = stack.getByRole('button', { name: 'KB Lake', exact: true })
-      await lake.click()
-      await expect(lake).toHaveAttribute('aria-expanded', 'true')
       await titleButton.click()
       await expect(titleButton).toHaveAttribute('aria-expanded', 'false')
-      await expect(lake).toHaveAttribute('aria-expanded', 'true')
       await expect(power.getByRole('group', { name: 'compute boost' })).toHaveCount(0)
       await expect(titleButton).toBeFocused()
       await titleButton.press('Enter')
@@ -210,9 +186,9 @@ for (const [width, theme] of [[320, 'light'], [430, 'light'], [430, 'dark']]) {
     // supported toast duration so those notices don't block the phone controls.
     await page.addInitScript(() => localStorage.setItem('tens_achievement_notification_seconds', '3'))
     await boot(page, { width, theme, nativeNav: false })
-    await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+    await openFoundry(page)
     const tier = page.locator('[data-tier-stack="1"]')
-    const titles = ['KB Pool', 'KB Lake', 'KB Power'].map(name =>
+    const titles = ['KB Pool', 'KB Lake'].map(name =>
       tier.getByRole('button', { name, exact: true }))
     for (const title of titles) {
       if (await title.getAttribute('aria-expanded') === 'false') await title.click()
@@ -246,7 +222,7 @@ test('higher Power tiers use their own emoji without overflowing a 320px phone',
     intro: { ...state.intro, computeNodes: 10, autoMergeNodesIntoCluster: true,
       computeNodesMergeRemainingSeconds: 48 },
   }) })
-  await page.getByRole('button', { name: /screen: Byte Foundry/i }).click()
+  await openPower(page)
   const power = page.getByRole('region', { name: 'MB Power card' })
   await power.getByRole('button', { name: 'MB Power', exact: true }).click()
   const status = power.locator('[data-inline-merge-status]')
@@ -263,23 +239,23 @@ test('higher Power tiers use their own emoji without overflowing a 320px phone',
   if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: '/tmp/tens-merge-slots-battery-320.png' })
 })
 
-test('iPad selects a tier on the left and keeps disk work above all three expanded sections', async ({ page }) => {
+test('iPad selects a tier on the left and keeps disk work above Pool and Lake, with separate Power', async ({ page }) => {
   await boot(page, { width: 1133, iPad: true })
   await page.getByRole('button', { name: 'open byte foundry', exact: true }).click()
   const list = page.locator('[data-side-panel-main]')
   const details = page.getByRole('group', { name: 'Tier details' })
-  await expect(page.getByRole('button', { name: 'open power', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'open power', exact: true })).toBeVisible()
   await list.getByRole('button', { name: 'KB Lake', exact: true }).click()
   const detail = details.locator('[data-tier-stack="1"][data-tier-detail]')
   await expect(detail).toBeVisible()
   await expect(detail.getByRole('button', { name: 'KB Pool', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await expect(detail.getByRole('button', { name: 'KB Lake', exact: true })).toHaveAttribute('aria-expanded', 'true')
-  await expect(detail.getByRole('group', { name: 'compute boost' })).toBeVisible()
+  await expect(detail.getByRole('group', { name: 'compute boost' })).toHaveCount(0)
   await expect(list.getByRole('button', { name: 'KB Lake', exact: true })).toHaveAttribute('aria-expanded', 'false')
   const diskWork = details.locator('[aria-label="Disks"]')
   await expect(diskWork).toBeVisible()
   expect((await diskWork.boundingBox()).y).toBeLessThan((await detail.boundingBox()).y)
-  await list.getByRole('button', { name: 'MB Power', exact: true }).click()
+  await list.getByRole('button', { name: 'MB Pool', exact: true }).click()
   await expect(details.locator('[data-tier-stack="2"][data-tier-detail]')).toBeVisible()
   await expect(detail).toHaveCount(0)
   await expect(diskWork).toBeVisible()
@@ -287,12 +263,7 @@ test('iPad selects a tier on the left and keeps disk work above all three expand
 
 test('an empty higher Power tier does not vanish when opened', async ({ page }) => {
   await boot(page, { width: 430, emptyThirdTier: true })
-  await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
-  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
-  for (let step = 0; step < 3 && !(await heading.count()); step++) {
-    await select(page, 'game')
-    await page.getByRole('heading', { level: 1 }).first().waitFor()
-  }
+  await openPower(page)
   const gbPower = page.getByRole('region', { name: 'GB Power card' })
   await gbPower.getByRole('button', {name: 'GB Power', exact: true}).click()
   await expect(gbPower.getByText('Packs', { exact: false })).toBeVisible()
@@ -301,12 +272,7 @@ test('an empty higher Power tier does not vanish when opened', async ({ page }) 
 
 test('only the active funding tier shows whole-lane boost controls', async ({ page }) => {
   await boot(page, { width: 430, queued: true })
-  await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
-  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
-  for (let step = 0; step < 3 && !(await heading.count()); step++) {
-    await select(page, 'game')
-    await page.getByRole('heading', { level: 1 }).first().waitFor()
-  }
+  await openPower(page)
   const kbPower = page.getByRole('region', { name: 'KB Power card' })
   const mbPower = page.getByRole('region', { name: 'MB Power card' })
   await mbPower.getByRole('button', { name: 'MB Power', exact: true }).click()
@@ -318,12 +284,7 @@ test('only the active funding tier shows whole-lane boost controls', async ({ pa
 
 test('an earned Battery can fund a boost before the MB pool is revealed', async ({ page }) => {
   await boot(page, { width: 430, earlyBattery: true })
-  await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
-  const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
-  for (let step = 0; step < 3 && !(await heading.count()); step++) {
-    await select(page, 'game')
-    await page.getByRole('heading', { level: 1 }).first().waitFor()
-  }
+  await openPower(page)
   const power = page.getByRole('region', { name: 'MB Power card' })
   await expect(page.getByRole('button', { name: 'MB Pool', exact: true })).toHaveCount(0)
   await power.getByRole('button', { name: 'MB Power', exact: true }).click()
@@ -334,12 +295,7 @@ test('an earned Battery can fund a boost before the MB pool is revealed', async 
 test('the manually charged Batteries meter fits the left column', async ({ page }) => {
   for (const width of [320, 430]) {
     await boot(page, { width, manualBatteries: true })
-    await expect.poll(() => page.evaluate(() => Boolean(window.navSnapshot))).toBe(true)
-    const heading = page.getByRole('heading', { level: 1, name: 'Byte Foundry' })
-    for (let step = 0; step < 3 && !(await heading.count()); step++) {
-      await select(page, 'game')
-      await page.getByRole('heading', { level: 1 }).first().waitFor()
-    }
+    await openPower(page)
     const power = page.getByRole('region', { name: 'MB Power card' })
     await power.getByRole('button', { name: 'MB Power', exact: true }).click()
     const left = power.getByRole('button', { name: 'MB Power', exact: true })
@@ -369,7 +325,8 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
   })
   await boot(page, { width: 430, motion: true, manualBatteries: true })
   await page.addStyleTag({ content: '[data-nav-attention]{animation:none!important;width:8px!important;height:8px!important}' })
-  const factory = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+  await openPower(page)
+  const factory = page.getByRole('heading', { name: 'Power', level: 1, exact: true })
   const foundry = page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true })
   const source = page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).locator('[data-nav-attention]')
   const flight = page.locator('[data-swipe-attention-flight]').first()
@@ -426,6 +383,7 @@ test('the Foundry attention dot lands with its symbol on swipe and tap, and retu
 
 test('the Foundry dot lands immediately when Reduce Motion is on', async ({ page }) => {
   await boot(page, { width: 430 })
+  await openPower(page)
   await page.getByRole('button', { name: 'Previous screen: Byte Foundry' }).click()
   await expect(page.getByRole('heading', { name: 'Byte Foundry', level: 1, exact: true }).locator('[data-nav-attention]')).toBeVisible()
   await expect(page.locator('[data-swipe-attention-flight]:not([hidden])')).toHaveCount(0)

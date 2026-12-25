@@ -7,19 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Compact layout uses a fixed five-group navigation bar. Tapping the same tab again cycles its available screens. Android styles the shared bar for its platform; iOS uses a UIKit tab bar backed by the same groups and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Compact layout uses five fixed gameplay groups: **Systems** (Foundry → Power → Factory → Compute → Hyperscale), **Firmware**, **Challenges** (Factory Challenges and solo Sprints), **Progress**, and **Arena** (competitive Min It). Tapping the same group cycles its unlocked screens; reopening a group remembers the last eligible screen. Android styles the shared bar for its platform; iOS uses the native UIKit bar with the same registry. Arena is visually emphasized in the HTML bar.
 
-Expanded rail destinations in progression order: **Foundry** (`open byte foundry`) →
-**Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
-**Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
-**Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open upgrades`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
-**Arena** (`open arena`, page id `'arena'`, once `isDailyChallengesAvailable`) →
-**Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
-**Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
-in dev builds and hidden in Sandbox. Storage is
-**not** a top-level item — it lives under Foundry as continuous Data Stream + Disk sections on the
-same screen.
+The expanded rail opens direct destinations: Foundry (`open byte foundry`), Power (`open power`), Factory (`open byte factory`), Compute (`open compute`), Hyperscale, Firmware (`open upgrades`), Factory Challenges (`open challenges`), Sprints (`open sprints`, stable page ID `'arena'`), Progress, Stats, Arena (`open Min It`, stable page ID `'minute'`). Existing progression gates are unchanged. Settings and Manual have direct utility controls outside the compact gameplay bar and in the fixed rail footer; Dev Mode is internal-only and unavailable inside Sandbox. Storage remains within Foundry, not a separate page.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,

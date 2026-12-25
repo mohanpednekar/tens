@@ -8,8 +8,13 @@ import { useLayoutEffect, useRef } from 'react'
 import styled, { css, useTheme } from 'styled-components'
 import { DARK_WEB_BACKGROUND, withDarkWebColors } from 'theme/darkWeb'
 import { PAGE_LABELS } from 'components/AppLayout/panes'
+import { NAV_UTILITIES } from 'components/AppNav/groups'
 
 const Frame = styled.div`
+  ${props => props.$utility && css`
+    --tens-phone-page-top: .375rem;
+    --app-utility-height: calc(44px + env(safe-area-inset-top, 0px));
+  `}
   ${props => (props.$rail || props.$centerPrimary || props.$swipe || props.$foldSingle) && css`
     display: flex;
     flex-direction: column;
@@ -88,7 +93,7 @@ const Pane = styled.section`
   `}
 
   ${props => props.$factoryFlipped && css`
-    height: ${props.$rail ? '100%' : `calc(100dvh - ${APP_NAV_BOTTOM_PAD})`};
+    height: ${props.$rail ? '100%' : `calc(100dvh - ${APP_NAV_BOTTOM_PAD} - var(--app-utility-height, 0px))`};
     overflow: auto;
     overscroll-behavior: contain;
     transform: rotate(180deg);
@@ -101,7 +106,7 @@ const Pane = styled.section`
 
 const AppLayout = ({
   rail, foldSingle, railSide = 'left', railInset, mirrored, primary, centerPrimary, secondary,
-  renderPage, factoryFlipped, navigation, banner, navClearance,
+  renderPage, factoryFlipped, navigation, utilityNavigation, banner, navClearance,
   swipeViews, onSwipeView, swipeBlocked, attention = {},
 }) => {
   const theme = useTheme()
@@ -122,6 +127,16 @@ const AppLayout = ({
     scroller.addEventListener('scroll', record, { passive: true })
     return () => scroller.removeEventListener('scroll', record)
   }, [paneScroll])
+  const previousPrimary = useRef(primary)
+  useLayoutEffect(() => {
+    const changed = previousPrimary.current !== primary
+    const utility = NAV_UTILITIES.some(item => item.id === primary || item.id === previousPrimary.current)
+    previousPrimary.current = primary
+    if (!changed || !utility) return
+    if (paneScroll && primaryPane.current) primaryPane.current.scrollTop = 0
+    else if (window.scrollY) window.scrollTo(0, 0)
+    scrollPosition.current = 0
+  }, [primary, paneScroll])
   const split = Boolean(secondary)
   const primaryStyle = split ? { '--pane-right': 'calc(100vw - var(--fold-left))' } : undefined
   const sideStyle = split ? { '--pane-left': 'var(--fold-right)' } : undefined
@@ -149,8 +164,9 @@ const AppLayout = ({
   }
 
   return (
-    <Frame $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
+    <Frame $utility={Boolean(utilityNavigation)} $rail={rail} $foldSingle={foldSingle} $railSide={railSide} $railInset={railInset} $mirrored={mirrored} $centerPrimary={centerPrimary} $swipe={swipe.eligible}
       style={!rail && navClearance ? { '--app-main-nav-height': navClearance } : undefined}>
+      {utilityNavigation}
       {banner}
       <Panes $rail={rail} $foldSingle={foldSingle} $centerPrimary={centerPrimary} $swipe={swipe.eligible} $fold={split}>
         <Pane data-factory-inverted={factoryFlipped && primary === 'game' ? '' : undefined} $factoryFlipped={factoryFlipped && primary === 'game'} ref={primaryPane} $foldSingle={foldSingle} data-swipe-views={swipeEnabled ? true : undefined} $darkWeb={primary === 'darkweb'} $rail={rail} $swipe={swipe.eligible} $center={centerPrimary} aria-label={rail ? `Primary: ${PAGE_LABELS[primary]}` : undefined} data-pane={rail ? 'primary' : undefined} data-view-scrollport={paneScroll ? '' : undefined} style={primaryStyle}>

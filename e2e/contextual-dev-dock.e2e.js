@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSystemsPage } from './player-test.js'
 
 for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
   test(`Quick dev follows the game screen and stages a disk at ${width}px`, async ({ page }) => {
@@ -39,8 +39,7 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark']]) {
     expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44)
     await close.press('Escape')
     await expect(trigger).toBeFocused()
-    const systems = page.getByRole('button', { name: 'open systems' })
-    await systems.click()
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
     await trigger.click()
     await expect(dock.getByText('Byte Factory', { exact: true })).toBeVisible()
     const purgeGoal = dock.getByRole('button', { name: 'dev bits to purge goal' })

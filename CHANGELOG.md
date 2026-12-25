@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Systems brings Foundry, Power, Factory, Compute and Hyperscale together. Firmware has its own tab, solo Sprints join Challenges, and Arena is reserved for competitive Min It. Settings and Manual are directly accessible outside the gameplay tabs.
 - Your first Factory run is much quicker: Kilobytes make ×10 until your first Scale Up.
 - Every Capacity upgrade is now ×10 and costs the Capacity you have, all game. Sizes read in KB and MB. Saves move up to the next power of ten, never down.
 - Every Bitrate upgrade now doubles the speed at first (1, 2, 4, 8 B/s …, shown in KiB/s and MiB/s as it grows) and, after the opening, costs 2, 8, 32, 125, 500 B, 2 KB …. Saves move up to the next step, never down.

@@ -6,6 +6,7 @@ import styled, { css, useTheme } from 'styled-components'
 import { ATTENTION_HIGH, mergeNavAttention } from 'game/navAttention'
 import { AttentionDot } from 'components/AppNav/AttentionDot'
 import { gameOnly } from 'theme/game'
+import { NAV_UTILITIES } from 'components/AppNav/groups'
 
 // Bottom bar order follows play progression, then the Progress group and direct utility destinations.
 // Storage is folded into Foundry as continuous Memory + Disk sections (same Memory pool +
@@ -44,6 +45,8 @@ const Bar = styled.nav`
 
   &[data-rail] {
     ${railChrome(false)}
+    display: flex;
+    flex-direction: column;
     border-top: 0;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
     right: auto;
@@ -80,7 +83,8 @@ const Row = styled.div`
 
   [data-rail] & {
     flex-direction: column;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     justify-content: flex-start;
     overflow: auto;
     overscroll-behavior: contain;
@@ -154,14 +158,19 @@ const NavItem = styled.button`
     text-shadow: 0 0 8px color-mix(in srgb, ${p => p.theme.game.glow} 60%, transparent);
   `}
 
+  ${props => props.$prominent && css`
+    border-color: ${p => p.theme.color.accent};
+    color: ${p => p.theme.color.accent};
+  `}
+
   [data-platform='ios']:not([data-rail]) & {
-    border-color: transparent;
+    border-color: ${props => props.$prominent ? props.theme.color.accent : 'transparent'};
     border-radius: 999px;
   }
 
   [data-platform='android'] & {
     background: transparent;
-    border-color: transparent;
+    border-color: ${props => props.$prominent ? props.theme.color.accent : 'transparent'};
   }
 
   &:focus-visible {
@@ -203,6 +212,51 @@ const Label = styled.span`
     display: none;
   }
 `
+
+const UtilityStrip = styled.nav`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
+  min-height: 44px;
+  margin-top: env(safe-area-inset-top, 0px);
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 39;
+  background: ${p => p.theme.color.page};
+  [data-rail] & {
+    position: static;
+    margin: 0;
+    padding: .25rem 0;
+    border-top: 1px solid ${p => p.theme.color.border};
+    flex-direction: column;
+    flex: none;
+    background: transparent;
+  }
+`
+
+const UtilityButton = styled(NavItem)`
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: .72rem;
+  padding: 0;
+  [data-rail] & { width: 100%; }
+`
+
+export const UtilityNav = ({ currentPage, onNavigate, showDev, rail = false }) => (
+  <UtilityStrip aria-label="utility navigation">
+    {NAV_UTILITIES.filter(item => item.id !== 'dev' || showDev).map(item => (
+      <UtilityButton key={item.id} aria-label={item.ariaLabel} title={item.label}
+        aria-current={currentPage === item.id ? 'page' : undefined} $active={currentPage === item.id}
+        type="button" onClick={() => onNavigate(item.id)}>
+        <Icon aria-hidden="true">{item.icon}</Icon>
+        {rail && <Label>{item.label}</Label>}
+      </UtilityButton>
+    ))}
+  </UtilityStrip>
+)
 
 const NATIVE_SELECT_EVENT = 'tensNativeNavSelect'
 const NATIVE_LAYOUT_EVENT = 'tensNativeNavLayout'
@@ -286,6 +340,7 @@ const AppNav = ({
   currentPage,
   groups = null,
   onNavigate,
+  onUtilityNavigate = onNavigate,
   rail = false,
   railSide = 'left',
   railLabels = true,
@@ -294,6 +349,7 @@ const AppNav = ({
   showComputeFlops = false,
   showHyperscale = false,
   showPerks = false,
+  cycleFirmware = false,
   showChallenges = false,
   showArena = false,
   showMinute = false,
@@ -307,20 +363,17 @@ const AppNav = ({
   const items = groups ?? [
     { id: 'foundry', ariaLabel: 'open byte foundry', icon: '🔥', label: 'Foundry', title: 'Byte Foundry — Data Stream and Storage' },
     showBoosters && { id: 'boosters', ariaLabel: 'open power', icon: '⚡', label: 'Power', title: 'Power — Cells, charge chain, Boost' },
-    showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showTiers && { id: 'game', ariaLabel: 'open byte factory', icon: '🏭', label: 'Factory', title: 'Byte Factory — buy and produce' },
+    showComputeFlops && { id: 'compute', ariaLabel: 'open compute', icon: '🖥', label: 'Compute', title: 'Compute — PP Flops tiers boost Factory production' },
     showHyperscale && { id: 'hyperscale', ariaLabel: 'open hyperscale', icon: '☁', label: 'Hyperscale' },
     showPerks && { id: 'perks', ariaLabel: 'open upgrades', icon: '🔧', label: 'Upgrades', title: 'Firmware Upgrades — automation and prestige upgrades' },
     showChallenges && { id: 'challenges', ariaLabel: 'open challenges', icon: '🏁', label: 'Challenges', title: 'Challenges — Factory challenges' },
-    showArena && { id: 'arena', ariaLabel: 'open arena', icon: '🏆', label: 'Sprints', title: 'Daily, Weekly and Monthly Sprints' },
-    showMinute && { id: 'minute', ariaLabel: 'open Min It', icon: '⏱', label: 'Min It', title: 'Min It' },
+    showArena && { id: 'arena', ariaLabel: 'open sprints', icon: '🏆', label: 'Sprints', title: 'Daily, Weekly and Monthly Sprints' },
     { id: 'progress', ariaLabel: 'open progress', icon: '🏅', label: 'Progress', title: 'Achievements and milestones' },
     { id: 'stats', ariaLabel: 'open stats', icon: '📊', label: 'Stats', title: 'Game statistics' },
-    { id: 'info', ariaLabel: 'open manual', icon: '📖', label: 'Manual', title: 'Tens manual' },
-    { id: 'settings', ariaLabel: 'open settings', icon: '⚙️', label: 'Settings', title: 'Game settings' },
-    showDev && { id: 'dev', ariaLabel: 'open dev mode', icon: '🧪', label: 'Dev Mode', title: 'Dev Mode' },
+    showMinute && { id: 'minute', ariaLabel: 'open Min It', icon: '🏟️', label: 'Arena', title: 'Min It', prominent: true },
   ].filter(Boolean)
-  const canCycle = item => item.id === currentPage && (item.pages?.length ?? 0) > 1
+  const canCycle = item => item.id === currentPage && ((item.pages?.length ?? 0) > 1 || (item.id === 'perks' && cycleFirmware))
   const attentionFor = item => mergeNavAttention(attention, item.pages?.map(page => page.id) ?? [item.id])
 
   const activeItem = useRef(null)
@@ -406,7 +459,7 @@ const AppNav = ({
       <Row ref={row}>
         {items.map(item => {
           const active = currentPage === item.id
-          const longLabel = item.label.length > 10
+          const longLabel = item.label.length > 9
           const { level, weight } = attentionFor(item)
           const cue = !weight ? '' : weight === 1
             ? (level === ATTENTION_HIGH ? 'Important action available' : 'Action available')
@@ -422,6 +475,7 @@ const AppNav = ({
               aria-description={description || undefined}
               $active={active}
               $longLabel={longLabel}
+              $prominent={item.prominent}
               onClick={() => {
                 if (active && !canCycle(item)) skipTapHaptic()
                 onNavigate(item.id)
@@ -445,6 +499,7 @@ const AppNav = ({
           )
         })}
       </Row>
+      {rail && <UtilityNav rail currentPage={currentPage} onNavigate={onUtilityNavigate} showDev={showDev} />}
     </Bar>
   )
 }

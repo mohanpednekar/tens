@@ -41,7 +41,7 @@ for (const theme of ['light', 'dark']) {
 
     await page.getByRole('button', { name: 'Unlock speed bonus for 1 Purge Points', exact: true }).click()
     await expectOrder([...repriced.slice(1), 'Speed bonus'])
-    await page.getByRole('button', { name: 'open tools', exact: true }).click()
+    await page.getByRole('button', { name: 'open settings', exact: true }).click()
     await page.getByRole('button', { name: /Reset & erase/ }).click()
     await page.getByRole('button', { name: 'Restart current Purge', exact: true }).click()
     await page.getByRole('dialog', { name: 'Restart current Purge?', exact: true }).getByRole('button', { name: 'Restart Purge', exact: true }).click()

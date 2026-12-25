@@ -59,7 +59,7 @@ test('compact swipes move between unlocked sibling screens, stop at ends, and le
   await expect(progress).toHaveAttribute('aria-current', 'page')
 })
 
-test('swiping from scrolled Settings to Manual resets the compact masked-hinge scrollport', async ({ page }) => {
+test('opening Manual directly from scrolled Settings resets the compact masked-hinge scrollport', async ({ page }) => {
   await open(page, 's2', { width: 590, height: 550 })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -67,14 +67,14 @@ test('swiping from scrolled Settings to Manual resets the compact masked-hinge s
     displayFeature: { orientation: 'vertical', offset: 285, maskLength: 20 },
     devicePosture: { type: 'folded' },
   })
-  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
+  await page.getByRole('button', { name: 'open settings', exact: true }).tap()
   await expect(title(page, 'Settings')).toBeVisible()
-  const pane = page.locator('[data-swipe-views]').filter({ has: title(page, 'Settings') })
+  const pane = page.locator('section[data-view-scrollport]').filter({ has: title(page, 'Settings') })
   await expect.poll(async () => (await pane.boundingBox()).width).toBeCloseTo(285, 0)
   await page.getByRole('button', { name: 'About TENS settings', exact: true }).scrollIntoViewIfNeeded()
-  const surface = page.locator('section[data-swipe-views]')
+  const surface = page.locator('section[data-view-scrollport]')
   await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBeGreaterThan(150)
-  await drag(page, { x: 278, y: 170 }, { x: 40, y: 170 })
+  await page.getByRole('button', { name: 'open manual', exact: true }).tap()
   await expect(title(page, 'Manual')).toBeVisible()
   await expect.poll(() => surface.evaluate(node => node.scrollTop)).toBe(0)
 })
@@ -142,9 +142,9 @@ test('vertical, cancelled, and edge gestures do not change compact screens', asy
   await expect(title(page, 'Achievements')).toBeVisible()
 })
 
-test('Firmware’s inner tabs take precedence over the compact Systems group', async ({ page }) => {
+test('Firmware remains its own compact group with inner tabs', async ({ page }) => {
   await open(page, 's3', { width: 390, height: 844 })
-  const systems = page.getByRole('button', { name: 'open systems', exact: true })
+  const systems = page.getByRole('button', { name: 'open firmware', exact: true })
   for (let i = 0; i < 3 && !await title(page, 'Firmware Upgrades').isVisible(); i++) await systems.tap()
   await expect(title(page, 'Firmware Upgrades')).toBeVisible()
   const tabs = page.getByRole('tablist', { name: 'firmware view' })
@@ -504,7 +504,7 @@ test('leaving mid-slide cancels the flight without taking over the new page', as
   await page.getByRole('button', { name: 'Next screen: Milestones', exact: true }).tap()
   const flight = page.locator('[data-swipe-icon-flight]')
   await expect(flight).toBeVisible()
-  await page.getByRole('button', { name: 'open tools', exact: true }).tap()
+  await page.getByRole('button', { name: 'open settings', exact: true }).tap()
   await expect(title(page, 'Settings')).toBeVisible()
   await expect.poll(() => page.evaluate(() => window.edgeFlightCancelled)).toBe(true)
   await expect(flight).toBeHidden()
