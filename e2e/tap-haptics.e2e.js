@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSystemsPage } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, TICK_RATE_MS } from '../src/game/layers.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -39,15 +39,7 @@ const openFoundry = async (page, { enabled = true, state = { intro: { byteCreate
   return page.getByRole('button', { name: 'ping to generate a bit' })
 }
 
-const returnToFoundry = async page => {
-  const edge = page.getByRole('button', { name: 'Previous screen: Byte Foundry', exact: true })
-  if (await edge.isVisible()) {
-    await edge.click()
-    return
-  }
-  await page.getByRole('button', { name: 'open systems', exact: true }).click()
-  if (await edge.isVisible()) await edge.click()
-}
+const returnToFoundry = page => openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
 
 const pulses = page => page.evaluate(() => window.tensTestPulses)
 
@@ -112,7 +104,7 @@ for (const { disabled, expected } of [
   test(`disabling ${disabled} leaves the other feedback enabled after reload`, async ({ page }) => {
     const ping = await openFoundry(page)
     const controls = async () => {
-      const tools = page.getByRole('button', { name: 'open tools', exact: true })
+      const tools = page.getByRole('button', { name: 'open settings', exact: true })
       const haptics = page.getByRole('button', { name: 'Haptics settings', exact: true })
       const about = page.getByRole('button', { name: 'About TENS settings', exact: true })
       await expect(tools).toBeVisible()

@@ -86,7 +86,7 @@ test('Settings rereads the exact shown pun after reload and removes it on the ne
   const stored = await page.evaluate(key => localStorage.getItem(key), DAILY_THOUGHT_KEY)
   await page.reload()
 
-  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const tools = page.getByRole('button', { name: 'open settings', exact: true })
   const item = page.getByRole('button', { name: 'Thought for the day settings', exact: true })
   for (let i = 0; i < 3 && !await item.isVisible(); i += 1) await tools.click()
   await item.click()

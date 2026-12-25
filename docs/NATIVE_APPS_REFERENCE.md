@@ -24,9 +24,15 @@ Android and iOS apps wrap the same web build via Capacitor 9 (not yet store-sign
   fewer unlocked groups use system Liquid Glass on iOS 26+ and the regular system bar on older
   supported iOS. UIKit owns selection and reports reselects; React owns the pages and subtabs.
   The bridge sends each group’s fixed name and ID, without a screen ID override for its symbol.
-  The compact iOS order is Systems, Firmware, Arena, Progress, Tools, limited to revealed groups.
-  Systems contains Foundry, Factory and later Compute. Firmware contains Automation, Prestige and
-  Kernels as swipeable screens; Power belongs to each Foundry tier, not a separate tab.
+  The compact order is Systems, Firmware, Challenges, Progress, Arena, limited to revealed groups.
+  Systems contains Foundry, Power, Factory, Compute, Hyperscale. Native Power retains the tier-card
+  meters and controls without duplicating them in Foundry. Firmware contains its swipeable upgrade
+  screens; Challenges contains Factory Challenges and solo Sprints, and Arena contains Min It.
+  Settings and Manual are direct utility controls; Dev Mode stays internal-only.
+  The UIKit controller keeps ordinary native tabs on supported OS versions. Actual iOS 27
+  prominent treatment requires migrating from view-controller tabs to identified UITab objects
+  via the SDK and verifying its delegate and layout on a signed build; the web Arena emphasis
+  does not substitute a fake native search tab.
   Only the selected tab uses the active light/dark theme’s accent; the Dark Web remains violet.
   The native bridge reports UIKit’s actual tab-bar edge in the WebView, including the safe area
   and a four-point touch clearance. The Factory Purge meter sits just above that edge, not above

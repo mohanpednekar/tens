@@ -1,0 +1,215 @@
+name: Navigation verification
+
+# Only the navigation surface and its focused player-visible regressions. This
+# is an evidence job, not a deploy, native queue admission or merge workflow.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/navigation-verification.yml'
+      - '.github/actions/setup-node-yarn/**'
+      - 'package.json'
+      - 'yarn.lock'
+      - 'playwright.config.js'
+      - 'src/App.jsx'
+      - 'src/theme/**'
+      - 'src/components/AppNav/**'
+      - 'src/components/AppLayout/**'
+      - 'src/components/AppMenu/**'
+      - 'src/components/PageHeader/**'
+      - 'src/components/SwipeViews/**'
+      - 'src/components/DataLakePanel/**'
+      - 'src/game/navAttention*'
+      - 'src/pages/ByteFoundryPage/**'
+      - 'src/pages/ComputePage/**'
+      - 'src/pages/PerksPage/**'
+      - 'src/pages/ChallengesPage/**'
+      - 'src/pages/ArenaPage/**'
+      - 'e2e/player-test.js'
+      - 'e2e/split-layout.e2e.js'
+      - 'e2e/inline-foundry-power.e2e.js'
+      - 'e2e/nav-attention.e2e.js'
+      - 'e2e/swipe-views.e2e.js'
+      - 'e2e/shell-accessibility.e2e.js'
+      - 'e2e/minute-tournament.e2e.js'
+      - 'e2e/sprint-controls.e2e.js'
+      - 'scripts/lib/capture.mjs'
+      - 'scripts/store-assets/generate.mjs'
+      - 'scripts/large-screen-mockups/generate.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: navigation-verification-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Visible navigation (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-yarn
+
+      # Resolve the CLI from the frozen Yarn lock, not an unpinned npx install.
+      - name: Install pinned Chromium
+        run: yarn playwright install --with-deps chromium
+
+      - name: Verify player-visible navigation and capture routes
+        env:
+          CI: 'true'
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > navigation-source.txt
+          rc=0
+          PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/navigation yarn test:e2e \
+            e2e/split-layout.e2e.js e2e/inline-foundry-power.e2e.js \
+            e2e/nav-attention.e2e.js e2e/swipe-views.e2e.js \
+            e2e/shell-accessibility.e2e.js \
+            --workers=2 --retries=0 --reporter=list,html --output=test-results/navigation \
+            --trace=retain-on-failure || rc=1
+          # Verify actual entry into competitive play and solo Sprint controls,
+          # without running their unrelated long-duration gameplay suites.
+          PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/challenge-entry yarn test:e2e \
+            e2e/minute-tournament.e2e.js e2e/sprint-controls.e2e.js \
+            --grep 'Min It runs from real Arena controls|Sprint overview shows true teaser|Factory challenge tiles' \
+            --workers=2 --retries=0 --reporter=list,html --output=test-results/challenge-entry \
+            --trace=retain-on-failure || rc=1
+          exit "$rc"
+
+      # Keep the small failure snapshots independently readable when full trace
+      # archives are too large to transfer. No credentials or trace bodies.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: tens-navigation-errors-${{ github.event.pull_request.head.sha }}
+          path: |
+            navigation-source.txt
+            test-results/**/error-context.md
+          retention-days: 7
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tens-navigation-${{ github.event.pull_request.head.sha }}
+          path: |
+            navigation-source.txt
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+  graph:
+    name: Regenerate pinned graph (artifact only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-yarn
+        with:
+          install: 'false'
+
+      # Same pinned version as the repository's cloud-session install hook.
+      # Install with network in an empty build context, then run against a
+      # disposable checkout with no network or credentials. The dependency
+      # never has both source access and network access.
+      - name: Produce and validate the graph-only patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          version=$(python3 -I -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"]["graphify_version"])')
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo 'Unexpected Graphify version stamp'; exit 1; }
+          proof="$RUNNER_TEMP/tens-graph-proof"
+          context=$(mktemp -d "$RUNNER_TEMP/tens-graph-image.XXXXXX")
+          mkdir -p "$proof"
+          # The build context contains exactly this generated Dockerfile; no
+          # Git checkout, GitHub token, build secret, or other host files.
+          cat > "$context/Dockerfile" <<'DOCKERFILE'
+          FROM python:3.13
+          ARG GRAPHIFY_VERSION
+          RUN python -m venv /opt/graphify && /opt/graphify/bin/pip install -q --disable-pip-version-check "graphifyy==$GRAPHIFY_VERSION"
+          ENV PATH="/opt/graphify/bin:$PATH"
+          DOCKERFILE
+          tag="tens-graphify:$version"
+          rc=0
+          docker build --build-arg "GRAPHIFY_VERSION=$version" --tag "$tag" "$context" \
+            > "$proof/graphify-install.log" 2>&1 || rc=$?
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          tail -n 50 "$proof/graphify-install.log"
+          printf '\n::%s::\n' "$stop"
+          [ "$rc" -eq 0 ] || { echo 'Pinned Graphify install failed'; exit 1; }
+          image=$(docker image inspect --format '{{.Id}}' "$tag")
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Invalid local Graphify image ID'; exit 1; }
+          work=$(mktemp -d "$RUNNER_TEMP/tens-graph.XXXXXX")
+          cp -a "$GITHUB_WORKSPACE/." "$work/"
+          original_root=$(realpath -m -- "$GITHUB_WORKSPACE")
+          rc=0
+          docker run --rm --pull never --network none --read-only \
+            --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            -u "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -v "$work:/tens" -w /tens "$image" \
+            sh -euc 'graphify --version && graphify update .' \
+            > "$proof/graphify.log" 2>&1 || rc=$?
+          # Treat package output as data, never as runner commands.
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          tail -n 50 "$proof/graphify.log"
+          printf '\n::%s::\n' "$stop"
+          [ "$rc" -eq 0 ] || { echo 'Graphify regeneration failed'; exit 1; }
+          # Only copy regular, already-tracked graph files; reject a missing file,
+          # symlink, outside path, or unexpected generated version. No generated
+          # code, scripts, or HTML are executed. Never commit or push anything.
+          git ls-files -z -- graphify-out | while IFS= read -r -d '' f; do
+            src="$work/$f"
+            real=$(realpath -e -- "$src" 2>/dev/null || true)
+            [[ -f "$src" && ! -L "$src" && "$real" = "$(realpath -m -- "$work")/$f" ]] || { echo 'Invalid generated graph file'; exit 1; }
+            dest="$GITHUB_WORKSPACE/$f"
+            [[ -f "$dest" && ! -L "$dest" && "$(realpath -e -- "$dest")" = "$original_root/$f" ]] || { echo 'Invalid original graph file'; exit 1; }
+            cat -- "$src" > "$dest"
+          done
+          actual=$(python3 -I -c 'import json; print(json.load(open("graphify-out/graph.json"))["graph"]["graphify_version"])')
+          [ "$actual" = "$version" ] || { echo 'Generated graph version changed'; exit 1; }
+          rc=0
+          node scripts/check-graphify-freshness.mjs > "$proof/freshness.log" 2>&1 || rc=$?
+          stop=$(openssl rand -hex 16)
+          echo "::stop-commands::$stop"
+          cat "$proof/freshness.log"
+          printf '\n::%s::\n' "$stop"
+          [ "$rc" -eq 0 ] || exit 1
+          git -c core.fsmonitor= -c core.hooksPath=/dev/null diff --no-ext-diff --binary -- graphify-out > "$proof/graphify.patch"
+          # The input and artifact are bound to exact source; do not falsify a
+          # built_at_commit stamp when Graphify decides the topology is unchanged.
+          python3 -I - "$sha" "$version" "$image" "$proof" <<'PYCODE'
+          import hashlib, json, pathlib, sys
+          source, version, image, output = sys.argv[1:]
+          output = pathlib.Path(output)
+          graph = pathlib.Path('graphify-out/graph.json').read_bytes()
+          patch = (output / 'graphify.patch').read_bytes()
+          record = dict(source_sha=source, graphify_version=version, image_id=image,
+                        built_at_commit=json.loads(graph).get('built_at_commit'),
+                        graph_sha256=hashlib.sha256(graph).hexdigest(),
+                        patch_sha256=hashlib.sha256(patch).hexdigest(),
+                        graph_changed=bool(patch))
+          (output / 'proof.json').write_text(json.dumps(record, indent=2) + '\n')
+          PYCODE
+
+      - uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: tens-navigation-graph-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/tens-graph-proof/
+          retention-days: 7
+          if-no-files-found: error

@@ -10,10 +10,8 @@ import { COST_ICON } from 'components/icons'
 import DiskArrayRow from 'components/DiskArrayRow'
 import LeadIcon from 'components/LeadIcon'
 import { skipTapHaptic } from 'components/ManualGameFeedback/haptics.js'
-import ComputePage from 'pages/ComputePage'
-import { COMPUTE_BOOST_DISPLAY, formatPresetDuration } from 'components/BoostTimerBar'
-import { getChargerUnlockProgress, getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
-import { COMPUTE_BOOST_TIER_FIELDS, COMPUTE_MERGE_BOUNDARIES } from 'game/layers'
+import ComputePage, { getHighestEarnedPowerTier, getInlinePowerStatus } from 'pages/ComputePage'
+import { getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
 import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
@@ -893,26 +891,6 @@ export const getProvisioningPoolIndex = state => {
   if (intro.diskBuild) return getPoolIndexForDiskSize(intro.diskBuild.size)
   if (intro.diskBuildQueued && !exhausted && !lowerPending) return getPoolIndexForDiskSize(getPresentedDiskSize(state))
   return null
-}
-
-// An outbound Charger can unlock its output before Foundry Capacity reveals the corresponding Pool.
-const getHighestEarnedPowerTier = state => {
-  const intro = state.intro
-  return Math.max(
-    0,
-    ...COMPUTE_BOOST_TIER_FIELDS.map((field, i) => (intro[field] ?? 0) > 0 ? i + 1 : 0),
-    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }, i) =>
-      intro[autoFlagField] || getChargerUnlockProgress(state, autoFlagField) > 0 ? i + 2 : 0),
-    ...getComputeBoostLanes(intro).flatMap(lane => lane.queue),
-  )
-}
-
-const getInlinePowerStatus = (lanes, tier) => {
-  const running = lanes.filter(lane => lane.queue[0] >= tier)
-  const waiting = lanes.some(lane => lane.queue[0] !== tier && lane.queue.includes(tier))
-  const active = running.length > 1 ? `${running.length} boosts active` : running[0]
-    ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
-  return [active, waiting ? 'Boost queued' : null].filter(Boolean).join(' · ')
 }
 
 // On a wide landscape iPad (single screen) the open pool's disks and Data Lake read in a side panel.
@@ -1849,7 +1827,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             {inlinePower ? isExpanded && body : pool.render(body)}
           </PoolCard>
           {inlinePower && <TierSection aria-label={`${poolSymbol} Lake card`}>
-            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event => toggleSection('lake', event)} />
+            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onOpenPower={onOpenPower} onToggle={event => toggleSection('lake', event)} />
           </TierSection>}
           {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
             <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded

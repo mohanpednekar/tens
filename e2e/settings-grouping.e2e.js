@@ -7,7 +7,7 @@ test('groups existing settings by task and keeps larger-text controls readable a
     localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   })
   await page.goto('')
-  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
   const settings = page.getByRole('main').filter({ has: page.getByRole('heading', { name: 'Saved Progress', exact: true, level: 2 }) })
   await expect(settings.getByRole('heading', { level: 2 }).filter({ hasNotText: /^Settings$/ })).toHaveText([
     'Saved Progress', 'Display', 'Feedback', 'Game Tools', 'Purchases', 'About',
@@ -63,7 +63,7 @@ test('production iOS hides paid styles and falls back without erasing the saved 
     localStorage.setItem('tens_game_state', JSON.stringify({ intro: { bits: 1 } }))
   })
   await page.goto('')
-  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
   await page.getByRole('button', { name: 'Style settings', exact: true }).click()
   const styles = page.getByRole('group', { name: 'theme style', exact: true })
   await expect(styles.getByRole('button')).toHaveCount(3)

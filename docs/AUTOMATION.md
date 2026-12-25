@@ -582,6 +582,12 @@ Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal
 `autonomous-maintenance.yml`. The same
 TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
 
+### Navigation verification (`navigation-verification.yml`)
+
+Path-filtered pull requests touching the navigation, its rendering, capture helpers or focused E2E tests receive read-only Ubuntu verification; unrelated PRs do not incur browser or Graphify work. The browser job checks the exact PR head with frozen Yarn dependencies and the corresponding Chromium build, exercises the existing player-visible navigation, touch, keyboard, Power, Sprints and Arena controls, and retains visual captures plus test traces. Both capture scripts use the same visible route helper, tested at compact and wide widths. This workflow neither publishes assets nor dispatches the native queue.
+
+The independent graph job uses the version stamped in the exact head's `graphify-out/graph.json` (as the cloud hook does), installs it in a network-enabled image build with an empty generated Dockerfile-only context, then runs AST-only `graphify update .` against a disposable checkout in a credential-free, network-disabled container, validates the generated graph's coverage and version, then uploads only a graph patch and source/hash proof for review. It neither migrates Graphify versions nor commits or merges generated output. A reviewer can apply the patch to its exact input commit, recheck the updated head, and submit the normal review gate. The weekly version-upgrade workflow remains separate.
+
 ### graphify weekly upgrade (`graphify-weekly-upgrade.yml`)
 
 Mondays 01:47 UTC (07:17 IST) plus `workflow_dispatch` (main only). Cloud sessions install the graphifyy version

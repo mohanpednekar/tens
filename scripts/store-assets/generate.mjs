@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
 import { chromium } from 'playwright'
-import { NAVIGATION, launchOptions, parseArgs, startDevServer } from '../lib/capture.mjs'
+import { navigateCapturePage, launchOptions, parseArgs, startDevServer } from '../lib/capture.mjs'
 import { DEVICES, FEATURE_GRAPHIC, ICONS, LOCALE, SCENES, TOAST_SELECTOR, scenesFor, featureGraphicHtml, pixelSize, screenshotPath } from './manifest.mjs'
 import { buildSeeds } from './seeds.mjs'
 
@@ -51,10 +51,7 @@ const captureScene = async (browser, baseUrl, seeds, device, scene, index) => {
   await page.goto(baseUrl)
   await page.waitForFunction(() => document.fonts.status === 'loaded')
   await page.waitForTimeout(700)
-  for (const label of NAVIGATION[scene.page]) {
-    await page.getByLabel(label, { exact: true }).click()
-    await page.waitForTimeout(400)
-  }
+  await navigateCapturePage(page, scene.page)
   if (scene.showToasts) {
     // The seed leaves one qualifying achievement un-earned: wait for the game's own unlock toast.
     await page.locator(`${TOAST_SELECTOR} > *`).first().waitFor({ state: 'visible', timeout: 10_000 })

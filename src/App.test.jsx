@@ -254,7 +254,7 @@ test.each([true, false])('Challenges holds Factory challenges and Arena appears 
     // Both pages are React.lazy chunks: wait for each heading before reading it.
     expect(await screen.findByRole('heading', { name: 'Factory Challenges' }, { timeout: 10000 })).toBeInTheDocument()
     expect(screen.queryByLabelText('sprint 10m')).not.toBeInTheDocument()
-    const arena = screen.queryByRole('button', { name: /^open arena$/i })
+    const arena = screen.queryByRole('button', { name: /^open sprints$/i })
     if (!dailyEnabled) {
       expect(arena).not.toBeInTheDocument()
       return
@@ -2942,7 +2942,7 @@ test('Firmware appears with an unlocked Buy max before any Purge, showing only w
   expect(screen.queryByLabelText(/^purge points display$/i)).not.toBeInTheDocument()
   // Challenges and Arena keep their own reveal (first Purge).
   expect(screen.queryByRole('button', { name: /^open challenges$/i })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /^open arena$/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^open sprints$/i })).not.toBeInTheDocument()
 })
 
 test('Firmware stays hidden before any Purge without Buy max', () => {
