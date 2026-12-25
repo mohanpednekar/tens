@@ -22,3 +22,13 @@ it('embeds the watch app in the iPhone app for a signed archive, once', () => {
   expect(after.split('{').length).toBe(after.split('}').length)
   expect(() => prepareWatchProject(after)).toThrow(/already embedded/)
 })
+
+it('only enables the native relay for the exact prepared iPhone Release archive', () => {
+  const unchanged = prepareWatchProject(project, false)
+  expect(unchanged.match(/TENS_CANONICAL_WATCH_ENABLED = NO;/g)).toHaveLength(2)
+  const after = prepareWatchProject(project, true)
+  expect(after.match(/TENS_CANONICAL_WATCH_ENABLED = YES;/g)).toHaveLength(1)
+  expect(after.match(/TENS_CANONICAL_WATCH_ENABLED = NO;/g)).toHaveLength(1)
+  const release = after.match(/^\t\t504EC3181FED79650016851F \/\* Release \*\/ = \{[\s\S]*?^\t\t\};/m)[0]
+  expect(release).toContain('TENS_CANONICAL_WATCH_ENABLED = YES;')
+})

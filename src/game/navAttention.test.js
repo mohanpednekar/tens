@@ -142,7 +142,8 @@ describe('navAttention', () => {
       byteCreated: true,
       mainGameUnlocked: false,
     })
-    expect(getNavAttentionDetails(state).foundry).toEqual({ level: ATTENTION_HIGH, weight: 1 })
+    // 1 KB: the Capacity upgrade and the free starter disk. The transfer itself adds nothing.
+    expect(getNavAttentionDetails(state).foundry).toEqual({ level: ATTENTION_HIGH, weight: 2 })
   })
 
   it('stays quiet on Foundry with empty Memory and nothing else pending', () => {
@@ -578,7 +579,7 @@ describe('Speed upgrade attention', () => {
     return { ...s, intro: { ...s.intro, byteCreated: true, ...intro } }
   }
   it('lights the Foundry dot for an affordable Speed upgrade and not while one runs', () => {
-    const ready = seeded({ capacity: 512, speedCapacity: 256, bits: 288 })
+    const ready = seeded({ capacity: 512, speedCapacity: 128, bits: 288 })
     expect(hasFoundryAttention(ready)).toBe(true)
     expect(hasFoundryAttention({ ...ready, intro: { ...ready.intro, speedUpgradeQueued: true, bits: 0 } })).toBe(false)
   })
@@ -586,10 +587,10 @@ describe('Speed upgrade attention', () => {
 
 describe('weighted manual attention', () => {
   it('suppresses replayed Foundry progress, then counts distinct manual upgrades at the end of replay', () => {
-    const stream = { byteCreated: true, capacity: 128, speedCapacity: 64, bits: 128 }
+    const stream = { byteCreated: true, mainGameUnlocked: true, capacity: 128, speedCapacity: 32, bits: 128 }
     const replay = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 256, speedCapacity: 128 } })
     const compile = withIntro({ bits: INTRO_BYTE_COMBINE_COST, foundryResetCaps: { byteCreated: true } })
-    const ready = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 128, speedCapacity: 64 } })
+    const ready = withIntro({ ...stream, foundryResetCaps: { byteCreated: true, capacity: 128, speedCapacity: 32 } })
     expect(getNavAttentionDetails(compile).foundry).toEqual({ level: false, weight: 0 })
     expect(getNavAttentionDetails(replay).foundry).toEqual({ level: false, weight: 0 })
     expect(getNavAttentionDetails(ready).foundry).toEqual({ level: 'high', weight: 2 })

@@ -45,12 +45,13 @@ export function useICloudDeviceBackup(game) {
   // written before the next upload so a storage hiccup never strands the slot.
   const unsaved = useRef(new Map())
   const slot = slotOf(game)
-  const eligible = Boolean(backend && !game.sandboxActive && !game.devModeActive)
+  const eligible = Boolean(backend && !game.onlineAuthoritative && !game.sandboxActive && !game.devModeActive)
   const latest = useRef(null)
   latest.current = { game, eligible }
 
   useEffect(() => {
     alive.current = true
+    if (game.onlineAuthoritative) return () => { alive.current = false }
     void loadICloudBackup().then(value => {
       if (alive.current) setBackend(value?.deviceBackup ? value : null)
     })

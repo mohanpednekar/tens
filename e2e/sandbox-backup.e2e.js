@@ -8,7 +8,7 @@ test.use({ viewport: { width: 430, height: 932 } })
 const guideState = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
 
 const openSettings = async page => {
-  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const tools = page.getByRole('button', { name: 'open settings', exact: true })
   const settings = page.getByRole('button', { name: 'Tens Labs settings', exact: true })
   for (let i = 0; i < 5 && !await settings.isVisible(); i++) { await tools.click(); await page.waitForTimeout(300) }
   await expect(settings).toBeVisible()

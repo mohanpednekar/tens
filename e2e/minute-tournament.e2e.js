@@ -18,7 +18,6 @@ for (const theme of ['light', 'dark']) {
     await page.goto('')
     await page.getByRole('button', { name: 'open arena', exact: true }).click()
     await page.clock.runFor(14_000) // allow real seed achievements and Arena motion to settle
-    await page.getByRole('button', { name: 'Next screen: Min It' }).click()
     await expect(page.getByRole('heading', { name: 'Min It', level: 1 })).toBeVisible()
     const round = page.getByRole('region', { name: 'Min It' })
     await expect(round.getByRole('list', { name: 'Min It format' })).toBeVisible()
@@ -105,7 +104,7 @@ for (const theme of ['light', 'dark']) {
     await round.getByRole('button', { name: 'Start practice' }).click()
     await exit.click()
     await expect(round.getByRole('button', { name: 'Start practice' })).toBeVisible()
-    await page.getByRole('button', { name: 'Previous screen: Sprints' }).click()
+    await page.getByRole('button', { name: 'open challenges' }).click()
     await expect(round).toHaveCount(0)
   })
 }
@@ -178,7 +177,6 @@ test('friends lobby and shared start use one real local attempt', async ({ page 
   await page.goto('')
   await page.getByRole('button', { name: 'open arena', exact: true }).click()
   await page.clock.runFor(14_000)
-  await page.getByRole('button', { name: 'Next screen: Min It' }).click()
   const stage = page.getByRole('region', { name: 'Min It' })
   await stage.getByRole('button', { name: 'Not now' }).click()
   await expect(stage.getByRole('button', { name: 'Play free round' })).toBeVisible()

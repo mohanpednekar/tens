@@ -2,13 +2,13 @@ import {
   FIRST_SCALE_UP_REVEAL_LEVELS, formatAmount, getActiveChallenge, getEffectiveLastTier, getLifetimePurges, getOverclockLevel,
   getOverclockRequirement, getScaleUpRequirement, getScaleUpTargetTier,
   getMissionUses, isMissionUseKey, MISSION_USE_LIMIT,
-  getXpMilestoneExponent, isAchievementConditionMet, isBitrateSyncedToCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isSpeedUpgradeArmable, isTierUnlocked,
+  getXpMilestoneExponent, isAchievementConditionMet, isIntroUpgradePacingActive, isStorageUnlocked, isBitrateSyncedToCapacity, getNextIntroCapacity, isComputeFlopsPageRevealed, isEraEligible, isOverflowModeUnlocked, isProductionFrozen, isScaleUpRevealed, isCapacityUpgradeHeldForBitrate, isSpeedUpgradeArmable, isTierUnlocked,
 } from 'game/engine'
 import { isGuideSeen } from 'game/guides'
-import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
+import { BITS_PER_BYTE, COMPUTE_FLOPS_REVEAL_PP, INTRO_COMPUTE_CORE_UNLOCK_CAPACITY, INTRO_BYTE_COMBINE_COST, INTRO_CAPACITY_STEP, INTRO_DISK_UNLOCK_CAPACITY, INTRO_STARTING_CAPACITY, MONEY_ID, TIER_DEFINITIONS } from 'game/layers'
 
 const capacityLabel = bits => bits >= INTRO_DISK_UNLOCK_CAPACITY
-  ? '1 KiB'
+  ? '1 KB'
   : `${formatAmount(bits / BITS_PER_BYTE)} B`
 const factoryPage = 'game'
 const foundryPage = 'foundry'
@@ -17,12 +17,13 @@ const progress = (current, target, unit) => ({ current: Math.min(current, target
 const mission = (id, page, now, next, later) => ({ id, page, now, next, later })
 
 // Derive the first climb's rungs from Capacity rather than the running upgrade's draw.
-const remainingCapacitySteps = capacity => Math.max(0, Math.ceil(
-  Math.log2(INTRO_DISK_UNLOCK_CAPACITY / Math.max(capacity, INTRO_STARTING_CAPACITY)) /
-  Math.log2(INTRO_CAPACITY_DOUBLING_STEP),
-))
+const remainingCapacitySteps = capacity => {
+  let steps = 0
+  for (let size = Math.max(capacity, INTRO_STARTING_CAPACITY); size < INTRO_DISK_UNLOCK_CAPACITY; size = getNextIntroCapacity(size)) steps += 1
+  return steps
+}
 const capacitySteps = remainingCapacitySteps(INTRO_STARTING_CAPACITY)
-const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KiB')
+const capacityProgress = capacity => progress(capacitySteps - remainingCapacitySteps(capacity), capacitySteps, 'steps to 1 KB')
 const openFactoryMission = () => mission('openFactory', factoryPage, {
   title: 'First disk ready',
   action: 'Open the Factory',
@@ -33,24 +34,23 @@ const foundryMission = state => {
   const capacity = intro.capacity
   if (capacity >= INTRO_DISK_UNLOCK_CAPACITY) {
     return mission('buildFirstDisk', foundryPage, {
-      title: 'Build your first disk',
-      hint: intro.diskBuildQueued || intro.diskBuild
-        ? 'Your Storage Pool is funding the first disk.'
-        : 'Tap Provision Disk to build a 1 KB disk.',
+      title: 'Add your first disk',
+      hint: 'Tap Install 1 KB disk. It’s free.',
     })
   }
-  const doubling = Math.min(capacity * INTRO_CAPACITY_DOUBLING_STEP, INTRO_DISK_UNLOCK_CAPACITY)
+  const nextSize = getNextIntroCapacity(capacity)
   const status = intro.capacityUpgradeQueued ? 'Capacity upgrade running.'
     : intro.speedUpgradeQueued ? 'Finish the Bitrate upgrade, then upgrade Capacity.'
-      : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}.`
+      : isCapacityUpgradeHeldForBitrate(state) ? 'Tap Upgrade Bitrate first. Then Capacity fills much sooner.'
+        : `Tap ${isBitrateSyncedToCapacity(intro) ? 'Upgrade' : 'Upgrade Capacity'}. Saved bits go in at once.`
   return mission('growStream', foundryPage, {
-    title: `Grow the Data Stream to ${capacityLabel(doubling)}`,
+    title: `Grow the Data Stream to ${capacityLabel(nextSize)}`,
     hint: status,
-    tip: isSpeedUpgradeArmable(state) ? 'Upgrade Bitrate to finish Capacity upgrades faster.' : undefined,
+    tip: isSpeedUpgradeArmable(state) ? 'Upgrade Bitrate makes bits arrive faster.' : undefined,
     progress: capacityProgress(capacity),
-  }, doubling === INTRO_DISK_UNLOCK_CAPACITY
-    ? { title: 'Build your first disk' }
-    : { title: 'Reach 1 KiB to unlock Storage Pools', value: `${capacityLabel(capacity)} / 1 KiB` })
+  }, nextSize === INTRO_DISK_UNLOCK_CAPACITY
+    ? { title: 'Add your first disk' }
+    : { title: 'Reach 1 KB to unlock Storage Pools', value: `${capacityLabel(capacity)} / 1 KB` })
 }
 
 const REBOOT_MISSION = 'reboot'
@@ -75,8 +75,8 @@ const deriveMission = state => {
       const ready = intro.bits >= INTRO_BYTE_COMBINE_COST
       return mission(ready ? 'compileByte' : 'collectBits', foundryPage, {
         title: ready ? 'Compile your first Byte' : `Collect ${INTRO_BYTE_COMBINE_COST} bits`,
-        hint: ready ? 'Compile starts a generator that makes bits automatically.'
-          : 'Each Ping adds 1 bit. Fill the Byte Generator, then Compile.',
+        hint: ready ? 'Compile turns them into a generator that makes bits for you.'
+          : 'Bits are your money. Each Ping adds 1.',
         progress: progress(intro.bits, INTRO_BYTE_COMBINE_COST, 'bits'),
       })
     }
@@ -144,14 +144,14 @@ const deriveMission = state => {
     ? { title: 'Reach a googol', value: `10^${power} / 10^100 Bytes` }
     : undefined
   const nearPower = !isGuideSeen(state, 'power') && !isAchievementConditionMet(state, { kind: 'powerPageUnlocked' })
-    && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_DOUBLING_STEP
+    && intro.capacity >= INTRO_COMPUTE_CORE_UNLOCK_CAPACITY / INTRO_CAPACITY_STEP
     && intro.capacity < INTRO_COMPUTE_CORE_UNLOCK_CAPACITY
   const later = googol ?? compute ?? (nearPower ? { title: 'Unlock Power with one more Capacity upgrade in Foundry' } : undefined)
 
   if (!isScaleUpRevealed(state)) {
     return mission('growFactory', factoryPage, {
       title: 'Grow the Factory',
-      hint: completedLevels(state, firstTier) === 0 ? 'Tap Buy on KB to build your first level.' : 'Build up the KB tier.',
+      hint: completedLevels(state, firstTier) === 0 ? 'Each KB makes Bytes. Tap Buy on the KB row for more.' : 'Buy more KB. Disks also complete levels for free.',
       progress: tierProgress,
     }, { title: `Complete ${FIRST_SCALE_UP_REVEAL_LEVELS} KB levels` }, later)
   }
@@ -204,6 +204,33 @@ export const isMissionDone = (state, id) => {
   if (isMissionUseKey(key)) return getMissionUses(state, key) >= MISSION_USE_LIMIT
   return state.guides?.missions?.done?.[id] === true
 }
+
+// "How it works": the screen's nouns, verbs and how they feed each other, one [term, text] pair each.
+// Read by the page's own header and, on phones, by the group header that stands in for it.
+export const getPageHelp = (page, state) => {
+  if (page === 'game') return FACTORY_HELP
+  const intro = state.intro
+  if (page !== 'foundry' || !intro?.byteCreated) return undefined
+  return [
+    ['Bits', 'Your money. The Data Stream collects them on its own.'],
+    ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
+    ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
+    ['Upgrades', isIntroUpgradePacingActive(intro) ? 'They take your stored bits at once, then new ones as they arrive.' : 'They draw bits from the stream until their bar fills.'],
+    ...(isStorageUnlocked(state) ? [
+      ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
+      ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
+    ] : []),
+    ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
+  ]
+}
+
+const FACTORY_HELP = [
+  ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
+  ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
+  ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
+  ['⚙ Speed up', 'Spends units of that tier to make it deliver more often.'],
+  ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
+]
 
 export const getProgressionMission = state => {
   const current = deriveMission(state)

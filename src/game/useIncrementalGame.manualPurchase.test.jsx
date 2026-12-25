@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialGameState, isBuyMaxUnlocked } from './engine'
 import { MONEY_ID } from './layers'
 import { saveGameState } from './storage'
@@ -85,6 +85,29 @@ describe('useIncrementalGame click-fast (Buy max) achievement', () => {
     const { result, unmount } = renderHook(() => useIncrementalGame())
     click(result, 12)
     expect(result.current.state.achievements.earned.buyMaxRush).toBeUndefined()
+    unmount()
+  })
+})
+
+describe('useIncrementalGame in a throttled tab', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+    const fresh = createInitialGameState()
+    saveGameState({ ...fresh, intro: { ...fresh.intro, byteCreated: true, capacity: 800, bits: 0 } })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('credits the real time between timer calls that arrive a second apart', () => {
+    const { result, unmount } = renderHook(() => useIncrementalGame())
+    const before = result.current.state.intro.bits
+    const rate = 8
+    // Ten calls, each a full second after the last, as a hidden tab's timer fires.
+    for (let call = 0; call < 10; call += 1) {
+      vi.setSystemTime(Date.now() + 900)
+      act(() => { vi.advanceTimersByTime(100) })
+    }
+    expect(result.current.state.intro.bits - before).toBeGreaterThan(rate * 8)
     unmount()
   })
 })

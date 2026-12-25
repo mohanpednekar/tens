@@ -12,7 +12,7 @@ const ORIGINAL_PASSAGES = [
   {
     section: 'byte foundry section', title: 'Byte Foundry', subject: 'Finding the Factory tab',
     keywords: ['factory locked', 'unlock the factory', 'factory tab', 'factory missing', 'no factory', 'cant see factory', "can't find the factory"],
-    answer: 'Upgrade the Data Stream to 1 KiB to open Storage Pools. Then tap Provision Disk in Byte Foundry. Factory appears as soon as the first disk is built.',
+    answer: 'Upgrade the Data Stream to 1 KB to open Storage Pools. Then tap Install 1 KB disk in Byte Foundry. Factory appears as soon as the first disk is installed.',
   },
   {
     section: 'byte foundry section', title: 'Byte Foundry', subject: 'Making your first Byte',
@@ -22,7 +22,7 @@ const ORIGINAL_PASSAGES = [
   {
     section: 'storage section', title: 'Storage', subject: 'Finding Storage and provisioning a disk',
     keywords: ['storage', 'disk', 'disks', 'storage pool', 'provision'],
-    answer: 'Storage Pools open at 1 KiB of Data Stream capacity. Tap Provision Disk in Byte Foundry; completing your first disk unlocks the Factory.',
+    answer: 'Storage Pools open at 1 KB of Data Stream capacity. Tap Install 1 KB disk in Byte Foundry; your first disk unlocks the Factory.',
   },
   {
     section: 'tier autobuyers section', title: 'Tier Autobuyers', subject: 'Autobuyers not purchasing',
@@ -62,11 +62,11 @@ const MORE_PASSAGES = [
   passage('byte foundry', 'Byte Foundry', 'Capacity versus Bitrate', ['capacity versus bitrate', 'capacity and bitrate', 'capacity vs bitrate', 'difference between capacity and bitrate', 'stream capacity', 'fill faster'],
     'Capacity is how much the Data Stream can hold. Bitrate controls how fast it fills. More Capacity opens later parts of the Foundry; more Bitrate helps the next Capacity upgrade fill faster.'),
   passage('byte foundry', 'Byte Foundry', 'Bits, Bytes and binary units', ['bits and bytes', 'bits to bytes', 'kib', 'kilobyte', 'binary units', 'decimal units'],
-    'Eight Bits make one Byte. Data Stream Capacity uses binary units: 1 KiB is 1,024 Bytes. Storage uses decimal units: 1 KB is 1,000 Bytes.'),
+    'Eight Bits make one Byte. Every size uses decimal units: 1 KB is 1,000 Bytes. Each Capacity upgrade is ten times the last. Data rates are the exception: 1 KiB/s is 1,024 Bytes per second.'),
   passage('storage', 'Storage', 'Unlocking the next pool', ['next pool', 'pool unlock', 'more pools', 'unlock storage', 'storage pool unlock'],
-    'Pools appear as Data Stream Capacity grows. The first pool opens at 1 KiB, the next at 1 MiB. Unlocking a pool does not require building disks, but building in it can require completing earlier arrays.'),
+    'Pools appear as Data Stream Capacity grows. The first pool opens at 1 KB, the next at 1 MB. Unlocking a pool does not require building disks, but building in it can require completing earlier arrays.'),
   passage('storage', 'Storage', 'A disk build is waiting', ['disk stuck', 'disk build', 'disk stopped', 'empty staging', 'disk paused', 'provision disk'],
-    'Provision Disk starts a build using the pool’s Staging. If Staging runs dry, the build pauses without losing progress and resumes as data arrives.'),
+    'Build Disk starts a build using the pool’s Staging. If Staging runs dry, the build pauses without losing progress and resumes as data arrives.'),
   passage('storage', 'Storage', 'How Data Lakes relate to disks', ['data lake', 'lake disk', 'lake buffer', 'make a larger lake disk'],
     'Data Lakes have their own buffer and disks. Data from the lake’s buffer fills its smallest disks; smaller lake disks can then be combined along with the buffer to make a larger one.'),
   passage('power', 'Power', 'Getting and charging Cells', ['power', 'cell', 'cells', 'battery', 'charging', 'charge up', 'charger'],

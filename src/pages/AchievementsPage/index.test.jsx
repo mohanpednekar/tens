@@ -131,8 +131,8 @@ describe('AchievementsPage', () => {
     renderOpen(<AchievementsPage game={gameWith({ helloWorld: true, itCompiles: true })} />)
     const labels = within(screen.getByLabelText('First session achievement group'))
       .getAllByLabelText(/ achievement (level|earned|not yet earned)/).map(row => row.getAttribute('aria-label'))
-    // It compiles (earned) still sits between the Ping series and Kibi, not Kilo (unearned), as in the registry.
-    expect(labels.indexOf('It compiles, ship it achievement earned')).toBeLessThan(labels.indexOf('Kibi, not Kilo achievement not yet earned'))
+    // It compiles (earned) still sits between the Ping series and A round thousand (unearned), as in the registry.
+    expect(labels.indexOf('It compiles, ship it achievement earned')).toBeLessThan(labels.indexOf('A round thousand achievement not yet earned'))
     expect(labels.indexOf('It compiles, ship it achievement earned')).toBeGreaterThan(labels.findIndex(label => label.startsWith('Ping achievement level')))
     expect(within(screen.getByLabelText('It compiles, ship it achievement earned')).getByRole('img', { name: 'done' })).toBeTruthy()
   })
@@ -184,7 +184,7 @@ describe('Progress achievements subtab', () => {
     expect(screen.queryByLabelText(/Ping level \d reward/)).toBeNull()
     expect(screen.queryByText(/⭐ 1 star/)).toBeNull()
     // Binary achievement: lock until earned
-    expect(screen.getByLabelText('Kibi, not Kilo achievement not yet earned').textContent).toContain('0/10')
+    expect(screen.getByLabelText('A round thousand achievement not yet earned').textContent).toContain('0/3')
     // Unearned: the short requirement sits under the name, after the ◎ symbol.
     expect(screen.getByLabelText('It compiles, ship it requirement').textContent).toBe('◎Compile')
   })

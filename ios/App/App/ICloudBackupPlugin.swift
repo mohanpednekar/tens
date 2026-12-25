@@ -2,6 +2,7 @@ import Capacitor
 import CloudKit
 import CryptoKit
 import Foundation
+import GameKit
 import UIKit
 
 @objc(ICloudBackupPlugin)
@@ -10,6 +11,9 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "ICloudBackup"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "onlineRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "onlineCommit", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "claimOnlineMigration", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceAccount", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceRename", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deviceList", returnType: CAPPluginReturnPromise),
@@ -58,6 +62,8 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         case tooLarge = "too_large"
         case server = "server_error"
         case anotherDevice = "another_device_active"
+        case migrationClaimed = "migration_claimed"
+        case onlineSlotLocked = "online_slot_locked"
     }
 
     private var configured: Bool {
@@ -812,9 +818,650 @@ final class ICloudBackupPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Online saves have their own known record name, never a legacy device or
+    // shared-backup record. The deployed private Asset schema is sufficient.
+    // The native GameKit player and CloudKit account jointly scope this record;
+    // the WebView cannot choose arbitrary account or player identifiers.
+    private struct OnlineClaim: Codable, Equatable {
+        let fromMs: Int64
+        let toMs: Int64
+        let percent: Int
+    }
+
+    private struct OnlineMigrationProof: Codable, Equatable {
+        let sourceId: String
+        let fingerprint: String
+    }
+
+    private struct OnlineMigrationBinding: Codable {
+        let format: Int
+        let playerToken: String
+    }
+
+    private struct OnlineEnvelope: Codable {
+        let format: Int
+        let revision: Int64
+        let epoch: Int64
+        let writer: String?
+        let cursorMs: Int64?
+        let progress: String
+        let buyUnitMode: Bool
+        let operationId: String
+        let operationKind: String
+        let claim: OnlineClaim?
+        let migrationProof: OnlineMigrationProof?
+    }
+
+    private let maxOnlineInteger: Int64 = 9_007_199_254_740_991
+
+    @MainActor
+    private func onlinePlayerToken() throws -> String {
+        let player = GKLocalPlayer.local
+        guard player.isAuthenticated, player.scopedIDsArePersistent(), !player.gamePlayerID.isEmpty else {
+            throw BackupError.noAccount
+        }
+        return SHA256.hash(data: Data(player.gamePlayerID.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func requireOnlineIdentity(_ account: String, _ player: String, in cloud: CKContainer) async throws {
+        try await requireAccount(account, in: cloud)
+        guard try await onlinePlayerToken() == player else { throw BackupError.accountChanged }
+    }
+
+    private func onlineRecordID(slot: String, account: String, player: String) -> CKRecord.ID {
+        // This bridge is currently compiled for the verified Internal Only
+        // TestFlight lane. Do not reuse its test records for production.
+        CKRecord.ID(recordName: "tens-online-internal-v1-\(account)-\(player)-slot-\(slot)")
+    }
+
+    private func onlineDate(_ record: CKRecord) throws -> Int64 {
+        guard let date = record.modificationDate else { throw BackupError.invalid }
+        let milliseconds = date.timeIntervalSince1970 * 1000
+        guard milliseconds > 0, milliseconds <= Double(maxOnlineInteger) else { throw BackupError.invalid }
+        return Int64(milliseconds.rounded(.down))
+    }
+
+    private func validMigrationProof(_ proof: OnlineMigrationProof) -> Bool {
+        (proof.sourceId == "legacy" || validInstallation(proof.sourceId)) &&
+            proof.fingerprint.count == 64 &&
+            proof.fingerprint.allSatisfy({ "0123456789abcdef".contains($0) })
+    }
+
+    private func onlineMigrationIDs(_ proof: OnlineMigrationProof, account: String, slot: String) throws -> [CKRecord.ID] {
+        guard validMigrationProof(proof) else { throw BackupError.invalid }
+        // Intentionally exclude Game Center identity from the names: devices
+        // sharing an Apple account must agree which player owns each old lineage
+        // and each exact legacy payload. This is separate from the game record.
+        return [
+            CKRecord.ID(recordName: "tens-online-internal-migration-source-v1-\(account)-slot-\(slot)-\(proof.sourceId)"),
+            CKRecord.ID(recordName: "tens-online-internal-migration-content-v1-\(account)-slot-\(slot)-\(proof.fingerprint)")
+        ]
+    }
+
+    private func verifyMigrationOwner(_ item: CKRecord, player: String) throws {
+        guard let schema = (item["schemaVersion"] as? NSNumber)?.intValue, schema == 1,
+              let binding = try? JSONDecoder().decode(OnlineMigrationBinding.self, from: Data(snapshotData(item).utf8)),
+              binding.format == 1 else { throw BackupError.invalid }
+        guard binding.playerToken == player else { throw BackupError.migrationClaimed }
+    }
+
+    private func ensureMigrationOwner(_ id: CKRecord.ID, player: String, account: String,
+                                      cloud: CKContainer) async throws {
+        try await requireOnlineIdentity(account, player, in: cloud)
+        let database = cloud.privateCloudDatabase
+        if let item = try await record(in: database, id: id, includeAsset: true) {
+            try verifyMigrationOwner(item, player: player)
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-migration-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let bytes = try JSONEncoder().encode(OnlineMigrationBinding(format: 1, playerToken: player))
+        try bytes.write(to: file, options: [.atomic, .completeFileProtection])
+        let item = CKRecord(recordType: recordType, recordID: id)
+        item["progress"] = CKAsset(fileURL: file)
+        item["schemaVersion"] = NSNumber(value: 1)
+        do {
+            let results = try await database.modifyRecords(saving: [item], deleting: [],
+                                                            savePolicy: .ifServerRecordUnchanged, atomically: true)
+            guard let result = results.saveResults[id] else { throw BackupError.server }
+            _ = try result.get()
+        } catch {
+            // A network failure or another installation racing the claim is
+            // not permission to overwrite. Resolve only from a confirmed read.
+            try await requireOnlineIdentity(account, player, in: cloud)
+            guard let found = try await record(in: database, id: id, includeAsset: true) else { throw error }
+            try verifyMigrationOwner(found, player: player)
+            return
+        }
+        try await requireOnlineIdentity(account, player, in: cloud)
+        guard let acknowledged = try await record(in: database, id: id, includeAsset: true) else {
+            throw BackupError.server
+        }
+        try verifyMigrationOwner(acknowledged, player: player)
+    }
+
+    @objc func claimOnlineMigration(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try inputs(for: call)
+                guard slot == "0" else { throw BackupError.onlineSlotLocked }
+                guard let account = call.getString("accountToken"), let player = call.getString("playerToken"),
+                      let selectedSource = call.getString("sourceId"), let raw = call.getString("rawPayload"),
+                      !raw.isEmpty, raw.utf8.count <= maxBackupBytes else { throw BackupError.invalid }
+                let cloud = try container()
+                try await requireOnlineIdentity(account, player, in: cloud)
+                let source: String
+                if selectedSource == "local" {
+                    source = try installationID()
+                } else {
+                    guard selectedSource == "legacy" || validInstallation(selectedSource),
+                          let version = call.getString("sourceVersion") else { throw BackupError.invalid }
+                    source = selectedSource
+                    let legacyScope = source == "legacy" ? slot : deviceScope(slot, source)
+                    let id = recordID(slotID: legacyScope, account: account)
+                    guard let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true),
+                          item.recordChangeTag == version, try snapshotData(item) == raw else { throw BackupError.backupChanged }
+                }
+                let fingerprint = SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
+                let proof = OnlineMigrationProof(sourceId: source, fingerprint: fingerprint)
+                let ids = try onlineMigrationIDs(proof, account: account, slot: slot)
+                // Check BOTH existing immutable claims before reserving either.
+                for id in ids {
+                    if let item = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true) {
+                        try verifyMigrationOwner(item, player: player)
+                    }
+                }
+                // These claims precede canonical initialization. A partial
+                // reservation can only be reused by the same player, never
+                // stolen by another scope after a timeout. No legacy record is changed.
+                for id in ids {
+                    try await ensureMigrationOwner(id, player: player, account: account, cloud: cloud)
+                }
+                try await requireOnlineIdentity(account, player, in: cloud)
+                call.resolve(["sourceId": proof.sourceId, "fingerprint": proof.fingerprint])
+            } catch { reject(call, error) }
+        }
+    }
+
+    private func onlineEnvelope(_ payload: String) throws -> OnlineEnvelope {
+        guard !payload.isEmpty, payload.utf8.count <= maxBackupBytes else { throw BackupError.tooLarge }
+        let envelope: OnlineEnvelope
+        do { envelope = try JSONDecoder().decode(OnlineEnvelope.self, from: Data(payload.utf8)) }
+        catch { throw BackupError.invalid }
+        guard envelope.format == 1, envelope.revision >= 0, envelope.revision <= maxOnlineInteger,
+              envelope.epoch >= 0, envelope.epoch <= maxOnlineInteger,
+              envelope.writer.map(validInstallation) ?? true,
+              envelope.cursorMs.map({ $0 > 0 && $0 <= maxOnlineInteger }) ?? true,
+              !envelope.progress.isEmpty, !envelope.operationId.isEmpty, envelope.operationId.count <= 128,
+              ["initialize", "acquire", "checkpoint", "offlineClaim", "release", "reset", "accountUpdate"].contains(envelope.operationKind)
+              else { throw BackupError.invalid }
+        if let proof = envelope.migrationProof, !validMigrationProof(proof) {
+            throw BackupError.invalid
+        }
+        if envelope.operationKind == "offlineClaim" {
+            guard let claim = envelope.claim, claim.fromMs > 0, claim.toMs >= claim.fromMs,
+                  claim.toMs <= maxOnlineInteger, [50, 100].contains(claim.percent) else { throw BackupError.invalid }
+        } else if envelope.claim != nil { throw BackupError.invalid }
+        if envelope.operationKind == "accountUpdate" {
+            guard envelope.writer == nil, envelope.cursorMs != nil, envelope.revision > 0,
+                  !envelope.buyUnitMode, envelope.migrationProof == nil else { throw BackupError.invalid }
+        }
+        if envelope.operationKind == "reset" {
+            guard envelope.cursorMs == nil, envelope.writer != nil, envelope.epoch > 0, envelope.revision > 0 else { throw BackupError.invalid }
+        }
+        return envelope
+    }
+
+    // The checks below are a fence for honest clients and protocol mistakes,
+    // not server-authoritative anti-cheat. The single server change tag makes
+    // the transition indivisible; no expiry check on a separate lease can race.
+    private func validateOnlineTransition(_ next: OnlineEnvelope, previous: OnlineEnvelope?,
+                                          record: CKRecord?, writer: String, allowTakeover: Bool) throws {
+        guard let old = previous, let record else {
+            guard previous == nil, record == nil, next.operationKind == "initialize",
+                  next.revision == 0, next.epoch == 0, next.writer == nil, next.cursorMs == nil else {
+                throw BackupError.invalid
+            }
+            return
+        }
+        guard old.revision < maxOnlineInteger, next.revision == old.revision + 1,
+              next.operationId != old.operationId, next.migrationProof == old.migrationProof else { throw BackupError.backupChanged }
+        let serverDate = try onlineDate(record)
+        let cursor = old.cursorMs ?? serverDate
+        switch next.operationKind {
+        case "acquire":
+            guard old.epoch < maxOnlineInteger, next.epoch == old.epoch + 1, next.writer == writer,
+                  next.progress == old.progress, next.buyUnitMode == old.buyUnitMode, next.cursorMs == cursor else { throw BackupError.invalid }
+            guard old.writer == nil || old.writer == writer || allowTakeover else { throw BackupError.anotherDevice }
+        case "reset":
+            guard old.writer == writer, old.epoch < maxOnlineInteger, next.epoch == old.epoch + 1,
+                  old.operationKind != "acquire", next.writer == writer, next.cursorMs == nil,
+                  next.buyUnitMode == old.buyUnitMode else { throw BackupError.invalid }
+        case "checkpoint", "offlineClaim", "release":
+            guard old.writer == writer, next.epoch == old.epoch else { throw BackupError.backupChanged }
+            if next.operationKind == "release" {
+                guard next.writer == nil, next.progress == old.progress, next.buyUnitMode == old.buyUnitMode, next.cursorMs == cursor else {
+                    throw BackupError.invalid
+                }
+            } else {
+                guard next.writer == writer else { throw BackupError.invalid }
+                if next.operationKind == "offlineClaim" {
+                    guard next.cursorMs == nil, old.operationKind == "acquire", let claim = next.claim,
+                          claim.fromMs == cursor, claim.toMs == serverDate, next.buyUnitMode == old.buyUnitMode else { throw BackupError.backupChanged }
+                } else {
+                    // Only a previously acknowledged server interval may be
+                    // settled. The commit's new server date is NOT credited
+                    // until a later operation accounts for that elapsed time.
+                    guard old.operationKind != "acquire", let settled = next.cursorMs,
+                          settled >= cursor, settled <= serverDate,
+                          settled - cursor <= 5_000, (settled - cursor) % 100 == 0 else {
+                        throw BackupError.invalid
+                    }
+                }
+            }
+        default: throw BackupError.invalid
+        }
+    }
+
+    // Reserved online-only account metadata record; never pass this ID to the
+    // legacy backup APIs, which continue to accept numeric slots only.
+    private func onlineInputs(for call: CAPPluginCall) throws -> String {
+        if call.getString("slotId") == "account" { return "account" }
+        let slot = try inputs(for: call)
+        // Native Supporter slot products do not exist. Neither legacy web
+        // codes nor an isolated Dev save can authorize a numbered cloud slot.
+        guard slot == "0" else { throw BackupError.onlineSlotLocked }
+        return slot
+    }
+
+    private struct OnlineMinuteSpend: Codable, Equatable {
+        let matchId: String
+        let requestId: String
+    }
+
+    private struct OnlineAccountBank: Codable, Equatable {
+        var balance: Int
+        var accruedAtMs: Int64?
+        var spent: [OnlineMinuteSpend]
+        var practiceUseId: String?
+    }
+
+    private struct OnlineAccountMetadata: Codable, Equatable {
+        let format: Int
+        var names: [String: String]
+        var bank: OnlineAccountBank
+    }
+
+    private func validOnlineSlotName(_ value: String) -> Bool {
+        !value.isEmpty && value.utf8.count <= 128 &&
+            value.trimmingCharacters(in: .whitespacesAndNewlines) == value &&
+            value.unicodeScalars.allSatisfy({ $0.value >= 32 && $0.value != 127 })
+    }
+
+    private func validMinuteMatchID(_ value: String) -> Bool {
+        value.range(of: "^match-v[1-9][0-9]*-[0-9a-f]{32}$", options: .regularExpression) != nil
+    }
+
+    private func onlineAccountMetadata(_ payload: String) throws -> OnlineAccountMetadata {
+        let metadata = try JSONDecoder().decode(OnlineAccountMetadata.self, from: Data(payload.utf8))
+        let bank = metadata.bank
+        guard metadata.format == 1, Set(metadata.names.keys) == Set(["0", "1", "2"]),
+              metadata.names.values.allSatisfy(validOnlineSlotName),
+              (0...10).contains(bank.balance),
+              bank.accruedAtMs.map({ $0 > 0 && $0 <= maxOnlineInteger }) ?? true,
+              bank.spent.count <= 80_000,
+              bank.spent.allSatisfy({ validMinuteMatchID($0.matchId) && validInstallation($0.requestId) }),
+              Set(bank.spent.map(\.matchId)).count == bank.spent.count,
+              Set(bank.spent.map(\.requestId)).count == bank.spent.count,
+              bank.practiceUseId.map(validInstallation) ?? true else { throw BackupError.invalid }
+        return metadata
+    }
+
+    private func settleOnlineAccount(_ metadata: OnlineAccountMetadata, from cursor: Int64, through observed: Int64) throws -> OnlineAccountMetadata {
+        guard cursor > 0, observed >= cursor else { throw BackupError.invalid }
+        var next = metadata
+        let accrued = metadata.bank.accruedAtMs ?? cursor
+        guard accrued <= observed else { throw BackupError.invalid }
+        if metadata.bank.balance == 10 {
+            next.bank.accruedAtMs = accrued
+            return next
+        }
+        let interval: Int64 = 3_600_000
+        let gained = (observed - accrued) / interval
+        let balance = min(10, metadata.bank.balance + Int(gained))
+        next.bank.balance = balance
+        next.bank.accruedAtMs = balance == 10 ? observed : accrued + gained * interval
+        return next
+    }
+
+    // Account economics cannot be modified by an opaque numbered-game reducer.
+    // Every allowed delta is recomputed from the prior CloudKit date and exact
+    // metadata. Labels never grant an entitlement. A paid match ID and its
+    // admission token survive all subsequent writes, so a different match
+    // session cannot replay the receipt as another attempt.
+    private func validateOnlineAccountTransition(_ next: OnlineEnvelope, previous: OnlineEnvelope?,
+                                                 record: CKRecord?) throws {
+        guard next.operationKind != "reset", next.migrationProof == nil, !next.buyUnitMode else { throw BackupError.invalid }
+        let selected = try onlineAccountMetadata(next.progress)
+        guard let old = previous, let record else {
+            guard next.operationKind == "initialize", selected.bank.balance == 1,
+                  selected.bank.accruedAtMs == nil, selected.bank.spent.isEmpty,
+                  selected.bank.practiceUseId == nil else { throw BackupError.invalid }
+            return
+        }
+        if next.operationKind == "acquire" || next.operationKind == "release" { return }
+        let observed = try onlineDate(record)
+        let cursor = old.cursorMs ?? observed
+        let settled = try settleOnlineAccount(onlineAccountMetadata(old.progress), from: cursor, through: observed)
+        if next.operationKind == "offlineClaim" {
+            guard next.claim?.percent == 50, selected == settled else { throw BackupError.invalid }
+            return
+        }
+        guard (next.operationKind == "checkpoint" && next.cursorMs == cursor) ||
+              (next.operationKind == "accountUpdate" && old.writer == nil && next.writer == nil &&
+               next.epoch == old.epoch && next.cursorMs == observed && selected.names == settled.names) else { throw BackupError.invalid }
+        if selected == settled { return }
+        if selected.bank == settled.bank {
+            // Exactly one metadata label change; never unlock a new game slot.
+            guard selected.names.keys.filter({ selected.names[$0] != settled.names[$0] }) == ["0"] else {
+                throw BackupError.invalid
+            }
+            return
+        }
+        guard selected.names == settled.names else { throw BackupError.invalid }
+        if selected.bank.practiceUseId != settled.bank.practiceUseId, settled.bank.practiceUseId == nil {
+            var expected = settled
+            expected.bank.practiceUseId = selected.bank.practiceUseId
+            guard selected == expected else { throw BackupError.invalid }
+            return
+        }
+        guard let entry = selected.bank.spent.last, settled.bank.balance > 0,
+              !settled.bank.spent.contains(where: { $0.matchId == entry.matchId || $0.requestId == entry.requestId }),
+              settled.bank.spent.count < 80_000 else { throw BackupError.invalid }
+        var expected = settled
+        expected.bank.spent.append(entry)
+        expected.bank.balance -= 1
+        if settled.bank.balance == 10 { expected.bank.accruedAtMs = observed }
+        guard selected == expected else { throw BackupError.invalid }
+    }
+
+    // Native Watch admission shares the exact account record but not the
+    // WebView's short-lived writer lease. A single CAS never leaves a new
+    // lease stranded if iOS suspends the background message handler.
+    // The scope stays inside the phone; only an ephemeral relay token and
+    // confirmed status are returned to the paired Watch.
+    private struct WatchAccountScope: Equatable {
+        let account: String
+        let player: String
+    }
+
+    struct WatchAccountStatus {
+        let token: String
+        let balance: Int
+        let nextAt: Int64?
+        let observedAt: Int64
+        let practiceUsed: Bool
+        let accepted: Bool
+    }
+
+    enum WatchAccountCommand {
+        case refresh
+        case free(requestID: String)
+        case bot(matchID: String, requestID: String)
+    }
+
+    var watchCanonicalConfigured: Bool {
+        configured && Bundle.main.object(forInfoDictionaryKey: "TensCanonicalWatchEnabled") as? String == "YES"
+    }
+
+    // A process-random Watch client ID + a backup-excluded phone secret
+    // bind an opaque token to the exact current Apple account and player.
+    // It survives phone process termination without granting a new Watch
+    // process access to an old visible round or leaking account identifiers.
+    private func watchSecret() throws -> SymmetricKey {
+        installationLock.lock()
+        defer { installationLock.unlock() }
+        let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: true)
+        var dir = root.appendingPathComponent("TensWatchRelay", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try dir.setResourceValues(values)
+        let file = dir.appendingPathComponent("secret")
+        if FileManager.default.fileExists(atPath: file.path) {
+            let bytes = try Data(contentsOf: file)
+            guard bytes.count == 32 else { throw BackupError.invalid }
+            return SymmetricKey(data: bytes)
+        }
+        let key = SymmetricKey(size: .bits256)
+        try key.withUnsafeBytes { try Data($0).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        return key
+    }
+
+    private func watchToken(scope: WatchAccountScope, clientID: String) throws -> String {
+        guard validInstallation(clientID) else { throw BackupError.invalid }
+        let key = try watchSecret()
+        let material = try JSONSerialization.data(withJSONObject: ["tens-watch-account-v1", scope.account, scope.player, clientID])
+        return HMAC<SHA256>.authenticationCode(for: material, using: key).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func encodeWatchAccount(_ metadata: OnlineAccountMetadata) throws -> String {
+        // JSONEncoder omits nil optionals; the shared JS model requires
+        // explicit nulls. Do not produce a record the phone cannot decode.
+        let bank = metadata.bank
+        let value: [String: Any] = [
+            "format": metadata.format, "names": metadata.names,
+            "bank": [
+                "balance": bank.balance,
+                "accruedAtMs": bank.accruedAtMs.map { $0 as Any } ?? NSNull(),
+                "spent": bank.spent.map { ["matchId": $0.matchId, "requestId": $0.requestId] },
+                "practiceUseId": bank.practiceUseId.map { $0 as Any } ?? NSNull()
+            ] as [String: Any]
+        ]
+        return String(decoding: try JSONSerialization.data(withJSONObject: value), as: UTF8.self)
+    }
+
+    private func nativeWatchCAS(_ record: CKRecord, in database: CKDatabase, cloud: CKContainer,
+                                scope: WatchAccountScope, selected: OnlineAccountMetadata) async throws -> (CKRecord, Int64) {
+        try Task.checkCancellation()
+        let old = try onlineEnvelope(snapshotData(record))
+        let observed = try onlineDate(record)
+        guard old.writer == nil, old.revision < maxOnlineInteger,
+              let schema = (record["schemaVersion"] as? NSNumber)?.intValue, (1...3).contains(schema) else {
+            throw BackupError.anotherDevice
+        }
+        let operationID = UUID().uuidString.lowercased()
+        let progress = try encodeWatchAccount(selected)
+        let json: [String: Any] = [
+            "format": 1, "revision": old.revision + 1, "epoch": old.epoch,
+            "writer": NSNull(), "cursorMs": observed, "progress": progress,
+            "buyUnitMode": false, "operationId": operationID, "operationKind": "accountUpdate",
+            "claim": NSNull(), "migrationProof": NSNull()
+        ]
+        let payload = String(decoding: try JSONSerialization.data(withJSONObject: json), as: UTF8.self)
+        let next = try onlineEnvelope(payload)
+        guard next.revision == old.revision + 1, old.migrationProof == nil,
+              next.epoch == old.epoch, next.operationId != old.operationId else { throw BackupError.invalid }
+        try validateOnlineAccountTransition(next, previous: old, record: record)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-watch-account-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        // Account metadata only. Allow a reachable paired Watch to use the
+        // phone while locked after its first unlock, never before.
+        try Data(payload.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        record["progress"] = CKAsset(fileURL: file)
+        try await requireOnlineIdentity(scope.account, scope.player, in: cloud)
+        try Task.checkCancellation()
+        let result = try await database.modifyRecords(saving: [record], deleting: [],
+                                                      savePolicy: .ifServerRecordUnchanged, atomically: true)
+        guard let saved = result.saveResults[record.recordID] else { throw BackupError.server }
+        let confirmed = try saved.get()
+        guard confirmed.recordChangeTag != nil else { throw BackupError.server }
+        try await requireOnlineIdentity(scope.account, scope.player, in: cloud)
+        try Task.checkCancellation()
+        return (confirmed, try onlineDate(confirmed))
+    }
+
+    // Refresh first advances the server observation even after a long period
+    // of inactivity. The second CAS credits only that previously observed time
+    // and optionally spends exactly one admission. No device clock or WebView
+    // cached balance is used. A failed/unknown reply is never 'success'.
+    func watchAccount(_ command: WatchAccountCommand, clientID: String, expectedToken: String?) async throws -> WatchAccountStatus {
+        guard watchCanonicalConfigured else { throw BackupError.unavailable }
+        try Task.checkCancellation()
+        let cloud = try container()
+        let account = try await accountToken(in: cloud)
+        let player = try await onlinePlayerToken()
+        let scope = WatchAccountScope(account: account, player: player)
+        let token = try watchToken(scope: scope, clientID: clientID)
+        if let expectedToken, expectedToken != token { throw BackupError.accountChanged }
+        switch command {
+        case .refresh: break
+        case .free, .bot: guard expectedToken != nil else { throw BackupError.accountChanged }
+        }
+        let database = cloud.privateCloudDatabase
+        let id = onlineRecordID(slot: "account", account: scope.account, player: scope.player)
+        guard let first = try await record(in: database, id: id, includeAsset: true) else {
+            // The phone must establish the canonical account (including its
+            // legacy labels) first. Do not forge or import a Watch-local bank.
+            throw BackupError.unavailable
+        }
+        let initial = try onlineEnvelope(snapshotData(first))
+        guard initial.writer == nil else { throw BackupError.anotherDevice }
+        let firstDate = try onlineDate(first)
+        let settled = try settleOnlineAccount(onlineAccountMetadata(initial.progress), from: initial.cursorMs ?? firstDate, through: firstDate)
+        // Prime the CloudKit server clock even when the asset has been idle.
+        _ = try await nativeWatchCAS(first, in: database, cloud: cloud, scope: scope, selected: settled)
+        guard let current = try await record(in: database, id: id, includeAsset: true) else { throw BackupError.server }
+        let before = try onlineEnvelope(snapshotData(current))
+        guard before.writer == nil else { throw BackupError.anotherDevice }
+        let observed = try onlineDate(current)
+        var selected = try settleOnlineAccount(onlineAccountMetadata(before.progress), from: before.cursorMs ?? observed, through: observed)
+        var accepted = true
+        switch command {
+        case .refresh: break
+        case .free(let request):
+            guard expectedToken != nil, validInstallation(request) else { throw BackupError.invalid }
+            if let existing = selected.bank.practiceUseId { accepted = existing == request }
+            else { selected.bank.practiceUseId = request }
+        case .bot(let match, let request):
+            guard expectedToken != nil, validMinuteMatchID(match), validInstallation(request) else { throw BackupError.invalid }
+            if let previous = selected.bank.spent.first(where: { $0.matchId == match }) {
+                accepted = previous.requestId == request
+            } else if selected.bank.balance == 0 || selected.bank.spent.count >= 80_000 ||
+                        selected.bank.spent.contains(where: { $0.requestId == request }) {
+                accepted = false
+            } else {
+                if selected.bank.balance == 10 { selected.bank.accruedAtMs = observed }
+                selected.bank.balance -= 1
+                selected.bank.spent.append(OnlineMinuteSpend(matchId: match, requestId: request))
+            }
+        }
+        let (_, confirmedAt) = try await nativeWatchCAS(current, in: database, cloud: cloud, scope: scope, selected: selected)
+        return WatchAccountStatus(token: token, balance: selected.bank.balance,
+                                  nextAt: selected.bank.balance == 10 ? nil : selected.bank.accruedAtMs.map { $0 + 3_600_000 },
+                                  observedAt: confirmedAt, practiceUsed: selected.bank.practiceUseId != nil, accepted: accepted)
+    }
+
+    private func onlineResponse(_ existing: CKRecord?, account: String, player: String,
+                                writer: String) throws -> [String: Any] {
+        var reply: [String: Any] = ["accountToken": account, "playerToken": player, "writer": writer]
+        if let existing {
+            guard let version = existing.recordChangeTag else { throw BackupError.invalid }
+            let payload = try snapshotData(existing)
+            _ = try onlineEnvelope(payload)
+            reply["version"] = version
+            reply["savedAtMs"] = try onlineDate(existing)
+            reply["payload"] = payload
+        }
+        return reply
+    }
+
+    @objc func onlineRead(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try onlineInputs(for: call)
+                let cloud = try container()
+                let account = try await accountToken(in: cloud)
+                let player = try await onlinePlayerToken()
+                let writer = try installationID()
+                let id = onlineRecordID(slot: slot, account: account, player: player)
+                let existing = try await record(in: cloud.privateCloudDatabase, id: id, includeAsset: true)
+                let reply = try onlineResponse(existing, account: account, player: player, writer: writer)
+                if let existing {
+                    let envelope = try onlineEnvelope(snapshotData(existing))
+                    if slot == "account" { _ = try onlineAccountMetadata(envelope.progress) }
+                    else if envelope.operationKind == "accountUpdate" { throw BackupError.invalid }
+                }
+                try await requireOnlineIdentity(account, player, in: cloud)
+                call.resolve(reply)
+            } catch { reject(call, error) }
+        }
+    }
+
+    @objc func onlineCommit(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let slot = try onlineInputs(for: call)
+                guard let account = call.getString("accountToken"), let player = call.getString("playerToken"),
+                      let payload = call.getString("payload"), let schema = call.getInt("schemaVersion"),
+                      schema > 0, schema < reconciliationStride else { throw BackupError.invalid }
+                let next = try onlineEnvelope(payload)
+                // Only the native paired-Watch path may construct a lease-free account update.
+                guard next.operationKind != "accountUpdate" else { throw BackupError.invalid }
+                let expected = call.getString("version")
+                let cloud = try container()
+                try await requireOnlineIdentity(account, player, in: cloud)
+                let writer = try installationID()
+                let database = cloud.privateCloudDatabase
+                let id = onlineRecordID(slot: slot, account: account, player: player)
+                let existing = try await record(in: database, id: id, includeAsset: true)
+                guard (existing == nil && expected == nil) ||
+                      (expected != nil && existing?.recordChangeTag == expected) else {
+                    throw BackupError.backupChanged
+                }
+                if let existing {
+                    guard let storedSchema = (existing["schemaVersion"] as? NSNumber)?.intValue,
+                          storedSchema > 0, storedSchema <= schema else { throw BackupError.incompatible }
+                }
+                let old = try existing.map { try onlineEnvelope(snapshotData($0)) }
+                try validateOnlineTransition(next, previous: old, record: existing, writer: writer,
+                                             allowTakeover: call.getBool("allowTakeover") == true)
+                if slot == "account" {
+                    try validateOnlineAccountTransition(next, previous: old, record: existing)
+                }
+                if old == nil, let proof = next.migrationProof {
+                    for claimID in try onlineMigrationIDs(proof, account: account, slot: slot) {
+                        guard let binding = try await record(in: database, id: claimID, includeAsset: true) else {
+                            throw BackupError.invalid
+                        }
+                        try verifyMigrationOwner(binding, player: player)
+                    }
+                }
+                let file = FileManager.default.temporaryDirectory.appendingPathComponent("Tens-online-\(UUID().uuidString).json")
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Data(payload.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+                let item = existing ?? CKRecord(recordType: recordType, recordID: id)
+                item["progress"] = CKAsset(fileURL: file)
+                item["schemaVersion"] = NSNumber(value: schema)
+                try await requireOnlineIdentity(account, player, in: cloud)
+                let result = try await database.modifyRecords(saving: [item], deleting: [],
+                                                              savePolicy: .ifServerRecordUnchanged, atomically: true)
+                guard let saved = result.saveResults[id] else { throw BackupError.server }
+                let committed = try saved.get()
+                guard let version = committed.recordChangeTag else { throw BackupError.server }
+                let reply: [String: Any] = ["version": version, "savedAtMs": try onlineDate(committed),
+                                            "payload": payload, "accountToken": account,
+                                            "playerToken": player, "writer": writer]
+                try await requireOnlineIdentity(account, player, in: cloud)
+                call.resolve(reply)
+            } catch { reject(call, error) }
+        }
+    }
+
     @objc func status(_ call: CAPPluginCall) {
         // No CloudKit or account access until a player opens a backup action.
-        call.resolve(["configured": configured, "forceReconciliation": configured, "deviceSaves": configured])
+        call.resolve(["configured": configured, "forceReconciliation": configured, "deviceSaves": configured, "onlineSaves": configured, "onlineMigrationClaims": configured])
     }
 
     @objc func fingerprint(_ call: CAPPluginCall) {

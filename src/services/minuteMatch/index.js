@@ -12,7 +12,7 @@ export const minuteFriendsAvailable = Boolean(MULTIPLAYER_PLATFORM === 'ios' &&
 // Only the registered GameKit bridge sees platform IDs. Listener teardown is
 // local to this match, including when the view unmounts during matchmaking.
 let retiring = Promise.resolve()
-export const createMinuteTransport = () => {
+export const createMinuteTransport = ({canonical = false} = {}) => {
   let adapter = null
   let left = false
   const subscriptions = []
@@ -32,7 +32,7 @@ export const createMinuteTransport = () => {
       }
       const signedIn = await adapter.signIn()
       if (left || !signedIn?.signedIn) throw new Error('Sign in to Game Center first')
-      return adapter.minuteFind({ kind, queueName: queues[kind], partyCode: partyCode.replace('-', '') })
+      return adapter.minuteFind({ kind, queueName: queues[kind], partyCode: (canonical ? 'ON' : '') + partyCode.replace('-', '') })
     },
     send: payload => adapter?.minuteSend(payload),
     seal: () => adapter?.minuteSeal(),

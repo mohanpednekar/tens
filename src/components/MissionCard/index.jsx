@@ -132,7 +132,7 @@ const MissionCard = ({ mission, onContinue, continueLabel, onShown }) => {
         />
       )}
       {now.hint && now.hint !== now.title && <Detail>{now.hint}</Detail>}
-      {now.tip && <Tip><span aria-hidden="true">⚡</span><span>{now.tip}</span></Tip>}
+      {now.tip && <Tip><span aria-hidden="true">📶</span><span>{now.tip}</span></Tip>}
       {(showNext || showLater) && (
         <Route>
           {showNext && <Preview label="Next" step={next} />}

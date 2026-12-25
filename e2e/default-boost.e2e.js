@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSprints } from './player-test.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { detectAchievements } from '../src/game/engine.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
@@ -63,7 +63,7 @@ for (const theme of ['dark', 'light']) {
       localStorage.setItem('tens_theme_preference', theme)
     }, { state: detectAchievements(state), theme })
     await page.goto('')
-    await page.getByRole('button', { name: 'open arena', exact: true }).click()
+    await openSprints(page)
     const pending = page.getByLabel('pending Sprint rewards')
     await pending.scrollIntoViewIfNeeded()
     await expect(pending).toBeVisible()
@@ -72,7 +72,7 @@ for (const theme of ['dark', 'light']) {
     await page.getByRole('button', { name: 'open firmware', exact: true }).click()
     await page.getByRole('button', { name: 'set default boost to turbo' }).click()
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')).daily.rewarded['2026-12-20|10m'])).toBe(true)
-    await page.getByRole('button', { name: 'open arena', exact: true }).click()
+    await openSprints(page)
     await expect(pending).toHaveCount(0)
     const final = await page.evaluate(() => JSON.parse(localStorage.getItem('tens_game_state')))
     expect(final.intro.computeCores).toBe(10)

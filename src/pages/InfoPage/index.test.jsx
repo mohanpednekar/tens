@@ -89,7 +89,7 @@ describe('InfoPage (Manual) progressive reveal', () => {
     renderManual(lateGame())
     fireEvent.click(topic('Storage'))
     const storage = screen.getByLabelText('storage section')
-    const sub = within(storage).getByRole('button', { name: /^provisioning disks subtopic$/i })
+    const sub = within(storage).getByRole('button', { name: /^building disks subtopic$/i })
     expect(sub).toHaveAttribute('aria-expanded', 'false')
     expect(storage).not.toHaveTextContent(/clean-slate disk/i)
     fireEvent.click(sub)

@@ -9,6 +9,10 @@ Rules shared by every repo (task ownership, PR habits, model delegation) come fr
 repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
 cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
+## Game payment constitution
+
+The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+
 ## Task ownership
 
 Carry authorized work through to the requested outcome. Take the next in-scope step yourself,
@@ -51,7 +55,7 @@ and a local checkout are not assumed to be visible to another agent.
 
 **Tens** — a React incremental game; every mechanic (costs, production, prestige) is themed around
 powers of ten. No routing library, no backend — state lives in React and persists to `localStorage`.
-The compact bar has five stable groups (Data, Systems, Arena, Progress, Tools); reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
+The compact bar has five stable groups (Systems, Firmware, Challenges, Progress, Arena); Systems covers Foundry, Power, Factory, Compute and Hyperscale; Challenges covers Factory Challenges and solo Sprints, Arena covers competitive Min It; Settings and Manual are persistent direct utility controls; reselecting cycles unlocked views, and swiping moves to an adjacent view within eligible sections. In a single pane, the title bar also previews those unlocked neighbors with tappable icons and directional chevrons. The same slide carries one icon from the outgoing edge to the destination title when motion is enabled. Every screen opens with the shared
 `components/PageHeader` (centered title, optional subtitle), then `PageTabs` (icon + label; scrolls sideways with the selected tab centred when tabs don't fit) if it has subtabs. Larger viewports use a side rail; `AppLayout` can show two independently scrolling pages. Reselecting Firmware or Progress cycles
 through visible subtabs with wraparound.
 `App.jsx` switches top-level screens via a plain `useState` toggle plus a shared `AppNav`
@@ -462,8 +466,9 @@ Strict three-layer separation:
    dismissIncompatibleSaveNotice, achievementBaseline, tierBalanceFeedback, buyMaxMode, setBuyMaxMode, buyUnitMode, setBuyUnitMode, savesMeta, saveSlots, switchSaveSlot, renameSaveSlot,
    redeemUnlockCode, purchaseSupporterDummy, supporterUnlocked, opsSamples, clearSlot, eraseAllSaveProgress,
    exportSaveJson, prepareManualBackup, prepareCloudRestore, prepareCloudUpload, prepareICloudRestore, applyCloudSave, claimOfflineAdReward, devModeActive, toggleDevMode, setDevState, skipDevTime, applyDevStateJson, resetDevState,
-   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
-   Mode and Dev Mode below). The Dev Mode helpers are always returned (not gated
+   changeSandbox, restoringSandbox, restoreSandboxBackup, sandboxActive, onlineAuthoritative, onlineSandboxAvailable, inspectOnlineSandbox, sandboxSaveError, onlineTimeMs }` (`scripts/doc-drift.test.js` checks this list; see Sandbox
+   Mode and Dev Mode below). The internal-only dormant online path delegates state to the acknowledged canonical
+   session, not the legacy local persistence effect (docs/ONLINE_SAVE_PROTOCOL.md). The Dev Mode helpers are always returned (not gated
    by `import.meta.env.DEV`) but consumed only by the dev-build-gated `DevModePage`, so unreachable from
    shipped UI. By default manual Buy and autobuyer ticks alike batch up to the current level's cost-block
    boundary via `BUY_QUANTITY` (`game/gameSession.js`; `Number.MAX_SAFE_INTEGER`, a "buy as many as fit"

@@ -1,4 +1,5 @@
 import Button from 'components/Button'
+import { useAppPortalHost } from 'components/AppPortalHost'
 import StatCard from 'components/StatCard'
 import { useModalFocus } from 'components/ConfirmDialog/useModalFocus'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -212,6 +213,7 @@ const FullChangelog = ({ loader }) => {
 const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent', onClose, loader = loadChangelog }) => {
   const [view, setView] = useState(initialView)
   const titleId = useId()
+  const portalHost = useAppPortalHost()
   const modalRef = useRef(null)
   const titleRef = useRef(null)
   const bodyRef = useRef(null)
@@ -266,7 +268,7 @@ const WhatsNewDialog = ({ version, entries = [], more = 0, initialView = 'recent
         </Actions>
       </Card>
     </Overlay>,
-    document.body,
+    portalHost,
   )
 }
 

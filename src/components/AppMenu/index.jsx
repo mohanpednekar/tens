@@ -18,6 +18,9 @@ const Panel = styled.div`
     /* The shared title already owns the top safe-area inset. Custom page
        wrappers can consume the same content gap without adding it again. */
     --tens-grouped-page-gap: ${props.$compact ? '0.65rem' : '0.85rem'};
+    /* The Dark web's dotted frame adds a border to the already centered
+       title row. Count that frame in the compact content gap, not after it. */
+    ${props.$compact && '--tens-grouped-dark-page-gap: .25rem;'}
     /* A page inside a SidePanelLayout keeps its <main> two wrappers down. */
     > main,
     > [data-side-panel] > [data-side-panel-main] > main { padding-top: var(--tens-grouped-page-gap); }
@@ -34,7 +37,7 @@ export const progressViews = showDarkWeb => PROGRESS_TABS.filter(tab => tab.id !
 export const isProgressPage = page => PROGRESS_TABS.some(tab => tab.id === page)
 
 // Keep the active page at the same React tree position while folding/unfolding.
-export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, titleIconAction, titleOverride, children }) => {
+export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, showDarkWeb, titleIconAction, titleOverride, help, children }) => {
   const id = useId()
   const neighbors = useContext(PageNeighborContext)
   const panelId = `${id}-panel`
@@ -55,7 +58,7 @@ export const NavGroupTabs = ({ group, currentPage, onNavigate, wideProgress, sho
     <>
       {enabled && (
         <Top>
-          <PageHeader icon={titleIcon} iconAction={titleIconAction} title={title} />
+          <PageHeader icon={titleIcon} iconAction={titleIconAction} title={title} help={help} />
           {progress && <PageTabs label="progress views" onChange={onNavigate} panelId={panelId} tabs={tabs} value={currentPage} />}
         </Top>
       )}

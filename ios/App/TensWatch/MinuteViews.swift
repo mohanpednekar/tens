@@ -27,7 +27,9 @@ struct ContentView: View {
         NavigationStack {
             if let frame = model.frame {
                 switch frame.phase {
-                case .prep: PrepView(frame: frame, exit: model.exitPrep)
+                case .prep: PrepView(frame: frame, exit: model.exitPrep, canExit: model.canExitPrep,
+                                     pending: model.admissionPending, failed: model.admissionFailed,
+                                     retry: model.retryAdmission, abandon: model.abandonAdmission)
                 case .play: RoundView(frame: frame, tap: model.tap)
                 case .done: ResultView(frame: frame, done: model.done)
                 }
@@ -56,13 +58,19 @@ struct HomeView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(TensWatchStyle.accelerate)
+                    .disabled(!model.canPlay)
                 }
-                Button(action: model.playBot) {
-                    Label("Bot duel", systemImage: "cpu").frame(maxWidth: .infinity)
+                if model.localProgressAllowed || model.canonicalProgressSupported {
+                    Button(action: model.playBot) {
+                        Label("Bot duel", systemImage: "cpu").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!model.canPlay || (model.attempts?.balance ?? 0) == 0)
+                    AttemptLine(status: model.attempts, refresh: model.refreshAttempts)
+                    if model.canonicalProgressSupported && !model.onlineReady {
+                        Button("Retry connection", action: model.refreshAttempts).font(.footnote)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .disabled((model.attempts?.balance ?? 0) == 0)
-                AttemptLine(status: model.attempts, refresh: model.refreshAttempts)
                 if let notice = model.notice {
                     Text(notice)
                         .font(.footnote)
@@ -148,6 +156,11 @@ struct SlotBar: View {
 struct PrepView: View {
     let frame: MinuteFrame
     let exit: () -> Void
+    let canExit: Bool
+    let pending: Bool
+    let failed: Bool
+    let retry: () -> Void
+    let abandon: () -> Void
 
     var body: some View {
         ScrollView {
@@ -176,7 +189,12 @@ struct PrepView: View {
                     if let bot = frame.bot { RuleChip(icon: "cpu", text: bot.name) }
                 }
                 Text(frame.seedName).font(.caption2).foregroundStyle(.secondary)
-                Button("Exit countdown", role: .cancel, action: exit)
+                if pending { ProgressView("Confirming attempt…") }
+                else if failed {
+                    Button("Retry confirmation", action: retry)
+                    Button("Abandon round", role: .cancel, action: abandon).font(.footnote)
+                    Text("Attempt may already be used.").font(.caption2).foregroundStyle(.secondary)
+                } else if canExit { Button("Exit countdown", role: .cancel, action: exit) }
             }
             .frame(maxWidth: .infinity)
         }

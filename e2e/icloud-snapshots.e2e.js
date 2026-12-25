@@ -64,7 +64,7 @@ for (const [theme, shouldCopy] of [['dark', false], ['light', true]]) {
     // Trophy banners are unrelated to this settings photo/test fixture.
     await page.addStyleTag({ content: '[aria-label="achievement notifications"] { display: none; }' })
     await expect.poll(() => page.evaluate(() => window.deviceReads)).toBe(0)
-    await page.getByRole('button', { name: 'open tools', exact: true }).click()
+    await page.getByRole('button', { name: 'open settings', exact: true }).click()
     await page.getByRole('button', { name: 'iCloud backup settings', exact: true }).click()
     const backup = page.getByRole('region', { name: 'iCloud Backup', exact: true })
     // Always on: no switch, and this device's own progress is already backed up.
