@@ -17,14 +17,15 @@ import { resolveAppliedThemeStyle } from 'services/themeShop'
 import AchievementToasts from 'components/AchievementToasts'
 import { loadAchievementGestures, loadAchievementNotificationSeconds, saveAchievementGesture, saveAchievementNotificationSeconds, SELF_DESTRUCT_NOTIFICATION_SECONDS } from 'components/AchievementToasts/preference'
 import Button, { ButtonContent } from 'components/Button'
+import { getPageHelp } from 'game/missions'
 import { NavGroupTabs, isProgressPage, progressViews } from 'components/AppMenu'
-import { ACHIEVEMENTS_FEATURE, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
+import { ACHIEVEMENTS_FEATURE, COMPUTE_MERGE_BOUNDARIES, SECRET_FLASHBANG_HOURS, SECRET_NIGHT_OWL_HOURS, SECRET_TEAR_ONE_LEAKS, TIER_DEFINITIONS } from 'game/layers'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import { CONFIRM_CANCELLED_EVENT, trackNativeConfirm } from 'components/ConfirmDialog'
-import AppNav from 'components/AppNav'
+import AppNav, { UtilityNav } from 'components/AppNav'
 import NotchCurrencies from 'components/NotchCurrencies'
 import { useNotchShoulders } from 'pages/MainPage/balancesLayout'
-import { groupForPage, IOS_NAV_GROUPS, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
+import { groupForPage, nextGroupPage, visibleNavGroups } from 'components/AppNav/groups'
 import AppLayout from 'components/AppLayout'
 import { useFactoryInversion } from 'components/FactoryInversion/useFactoryInversion'
 import { FOLDABLE_MEDIA, FOLDABLE_WIDE_MIN, getCompanionPage, getRailInset, hasIPadDetailLayout, isIPadDevice, loadNavSide, PAGE_LABELS, saveNavSide } from 'components/AppLayout/panes'
@@ -36,10 +37,10 @@ import IncompatibleSaveNotice from 'components/IncompatibleSaveNotice'
 import WhatsNew from 'components/WhatsNew'
 import ByteFoundryPage, { IntroPingButton } from 'pages/ByteFoundryPage'
 import ComputeFlopsPage from 'pages/ComputeFlopsPage'
-import ComputePage from 'pages/ComputePage'
+import ComputePage, { NativePowerPage } from 'pages/ComputePage'
 import DevModePage, { DevDock } from 'virtual:tens-dev-page'
 import MainPage from 'pages/MainPage'
-import { formatBitsInNearestUnit, getActiveChallenge, getLifetimePurges, getTierCost, getTierSpendableAmount, isTierUnlocked, isAchievementConditionMet, isAchievementEarned, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
+import { formatBitsInNearestUnit, getActiveChallenge, getLifetimePurges, getTierCost, getTierSpendableAmount, isTierUnlocked, isAchievementConditionMet, isAchievementEarned, isBuyMaxUnlocked, isComputeCoreConversionUnlocked, isChallengesPageRevealed, isComputeFlopsPageRevealed, isDailyChallengesAvailable, isEraEligible, isPerksPageRevealed, isProductionFrozen, isSleepModeCapRaisable } from 'game/engine'
 import { getLakeAttentionDetails, getNavAttentionDetails, mergeNavAttention } from 'game/navAttention'
 import { useIncrementalGame } from 'game/useIncrementalGame'
 import { buildResetActiveSlotConfirmMessage, loadThemePreference, loadThemeStyle, saveThemePreference, saveThemeStyle } from 'game/storage'
@@ -219,8 +220,8 @@ const SandboxBar = styled.aside`
   z-index: 30;
 `
 
-function App() {
-  const game = useIncrementalGame()
+function App({ onlineSession = null, onlineView = null, onlineAccount = null } = {}) {
+  const game = useIncrementalGame({ onlineSession, onlineView })
   // Dev builds label crash reports by save, so Sentry separates dev-save experiments from real play. Set during
   // render (not in an effect) so a crash while the newly selected save renders already carries its tag.
   if (DEV_MODE_ENABLED) getErrorReporter().setTag('dev_save', game.devModeActive ? 'on' : 'off')
@@ -256,21 +257,39 @@ function App() {
   }
   const [revealingFirstPing, setRevealingFirstPing] = useState(false)
   const firstPingPressed = useRef(false)
+  const canonicalFirstPingPending = useRef(false)
   const showingFirstPing = awaitingFirstPing || revealingFirstPing
   const firstPing = () => {
     if (!awaitingFirstPing || firstPingPressed.current) return
     firstPingPressed.current = true
     passOpeningPingFocus.current = document.activeElement === pingButton.current
-    setRevealingFirstPing(true)
-    game.actions.tapIntroBit()
+    if (game.onlineAuthoritative) {
+      // The 0→1 animation is a successful game mutation, not an optimistic
+      // loading indicator. Never show it until actual canonical progress ack.
+      canonicalFirstPingPending.current = true
+      if (!game.actions.tapIntroBit()) {
+        canonicalFirstPingPending.current = false
+        firstPingPressed.current = false
+      }
+    } else {
+      setRevealingFirstPing(true)
+      game.actions.tapIntroBit()
+    }
   }
+  useLayoutEffect(() => {
+    if (!game.onlineAuthoritative || !canonicalFirstPingPending.current ||
+        onlineView?.status !== 'ready') return
+    canonicalFirstPingPending.current = false
+    if (intro.bits > 0 && !awaitingFirstPing) setRevealingFirstPing(true)
+    else firstPingPressed.current = false
+  }, [game.onlineAuthoritative, onlineView?.status, intro.bits, awaitingFirstPing])
   useEffect(() => {
     if (!revealingFirstPing) return undefined
     const timeout = setTimeout(() => setRevealingFirstPing(false), FIRST_PING_REVEAL_MS)
     return () => clearTimeout(timeout)
   }, [revealingFirstPing])
   useEffect(() => {
-    if (awaitingFirstPing && !revealingFirstPing) firstPingPressed.current = false
+    if (awaitingFirstPing && !revealingFirstPing && !canonicalFirstPingPending.current) firstPingPressed.current = false
   }, [awaitingFirstPing, revealingFirstPing])
   const [achievementGestures, setAchievementGestures] = useState(loadAchievementGestures)
   const changeAchievementGesture = (gesture, enabled) => {
@@ -297,7 +316,7 @@ function App() {
   const [navSide, setNavSide] = useState(loadNavSide)
   const bookFold = useSyncExternalStore(subscribeToBookFold, isBookFold, () => false)
   const maskedHinge = useMaskedHinge(bookFold && !iPad)
-  const inlinePower = iPad || Capacitor.getPlatform() === 'ios'
+  const nativeFirmwareScreens = iPad || Capacitor.getPlatform() === 'ios'
   const [navClearance, setNavClearance] = useState(null)
   const viewport = useViewportLayout()
   const rail = viewport.layoutClass !== 'compact'
@@ -340,6 +359,8 @@ function App() {
   // Utilities are available from the first launch, including during the mandatory gate.
   const showTiers = mainGameUnlocked
   const showPerks = mainGameUnlocked && isPerksPageRevealed(game.state)
+  const cycleFirmware = (game.state.purge?.count ?? 0) >= 1 || (game.state.era?.count ?? 0) >= 1 ||
+    (isBuyMaxUnlocked(game.state) && COMPUTE_MERGE_BOUNDARIES.some(boundary => game.state.intro?.[boundary.autoFlagField]))
   const showHyperscale = mainGameUnlocked && !getActiveChallenge(game.state)
     && isAchievementConditionMet(game.state, { kind: 'rebootReached' })
   const showChallenges = mainGameUnlocked && isChallengesPageRevealed(game.state)
@@ -347,10 +368,11 @@ function App() {
   const showArena = SPRINTS_ENABLED && arenaUnlocked
   const allowMinuteBots = (DEV_MODE_ENABLED || MULTIPLAYER_PLATFORM === 'ios') && !game.devModeActive
   const showMinute = MIN_IT_ENABLED && arenaUnlocked && !game.sandboxActive &&
-    (DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
+    (game.onlineAuthoritative ? Boolean(onlineAccount && !game.devModeActive && (allowMinuteBots || minuteFriendsAvailable)) :
+      DEV_MODE_ENABLED || (!game.devModeActive && minuteFriendsAvailable) || allowMinuteBots)
 
   const unavailable = new Set([
-    (!showBoosters || inlinePower) && 'boosters',
+    !showBoosters && 'boosters',
     !showComputeFlops && 'compute',
     !showHyperscale && 'hyperscale',
     !showTiers && 'game',
@@ -365,7 +387,7 @@ function App() {
   const available = new Set(Object.keys(PAGE_LABELS).filter(id => !unavailable.has(id)))
   const currentPage = showingFoundry ? 'foundry' : available.has(page) ? page : mainGameUnlocked ? 'game' : 'foundry'
   const iPadDetail = hasIPadDetailLayout(currentPage, iPad)
-  const compactGroups = rail ? null : visibleNavGroups(available, inlinePower ? IOS_NAV_GROUPS : undefined)
+  const compactGroups = rail ? null : visibleNavGroups(available)
   const compactGroupID = compactGroups ? groupForPage(currentPage, compactGroups)?.id : undefined
   const compactGroup = compactGroups?.find(group => group.id === compactGroupID)
   const lastGroupPages = useRef({})
@@ -391,7 +413,7 @@ function App() {
     visitedNav.current = new Set()
   }, [sessionEpoch])
   // Web crawler (secret): every menu destination (Dev Mode aside) visited this session, as a page or a utility sheet.
-  const navIds = ['foundry', showBoosters && !inlinePower && 'boosters', showComputeFlops && 'compute', showHyperscale && 'hyperscale', showTiers && 'game', showPerks && 'perks',
+  const navIds = ['foundry', showBoosters && 'boosters', showComputeFlops && 'compute', showHyperscale && 'hyperscale', showTiers && 'game', showPerks && 'perks',
     showChallenges && 'challenges', showArena && 'arena', 'progress', 'stats', 'info', 'settings'].filter(Boolean)
   const markVisited = destination => {
     visitedNav.current.add(isProgressPage(destination) ? 'progress' : destination)
@@ -443,11 +465,10 @@ function App() {
   const powerEntryNonce = useRef(0)
   const navigate = (destination, { boostTierIndex } = {}) => {
     setManualFocus(null)
-    const toInlinePower = inlinePower && destination === 'boosters' && showBoosters
-    const target = destination === 'storage' || toInlinePower ? 'foundry' : destination
+    const target = destination === 'storage' ? 'foundry' : destination
     if (!available.has(target)) return
-    setPowerEntry(toInlinePower || (target === 'boosters' && boostTierIndex != null)
-      ? { tierIndex: boostTierIndex ?? 1, nonce: ++powerEntryNonce.current }
+    setPowerEntry(target === 'boosters' && boostTierIndex != null
+      ? { tierIndex: boostTierIndex, nonce: ++powerEntryNonce.current }
       : null)
     markVisited(target)
     if (target === 'foundry') setFoundryFocusNonce(n => n + 1)
@@ -456,7 +477,7 @@ function App() {
 
   const selectNavPage = nextPage => {
     if (compactGroups) {
-      if (inlinePower && nextPage === 'perks' && currentPage === 'perks' && pageTabs.current) {
+      if (cycleFirmware && nextPage === 'perks' && currentPage === 'perks' && pageTabs.current) {
         pageTabs.current.cycleTab()
         return
       }
@@ -485,18 +506,26 @@ function App() {
     setSandboxExitFailed(!result.ok)
   }
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (isProductionFrozen(game.state)) return
-    if (!window.confirm(buildResetActiveSlotConfirmMessage(game.sandboxActive))) return
-    if (game.resetGame()?.ok === false) {
-      window.alert('Could not disconnect local sync before resetting. Your progress has not been reset.')
+    const message = game.onlineAuthoritative && !game.devModeActive && !game.sandboxActive
+      ? 'Erase the current online game on all devices and start over from the Byte Foundry?\n\nOther game slots and account-level attempts are kept. This cannot be undone.'
+      : game.devModeActive && game.onlineAuthoritative ? 'Reset only the detached Dev experiment? Your online game is kept.'
+        : buildResetActiveSlotConfirmMessage(game.sandboxActive)
+    if (!window.confirm(message)) return
+    const result = game.onlineAuthoritative ? await game.resetGame() : game.resetGame()
+    if (result?.ok === false) {
+      window.alert(game.onlineAuthoritative
+        ? (result.pending ? 'The reset is awaiting online verification. Reconnect before repeating it.'
+          : 'The online save is busy or unavailable. No reset was requested.')
+        : 'Could not disconnect local sync before resetting. Your progress has not been reset.')
       return
     }
     setPage('game')
   }
 
   const { requestReset: requestSettingsReset, dialog: settingsResetDialog } = useResetConfirmation(
-    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.state.era?.count,
+    [currentPage, game.savesMeta?.activeSlotId, game.sandboxActive, game.devModeActive, game.state.era?.count,
       game.state.purge.count, game.state.scaleUpCount, game.state.overclockLastClaimCompletedLevels,
       getActiveChallenge(game.state)?.id, isProductionFrozen(game.state)].join(':'),
   )
@@ -609,7 +638,7 @@ function App() {
     capabilities: {
       rewardedAds: !isolatedSave && monetization.adsAvailable,
       store: !isolatedSave && monetization.iapAvailable,
-      cloudSave: !isolatedSave && CLOUD_SAVE_ENABLED,
+      cloudSave: !game.onlineAuthoritative && !isolatedSave && CLOUD_SAVE_ENABLED,
     },
   }
   const guideEpoch = game.achievementBaseline.epoch
@@ -620,7 +649,6 @@ function App() {
   const canAutoGuide = !showingFirstPing && !game.devModeActive && guidePage !== 'dev' &&
     !(factoryChallenge && guidePage === 'game')
   const guidePages = new Set([guidePage])
-  if (inlinePower && guidePage === 'foundry' && showBoosters) guidePages.add('boosters')
   if (secondary) guidePages.add(secondary)
   if (factoryChallenge) guidePages.delete('game')
   const hasPurged = getLifetimePurges(game.state) > 0 || game.state.era?.count > 0
@@ -713,18 +741,20 @@ function App() {
       )
     } else switch (id) {
       case 'foundry':
-        content = <ByteFoundryPage showMission={primary && !swipePreview} onIntroPingMount={primary && !swipePreview ? focusFoundryPing : undefined} onOpenFactory={() => navigate('game')} inlinePower={inlinePower} iPadLayout={iPad} showPower={showBoosters} powerEntry={inlinePower && primary && !swipePreview ? powerEntry : undefined} onOpenPower={!inlinePower && showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <ByteFoundryPage showMission={primary && !swipePreview} onIntroPingMount={primary && !swipePreview ? focusFoundryPing : undefined} onOpenFactory={() => navigate('game')} inlinePower={nativeFirmwareScreens} iPadLayout={iPad} showPower={false} onOpenPower={showBoosters && !swipePreview ? boostTierIndex => navigate('boosters', { boostTierIndex }) : undefined} focusNonce={swipePreview ? undefined : foundryFocusNonce} game={game} showOfflineProgress={primary && !swipePreview} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'info':
         content = <InfoPage focus={swipePreview ? null : manualFocus} game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
-      case 'boosters':
-        content = <ComputePage
+      case 'boosters': {
+        const PowerPage = nativeFirmwareScreens ? NativePowerPage : ComputePage
+        content = <PowerPage
           key={primary && !swipePreview ? powerEntry?.nonce : undefined}
           game={game}
           requestedBoostTierIndex={primary && !swipePreview ? powerEntry?.tierIndex : undefined}
         />
         break
+      }
       case 'compute':
         content = <ComputeFlopsPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
@@ -732,7 +762,7 @@ function App() {
         content = <HyperscalePage game={game} rebootIntroPending={needsFullGuide} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'perks':
-        content = <PerksPage onTabChange={showDev && !swipePreview && primary ? setDevFirmwareTab : undefined} game={game} fullScreens={inlinePower} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
+        content = <PerksPage onTabChange={showDev && !swipePreview && primary ? setDevFirmwareTab : undefined} game={game} fullScreens={nativeFirmwareScreens} ref={primary && !swipePreview ? pageTabs : undefined} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'challenges':
         content = <ChallengesPage game={game} />
@@ -741,7 +771,7 @@ function App() {
         content = <ArenaPage game={game} tabletSinglePage={rail && iPadDetail && primary && !swipePreview} />
         break
       case 'minute':
-        content = <MinutePage game={game} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
+        content = <MinutePage game={game} onlineAccount={onlineAccount} onlineSession={onlineSession} allowBots={allowMinuteBots} eventHaptics={haptics.supported && haptics.events} onRoundChange={primary && !swipePreview ? setMinuteRoundActive : undefined} />
         break
       case 'milestones':
         content = <MilestonesPage game={game} onNavigate={swipePreview ? undefined : navigate} />
@@ -761,7 +791,7 @@ function App() {
         break
       case 'settings':
         content = (
-          <SettingsPage
+          <SettingsPage onlineAccount={onlineAccount}
             iCloudSync={iCloudSync}
             achievementGestures={achievementGestures}
             onAchievementGestureChange={changeAchievementGesture}
@@ -795,6 +825,7 @@ function App() {
       <NavGroupTabs
         group={compactGroup}
         titleIconAction={factoryTitleAction}
+        help={needsFullGuide ? undefined : getPageHelp(id, game.state)}
         currentPage={id}
         onNavigate={navigate}
         wideProgress={rail && isProgressPage(id)}
@@ -806,8 +837,8 @@ function App() {
     return <ScopedThemeProvider theme={id === 'darkweb' ? withDarkWebColors : keepTheme}>{paneView}</ScopedThemeProvider>
   }
 
-  const navAttention = getNavAttentionDetails(game.state)
-  if (inlinePower) navAttention.foundry = mergeNavAttention({ ...navAttention, lakes: getLakeAttentionDetails(game.state) }, ['foundry', 'lakes', 'boosters'])
+  const navAttention = getNavAttentionDetails(game.state, game.onlineTimeMs)
+  if (nativeFirmwareScreens) navAttention.foundry = mergeNavAttention({ ...navAttention, lakes: getLakeAttentionDetails(game.state) }, ['foundry', 'lakes'])
 
   return (
     <ThemeProvider mode={themeMode} themeStyle={appliedThemeStyle}>
@@ -855,7 +886,7 @@ function App() {
               <Button disabled={sandboxExitPending} onClick={() => exitSandbox()} type="button" variant="primary">
                 <ButtonContent>Exit Sandbox</ButtonContent>
               </Button>
-              {sandboxExitFailed && (
+              {(sandboxExitFailed || game.sandboxSaveError) && (
                 <>
                   <span role="status">Could not keep your latest Sandbox progress.</span>
                   <Button disabled={sandboxExitPending} onClick={() => exitSandbox(true)} type="button" variant="ghost">
@@ -864,6 +895,11 @@ function App() {
                 </>
               )}
             </SandboxBar>
+          )}
+          utilityNavigation={!rail && !minuteRoundActive && (
+            <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
+              <UtilityNav currentPage={currentPage} onNavigate={navigate} showDev={showDev} />
+            </ScopedThemeProvider>
           )}
           navigation={!minuteRoundActive && (
             <ScopedThemeProvider theme={currentPage === 'darkweb' ? withDarkWebColors : keepTheme}>
@@ -874,14 +910,16 @@ function App() {
                 darkWeb={currentPage === 'darkweb'}
                 groups={compactGroups}
                 onNavigate={selectNavPage}
+                onUtilityNavigate={navigate}
                 rail={rail}
                 railSide={railSide}
                 railLabels={railLabels}
-                showBoosters={showBoosters && !inlinePower}
+                showBoosters={showBoosters}
                 showComputeFlops={showComputeFlops}
                 showHyperscale={showHyperscale}
                 showDev={showDev}
                 showPerks={showPerks}
+                cycleFirmware={cycleFirmware}
                 showChallenges={showChallenges}
                 showArena={showArena}
                 showMinute={showMinute}

@@ -39,7 +39,7 @@ const ArenaPage = ({ game, tabletSinglePage = false }) => {
     <SidePanelLayout defaultId={defaultId} enabled={tabletSinglePage && !runView} label="Sprint details" placeholder="Pick a Sprint to see its details.">
       <RootDiv>
         <PageHeader title="Sprints" />
-        <SprintsTab actions={game.actions} state={game.state} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />
+        <SprintsTab actions={game.actions} state={game.state} onlineTimeMs={game.onlineTimeMs} afterSprints={ranksNote} onPick={setPicked} onRunViewChange={setRunView} />
       </RootDiv>
     </SidePanelLayout>
   )

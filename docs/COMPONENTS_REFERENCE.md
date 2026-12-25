@@ -7,19 +7,9 @@ state each is currently in.
 
 ## `AppNav/index.jsx`
 
-Compact layout uses a fixed five-group navigation bar. Tapping the same tab again cycles its available screens. Android styles the shared bar for its platform; iOS uses a UIKit tab bar backed by the same groups and actions (see [native apps](NATIVE_APPS_REFERENCE.md)).
+Compact layout uses five fixed gameplay groups: **Systems** (Foundry → Power → Factory → Compute → Hyperscale), **Firmware**, **Challenges** (Factory Challenges and solo Sprints), **Progress**, and **Arena** (competitive Min It). Tapping the same group cycles its unlocked screens; reopening a group remembers the last eligible screen. Android styles the shared bar for its platform; iOS uses the native UIKit bar with the same registry. Arena is visually emphasized in the HTML bar.
 
-Expanded rail destinations in progression order: **Foundry** (`open byte foundry`) →
-**Power** (`open power`, page id `'boosters'`, once `isComputeCoreConversionUnlocked`) →
-**Compute** (`open compute`, page id `'compute'`, once `isComputeFlopsPageRevealed`) →
-**Factory** (`open byte factory`, page id `'game'`, only once `mainGameUnlocked`) → **Firmware**
-(`open upgrades`, once revealed) → **Challenges** (`open challenges`, after the first Purge) →
-**Arena** (`open arena`, page id `'arena'`, once `isDailyChallengesAvailable`) →
-**Progress** (`open progress`) → **Stats** (`open stats`) → **Manual** (`open manual`) →
-**Settings** (`open settings`). These four destinations are always available. **Dev Mode** is appended
-in dev builds and hidden in Sandbox. Storage is
-**not** a top-level item — it lives under Foundry as continuous Data Stream + Disk sections on the
-same screen.
+The expanded rail opens direct destinations: Foundry (`open byte foundry`), Power (`open power`), Factory (`open byte factory`), Compute (`open compute`), Hyperscale, Firmware (`open upgrades`), Factory Challenges (`open challenges`), Sprints (`open sprints`, stable page ID `'arena'`), Progress, Stats, Arena (`open Min It`, stable page ID `'minute'`). Existing progression gates are unchanged. Settings and Manual have direct utility controls outside the compact gameplay bar and in the fixed rail footer; Dev Mode is internal-only and unavailable inside Sandbox. Storage remains within Foundry, not a separate page.
 Active item uses `aria-current="page"` plus accent/surface styling from theme tokens. Exports
 `APP_NAV_BOTTOM_PAD` so `App.jsx`'s `PageShell` can reserve the same clearance the fixed bar
 occupies (including `env(safe-area-inset-bottom)`). Takes `{ currentPage, onNavigate,
@@ -63,7 +53,7 @@ component for rows rendered in a loop. Used by SettingsPage, InfoPage (Manual), 
 
 ## `PageHeader/index.jsx`
 
-The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children })`: centered
+The one page-header structure (Challenges' layout). `PageHeader({ title, icon, hidden, children, iconAction, help })` (`help`: `[term, explanation]` pairs; renders a "?" button named "How it works" in the header's top-right corner, also when the title is hidden, opening the list in `SpeedDetailsPopover`; the Byte Foundry and Byte Factory use it. The pairs come from `getPageHelp(page, state)` in `game/missions.js`; under a shared group header `App` passes them to `NavGroupTabs`, whose header draws the "?" in place of the nested page): centered
 `font.display` 1.5rem h1 (`PageTitle`), children below (use `PageSubtitle` for a muted line); `hidden` keeps
 the h1 screen-reader-only when a bar owns the top in an ungrouped layout. A standalone compact view keeps its heading visible so a status bar cannot hide the current screen name. Inside `NestedPageContext` (Progress) the
 title renders as an SR-only h2 so it never repeats the parent's. `PageTabs({ label, tabs, value, onChange,
@@ -206,9 +196,9 @@ and reveal, when opened, their three `DiskArrayRow`s followed by that pool's own
 block (`bare`, `tierIndex={poolIndex}`) — each pool's Lake lives inside that pool's own card,
 directly below its disks, not in a separate panel after all the pool cards.
 
-**`LeadIcon`** (`components/LeadIcon/index.js`) — styled `span`, always `aria-hidden`, wrapping a line's leading emoji in a fixed 1rem box (0.75rem glyph, 0.25rem right margin). Every leading icon on a Foundry tile (Data Stream / pool / Data Lake / Upgrading title, the 📦/⚡ second line, the lake's 🏷️ cost) uses it so the text after the icon starts at the same x on both lines. Put it inside the first text span of a flex title so the container's `gap` doesn't add to its spacing.
+**`LeadIcon`** (`components/LeadIcon/index.js`) — styled `span`, always `aria-hidden`, wrapping a line's leading emoji in a fixed 1rem box (0.75rem glyph, 0.25rem right margin). Every leading icon on a Foundry tile (Data Stream / pool / Data Lake / Upgrading title, the 🌊/📶 second line, the lake's 🏷️ cost) uses it so the text after the icon starts at the same x on both lines. Put it inside the first text span of a flex title so the container's `gap` doesn't add to its spacing.
 
-**`SpeedDetailsPopover`** (`components/SpeedDetailsPopover/index.jsx`) — `{ anchorRef, id, onClose, title, rows: [{ label, value }], note? }`. Rendered by the caller only while open; portals a `role="dialog"` panel to `<body>`, fixed just below the anchor and right-aligned to it (right edge clamped 8px from the viewport; flips above the anchor when it would overflow the bottom, else clamps to the viewport; re-measured every render). Opening moves focus to the panel (`preventScroll`); closing returns focus to the anchor if focus was inside. It calls `onClose` on a pointer press outside both the panel and the anchor (the anchor's own click toggles), any wheel, touch-move or scroll whose target is outside the panel (including over the anchor), Escape, or a window resize. Clicks inside stop propagation so they never reach the anchor's React ancestors.
+**`SpeedDetailsPopover`** (`components/SpeedDetailsPopover/index.jsx`) — `{ anchorRef, id, onClose, title, rows: [{ label, value }], note?, children? }` (`children` replaces the rows). Rendered by the caller only while open; portals a `role="dialog"` panel to `<body>`, fixed just below the anchor and right-aligned to it (right edge clamped 8px from the viewport; flips above the anchor when it would overflow the bottom, else clamps to the viewport; re-measured every render). Opening moves focus to the panel (`preventScroll`); closing returns focus to the anchor if focus was inside. It calls `onClose` on a pointer press outside both the panel and the anchor (the anchor's own click toggles), any wheel, touch-move or scroll whose target is outside the panel (including over the anchor), Escape, or a window resize. Clicks inside stop propagation so they never reach the anchor's React ancestors.
 
 `DataLakePanel` (`bare tierIndex={poolIndex}`; optional `section="header"`/`"body"` splits the title+stats rows from the fill tile/squares, a collapsed pool card renders `header` — its big centered text is the next Booster's affordability — `getDataLakeBoosterProgressPercent`, e.g. "87%" — above a thin `ThinProgressBar` of that same percentage, reused by ByteFoundryPage's running-upgrade tile; the real lake balance shows only in the expanded header, whose header also keeps its thin bar (#1142) and whose body renders the filled 1-unit buffer pill, an in-flight transfer caption + thin bar, and ×1/×10/×100/×1000 disk squares in the pool's fixed unit) renders one lake as a single self-contained block —
 not a labelled table row: a header row pairing the lake's title ("`<symbol>` Lake", e.g. "KB Lake" —

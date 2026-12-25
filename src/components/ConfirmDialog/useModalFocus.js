@@ -21,7 +21,7 @@ export function useModalFocus({ active, modalRef, initialFocusRef, onEscape, rem
     const opener = owner.activeElement
     const supportsModalSelector = ownerWindow?.CSS?.supports?.('selector(:modal)')
     const isTop = () => {
-      if (managedModals.at(-1) !== modal) return false
+      if (managedModals.at(-1) !== modal || modal.closest('[inert]')) return false
       // A native top-layer dialog can appear above a custom one. Leave that
       // dialog alone, but still manage a custom confirmation *inside* it.
       const nativeModal = supportsModalSelector && owner.activeElement?.closest('dialog:modal')
@@ -35,7 +35,7 @@ export function useModalFocus({ active, modalRef, initialFocusRef, onEscape, rem
     }
 
     managedModals.push(modal)
-    focusInitial()
+    if (!modal.closest('[inert]')) focusInitial()
     const onFocusIn = event => {
       if (isTop() && !modal.contains(event.target)) focusInitial()
     }

@@ -5,13 +5,13 @@ import { formatChallengeGoal, getChallengeBeneficiary } from 'game/challengeUi'
 import Button, { ButtonContent, ButtonIcon, ButtonLabel, VisuallyHidden } from 'components/Button'
 import Money from 'components/Money'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
-import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getLifetimePurges, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
-import { BITS_PER_BYTE, BYTES_ID, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
+import { getAchievementProductionMultiplier, formatAmount, formatBytes, formatCurrency, getMoneyPerSecond, formatMoneyBalance, getEffectiveTierTickSpeedSeconds, getGlobalTickspeedMultiplierCost, getGlobalTickspeedMultiplierCostBits, getGlobalTickspeedProductionMultiplier, isGlobalTickspeedAffordable, getLastTierXpTickspeedMinConsumption, getLastTierXpTickspeedMultiplier, getBarScaleCostBits, getCostScaledBytePowerFraction, getOverclockLevel, getOverclockMultiplier, getOverclockRequirement, getPrestigePointsAwarded, getPurgeGoalBits, getLifetimePurges, getActiveChallenge, getComputeBoostLanes, getChallengeTier, getChallengeProductionMultiplier, getChallengeClockSpeedMultiplier, getChallengeClockSpeedStep, getScaleUpStepMultiplier, isTierTickspeedBlockedByChallenge, getEffectiveLastTier, isChallengeCompleted, getPlaytimeProductionMultiplier, getPrestigeProductionMultiplier, isPrestigeSpeedBonusUnlocked, getPurgePercent, getPurchaseBlockSize, getPurchaseMilestoneMultiplier, getLevelMultiplierBase, getScaleUpRequirement, getScaleUpTargetTier, getTierScaleUpMultiplier, getFirstRunMultiplier, isFirstFactoryRun, getTierTickspeedRequirement, getTierTickspeedSpend, getTickspeedProductionMultiplier, getTierAffordableQuantity, getTierPurchasedCount, getTierQuantityCost, getTierSpendableAmount, getTierMaxLevelsPreview, hasPurchasedRestageTier, isBuyMaxUnlocked, isGlobalTickspeedMultiplierUnlocked, isLastTierTickspeedXpUnlocked, isProductionFrozen, isScaleUpRevealed, isTierUnlocked, isOverflowModeUnlocked, isSleepModeCapRaisable } from 'game/engine'
+import { BITS_PER_BYTE, BYTES_ID, FIRST_RUN_PRODUCTION_MULTIPLIER, getTierBaseTickSpeedSeconds, GLOBAL_TICKSPEED_PRODUCTION_STEP, MONEY_ID, OVERCLOCK_MULTIPLIER_STEP, PLAYTIME_BONUS_UNLOCK_COST, PRESTIGE_SPEED_BONUS_UNLOCK_COST, PURGE_THRESHOLD, RESOURCE_SYMBOL, TIER_DEFINITIONS } from 'game/layers'
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
-import { getProgressionMission } from 'game/missions'
+import { getPageHelp, getProgressionMission } from 'game/missions'
 import { useResetConfirmation } from 'components/ResetConfirmation'
 import PageHeader from 'components/PageHeader'
 import ItemDetails from 'components/ItemDetails'
@@ -19,6 +19,8 @@ import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scro
 import {
   RootDiv,
   TierList,
+  TierColumns,
+  FirstRunNote,
   reveal,
   TierLine,
   CardEffect,
@@ -103,6 +105,9 @@ const formatBonusOrMultiplier = (multiplier, { precise = false } = {}) =>
   multiplier >= 2
     ? `${formatRate(multiplier)}x`
     : `+${precise ? formatGlobalTickspeedBonusPercent(multiplier) : formatBonusPercent(multiplier)}%`
+
+// One unit only ("45s", "3m", "2h"), so it fits beside the level count on a phone's Buy button.
+const formatShortWait = seconds => seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.ceil(seconds / 60)}m` : `${Math.ceil(seconds / 3600)}h`
 
 const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, showMission = true, factoryTitleAction, onOpenHyperscale, hasNotchBalances = false, resetPreview = false }) => {
   const detailsPrefix = useId()
@@ -260,6 +265,8 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
   const hideScreenTitle = Boolean(activeChallenge) || showTopPurgeBar || Boolean(game.goal)
     || getComputeBoostLanes(state.intro ?? {}).length > 0
   const lastTier = getEffectiveLastTier(state)
+  // What a locked Buy is waiting on.
+  const incomePerSecond = getMoneyPerSecond(state)
   const lastTierLevel = state.purchaseLevels?.[lastTier.id] ?? 1
   const lastTierUnlocked = isTierUnlocked(state)(lastTier)
 
@@ -557,7 +564,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </PurgeProgressBar>}
 
-      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
+      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} help={getPageHelp('game', state)} />
 
       {onOpenHyperscale && !activeChallenge && !game.goal &&
         <Button type="button" variant="prestige" onClick={onOpenHyperscale}>⏻ Reboot</Button>}
@@ -792,6 +799,17 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
       </SpeedCardsRow>
       )}
 
+      {isFirstFactoryRun(state) && (
+        <FirstRunNote>🚀 First run: Kilobytes make ×{FIRST_RUN_PRODUCTION_MULTIPLIER} until your first Scale Up, which doubles the normal rate.</FirstRunNote>
+      )}
+
+      {/* Names the two buttons on every tier row below. */}
+      <TierColumns aria-hidden="true" $tabletSinglePage={tabletSinglePage}>
+        <span>Tier · owned</span>
+        <span>Speed up</span>
+        <span>Buy · levels done</span>
+      </TierColumns>
+
       <TierList $tabletSinglePage={tabletSinglePage}>
         {TIER_DEFINITIONS.map((tier, tierIndex) => {
           const unlocked = isTierUnlocked(state)(tier)
@@ -843,7 +861,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           // preview could show a fraction that never actually lands.
           const milestoneMultiplier = getPurchaseMilestoneMultiplier(tierLevel, getLevelMultiplierBase(state))
           const tierScaleUpMultiplier = getTierScaleUpMultiplier(state, tier.id)
-          const production = Math.floor(owned * prestigeBonus * achievementBonus * tierScaleUpMultiplier * milestoneMultiplier * getChallengeProductionMultiplier(state, tier.id))
+          const production = Math.floor(owned * prestigeBonus * achievementBonus * tierScaleUpMultiplier * getFirstRunMultiplier(state, tier.id) * milestoneMultiplier * getChallengeProductionMultiplier(state, tier.id))
           const productionText = tier.producesResourceId === MONEY_ID
             ? formatCurrency(production)
             : tier.producesResourceId === BYTES_ID
@@ -884,6 +902,11 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           const tickspeedVisibleLabel = `⚙ ${formatCost(tickspeedCost, tier.id)}`
           // Live "how close am I" meter for the tickspeed button, even while disabled.
           const tickspeedProgressPercent = progressPercent(resources, tickspeedRequirement)
+          // A greyed Buy button says how long until it is affordable, so waiting never reads as broken.
+          const shortfall = displayCost - costResource
+          const waitText = !canAfford && !isFrozen && shortfall > 0 && incomePerSecond > 0 && shortfall / incomePerSecond < 86400
+            ? formatShortWait(Math.ceil(shortfall / incomePerSecond))
+            : null
           const accent = theme.tierAccents[tierIndex % theme.tierAccents.length]
           const isDetailsOpen = openTierDetailIds.has(tier.id)
           const detailsId = `${detailsPrefix}-${tier.id}-details`
@@ -971,7 +994,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
                 $secondaryProgress={availablePercent}
                 $pulse={canAfford}
               >
-                <BuyButtonIcon>🛒 {formatAmount(completedLevels)}{buyLevelQuantityText && <BuyLevelExtra>{buyLevelQuantityText}</BuyLevelExtra>}</BuyButtonIcon>
+                <BuyButtonIcon>🛒 {formatAmount(completedLevels)}{buyLevelQuantityText && <BuyLevelExtra>{buyLevelQuantityText}</BuyLevelExtra>}{waitText && ` ⏳${waitText}`}</BuyButtonIcon>
                 <BuyButtonCostLabel>{formatCurrency(maxLevelsPreview.levels > 0 ? (maxLevelsPreview.partialQuantity > 0 ? maxLevelsPreview.partialCost : maxLevelsPreview.lastLevelCost) : displayCost)}</BuyButtonCostLabel>
                 <VisuallyHidden
                   role="progressbar"

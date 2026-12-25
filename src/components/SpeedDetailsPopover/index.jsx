@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAppPortalHost } from 'components/AppPortalHost'
 import styled from 'styled-components'
 
-// Non-modal details popover anchored under a clicked speed figure. Portaled to <body> with fixed
+// Non-modal details popover anchored under a clicked speed figure or the page header's "?" button (children). Portaled to <body> with fixed
 // positioning so no tile's stacking/pointer-events rules clip it. Closes on any pointer press or
 // scroll/wheel/touch-move outside itself, Escape, or a resize; the anchor's own click toggles it, so
 // a press on the anchor is not treated as "outside" (a scroll gesture over it is).
 const Panel = styled.div`
   position: fixed;
-  z-index: 60;
+  /* Above the Factory's sticky balances (100), below notices (850+), toasts and dialogs. */
+  z-index: 800;
   width: 17rem;
   max-width: calc(var(--tens-fixed-width, 100vw) - 16px);
   box-sizing: border-box;
@@ -62,7 +64,8 @@ const Note = styled.p`
 const VIEWPORT_GUTTER = 8
 const ANCHOR_GAP = 6
 
-const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
+const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note, children }) => {
+  const portalHost = useAppPortalHost()
   const panelRef = useRef(null)
   const [position, setPosition] = useState(null)
 
@@ -99,31 +102,33 @@ const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
   }, [anchorRef])
 
   useEffect(() => {
+    const paused = () => Boolean(panelRef.current?.closest('[inert]'))
     const inPanel = target => panelRef.current?.contains(target)
     // A press on the anchor is left to the anchor's own toggle click.
     const closeOnPress = event => {
-      if (!inPanel(event.target) && !anchorRef.current?.contains(event.target)) onClose()
+      if (!paused() && !inPanel(event.target) && !anchorRef.current?.contains(event.target)) onClose()
     }
     // Any scroll gesture or scroll event outside the panel (a page scroll targets document).
     const closeOnScroll = event => {
-      if (!inPanel(event.target)) onClose()
+      if (!paused() && !inPanel(event.target)) onClose()
     }
     const closeOnEscape = event => {
-      if (event.key === 'Escape') onClose()
+      if (!paused() && event.key === 'Escape') onClose()
     }
     document.addEventListener('pointerdown', closeOnPress, true)
     document.addEventListener('wheel', closeOnScroll, { capture: true, passive: true })
     document.addEventListener('touchmove', closeOnScroll, { capture: true, passive: true })
     document.addEventListener('scroll', closeOnScroll, true)
     document.addEventListener('keydown', closeOnEscape)
-    window.addEventListener('resize', onClose)
+    const closeOnResize = () => { if (!paused()) onClose() }
+    window.addEventListener('resize', closeOnResize)
     return () => {
       document.removeEventListener('pointerdown', closeOnPress, true)
       document.removeEventListener('wheel', closeOnScroll, { capture: true })
       document.removeEventListener('touchmove', closeOnScroll, { capture: true })
       document.removeEventListener('scroll', closeOnScroll, true)
       document.removeEventListener('keydown', closeOnEscape)
-      window.removeEventListener('resize', onClose)
+      window.removeEventListener('resize', closeOnResize)
     }
   }, [anchorRef, onClose])
 
@@ -141,17 +146,19 @@ const SpeedDetailsPopover = ({ anchorRef, id, onClose, title, rows, note }) => {
       onClick={event => event.stopPropagation()}
     >
       <Heading>{title}</Heading>
-      <Rows>
-        {rows.map(({ label, value }) => (
-          <div key={label} style={{ display: 'contents' }}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </Rows>
+      {children ?? (
+        <Rows>
+          {rows.map(({ label, value }) => (
+            <div key={label} style={{ display: 'contents' }}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </Rows>
+      )}
       {note && <Note>{note}</Note>}
     </Panel>,
-    document.body,
+    portalHost,
   )
 }
 

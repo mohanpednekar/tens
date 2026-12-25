@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>TensCanonicalWatchEnabled</key>
+	<string>$(TENS_CANONICAL_WATCH_ENABLED)</string>
 	<key>TensICloudBackupEnabled</key>
 	<string>$(TENS_ICLOUD_BACKUP_ENABLED)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

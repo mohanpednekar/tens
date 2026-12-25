@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import vm from 'node:vm'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { ONLINE_SAVE_ROLLOUT_ENABLED } from '../services/onlineSaveRollout.js'
+import { createWatchMinuteHost } from './host.js'
 import { getWatchMinuteFrame, startWatchMinute, tapWatchMinute } from './minuteWatch.js'
 
 const SEED = '0123456789abcdef0123456789abcdef'
@@ -44,6 +46,8 @@ const playBoth = mode => {
 describe('watch engine bundle without Intl', () => {
   it('exposes the host API', () => {
     expect(host.version).toBe(1)
+    expect(host.localProgressAllowed).toBe(!ONLINE_SAVE_ROLLOUT_ENABLED)
+    expect(host.canonicalProgressSupported).toBe(ONLINE_SAVE_ROLLOUT_ENABLED)
     expect(() => host.frame(0)).toThrow()
   })
 
@@ -57,5 +61,29 @@ describe('watch engine bundle without Intl', () => {
 
   it('plays the free round exactly like the phone rules', () => {
     expect(playBoth('free').at(-1).phase).toBe('done')
+  })
+})
+
+describe('canonical Watch admission gate', () => {
+  const requestID = '00000000-0000-4000-8000-000000000001'
+  it('never advances play during a slow or failed acknowledgement, then starts the full minute', () => {
+    const engine = createWatchMinuteHost(true)
+    const { matchId } = JSON.parse(engine.start(JSON.stringify({ mode: 'bot', seed: SEED })))
+    const prep = JSON.parse(engine.frame(90_000))
+    expect(prep.phase).toBe('prep')
+    expect(prep.prepSeconds).toBe(1)
+    expect(prep.choices.every(choice => !choice.enabled)).toBe(true)
+    expect(() => engine.tap(prep.choices[0].id, 90_000)).toThrow('not admitted')
+    expect(() => engine.authorizeOnlineStart(JSON.stringify({ requestID, matchID: 'wrong-match' }))).toThrow('Invalid')
+    engine.authorizeOnlineStart(JSON.stringify({ requestID, matchID: matchId }))
+    const live = JSON.parse(engine.frame(10_000))
+    expect(live.phase).toBe('play')
+    expect(live.timeLeftMs).toBe(60_000)
+    expect(() => engine.authorizeOnlineStart(JSON.stringify({ requestID, matchID: matchId }))).toThrow('Invalid')
+    engine.start(JSON.stringify({ mode: 'free', wallMs: Date.UTC(2026, 11, 18) }))
+    expect(JSON.parse(engine.frame(70_000)).phase).toBe('prep')
+    expect(() => engine.authorizeOnlineStart(JSON.stringify({ requestID, matchID: matchId }))).toThrow('Invalid')
+    engine.authorizeOnlineStart(JSON.stringify({ requestID, matchID: null }))
+    expect(JSON.parse(engine.frame(10_000)).timeLeftMs).toBe(60_000)
   })
 })

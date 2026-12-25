@@ -323,8 +323,8 @@ export const BUY_MAX_ACHIEVEMENT_ID = 'buyMaxRush'
 export const BUY_MAX_RUSH_CLICKS = 10
 export const BUY_MAX_RUSH_WINDOW_MS = 1000
 // Bitrate scale: Speed = (basis in Bytes) ^ exponent × 2^gainLevel bits/s. A fresh save starts at gain level 0 — 1 bit/s for the
-// first combined Byte — and each Bitrate-gain achievement (Capacity crossing 10 / 100 / 1000 B — the doublings at 16 B, 128 B and 1 KiB) doubles it, reaching the
-// full 8 bits (1 Byte) per root-Byte by 1 KiB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
+// first combined Byte — and each Bitrate-gain achievement (Capacity reaching 10 / 100 / 1000 B) doubles it, reaching the
+// full 8 bits (1 Byte) per root-Byte by 1 KB, i.e. the sqrt(Bytes) B/s pacing the rest of the game is built on.
 export const BITRATE_GAIN_ACHIEVEMENT_CAPACITY_BITS = [10, 100, 1000].map(bytes => bytes * BITS_PER_BYTE)
 // Base Ping values that achievement rewards change (read the live value through getAchievementEffect in engine.js):
 // the Storage consumer bonus one Ping adds and its fade per second.
@@ -370,7 +370,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
     ...(i === 2 ? { details: 'Full pace: Bitrate = √Capacity in B/s.' } : {}),
     condition: { kind: 'introCapacity', minBits: bits },
   })),
-  { id: STORAGE_POOLS_ACHIEVEMENT_ID, name: 'Kibi, not Kilo', group: 'firstSession', trigger: 'Reach 1 KiB Data Stream capacity', short: '1 KiB Capacity', shortBonus: 'Unlocks Storage Pools', condition: { kind: 'storagePoolMilestone' } },
+  { id: STORAGE_POOLS_ACHIEVEMENT_ID, name: 'A round thousand', group: 'firstSession', trigger: 'Reach 1 KB Data Stream capacity', short: '1 KB Capacity', shortBonus: 'Unlocks Storage Pools', condition: { kind: 'storagePoolMilestone' } },
   ...[
     ['foundrySprint', 'Steady Does It', 'Apply 1× and let a Storage Pool fill', 'Fill Staging at 1×', '1 hour',
       'Apply 1× on a pool or the Data Stream and wait for an affected pool’s Staging to fill. No benchmark needed.'],
@@ -427,7 +427,7 @@ export const ACHIEVEMENT_DEFINITIONS = [
   { id: 'overclockStep2', name: 'Overclock fast', group: 'overclockStep', short: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, shortBonus: 'Overclock step −1', trigger: `Purge with ≤${OVERCLOCK_FAST_SCALE_UP_CAP} Scale Ups per Overclock`, bonus: 'Overclock step +3 → +2', details: `After earning Patient Overclock, reach Overclock readiness and Purge. The Scale Up counter must stay at ${OVERCLOCK_FAST_SCALE_UP_CAP} or less in each stretch, including the stretch before Purge. Each Overclock starts a new count. Scale Up Head Start counts; Accelerate is allowed.`, condition: { kind: 'counter', key: 'acceleratelessOverclocks', min: 1 } },
   { id: 'overclockStep3', name: 'Beyond Googol', group: 'overclockStep', short: `DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+`, shortBonus: 'Overclock step −1', trigger: `After DeGoogol, Overclock at ${OVERFLOW_OVERCLOCK_ACHIEVEMENT_LEVEL}+ levels`, bonus: 'Overclock step +2 → +1', details: 'Counts only after Overclock fast. Levels are completed last-tier levels.', condition: { kind: 'counter', key: 'overflowDeepOverclock', min: 1 } },
   // Power group (#1051). Stack Overflow / Turbo button are recorded by activateComputeBoost.
-  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock the Power page', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
+  { id: 'powerUser', name: 'Power user', group: 'power', trigger: 'Unlock Power (find it under the Data tab)', short: 'Unlock Power', condition: { kind: 'powerPageUnlocked' } },
   { id: 'batteriesIncluded', name: 'Batteries included', group: 'power', trigger: 'Build your first Battery', short: 'First Battery', condition: { kind: 'computeEntityBuilt', fromIndex: 1 } },
   { id: 'turboButton', name: 'Turbo button', group: 'power', trigger: 'Activate your first Turbo Boost', short: 'First Turbo', condition: { kind: 'counter', key: 'turboBoosts', min: 1 } },
   { id: 'stackOverflow', name: 'Stack Overflow', group: 'power', trigger: 'Stack a Boost to its maximum', short: 'Max Boost stack', condition: { kind: 'counter', key: 'maxBoostStack', min: 1 } },
@@ -545,19 +545,18 @@ export const TICK_RATE_MS = 100
 // Starting/current cap on the intro's bit balance — both tapping and passive production stop
 // crediting bits once the balance reaches this (see tapIntroBit/tickIntroProduction in engine.js).
 export const INTRO_STARTING_CAPACITY = 8
-export const INTRO_CAPACITY_UPGRADE_BASE_SECONDS = 10
-export const INTRO_CAPACITY_UPGRADE_STEP_SECONDS = 3.5
 export const INTRO_BITRATE_UPGRADE_SECONDS = 6
-// Step between adjacent levels on the shared binary Capacity ladder (1 Byte → 2 → 4 → …). Used to
-// describe the common level table pools draw start/end bounds from — not a player-facing Sacrifice
-// multiplier anymore (#506 / Revision 2 of #456). Kept so docs/tests can name the ladder spacing.
-export const INTRO_CAPACITY_DOUBLING_STEP = 2
-// Shared binary-unit ladder step for Data Stream Buffer display ONLY — 1 KiB = 1024 Bytes (vs. a
-// Disk's own SI 1 KB = 1000 Bytes; see MEMORY_BINARY_UNIT_SYMBOLS/getMemoryUnit in engine.js). The
-// Data Stream card's own balance/Buffer figure stays binary-denominated — this step governs that
-// display rounding only. It no longer governs where a pool's own Capacity end bound actually
-// lands (see POOL_CAPACITY_SI_STEP below) — Storage pools use SI units for all purposes.
-export const MEMORY_BINARY_UNIT_STEP = 1024
+// Each Upgrade Capacity multiplies by this, so Capacity is always a power of ten Bytes (1 B → 10 B → 100 B → 1 KB …),
+// and costs the Capacity you had. See getNextIntroCapacity in engine.js.
+export const INTRO_CAPACITY_STEP = 10
+// Each Upgrade Bitrate multiplies the binary Bitrate basis by this (1, 4, 16, 64, 256 B, 1 KiB …), so Speed, its
+// square root, doubles (1, 2, 4, 8 B/s …). It costs the SI counterpart of twice the basis (2, 8, 32, 125, 500 B …).
+export const INTRO_BITRATE_BASIS_STEP = 4
+// Kilobytes output multiplier for the first Factory run only: it ends at the first Scale Up (see isFirstFactoryRun).
+export const FIRST_RUN_PRODUCTION_MULTIPLIER = 10
+// Sizes and costs step in 1 KB = 1,000 Bytes; data rates step in 1 KiB/s = 1,024 Bytes per second.
+export const SPEED_UNIT_STEP = 1024
+export const MEMORY_UNIT_STEP = 1000
 // Per-pool Memory Capacity end bounds land on clean SI powers of 1000 Bytes (100 KB, 100 MB,
 // 100 GB, …), not the binary powers of 1024 a raw Capacity-×2 doubling ladder would naturally produce (1 MiB,
 // 1 GiB, …) — Storage pools use SI units for all purposes, including their own Capacity ceiling,
@@ -631,7 +630,7 @@ export const INTRO_BYTE_COMBINE_COST = INTRO_STARTING_CAPACITY
 export const INTRO_BITS_PER_KILOBYTE_CONVERSION = 8000
 // Buffer / pool Memory Capacity threshold at which the manual "convert bits to a Kilobyte" action
 // becomes available (see isIntroConversionUnlocked in engine.js). Capacity reaches this threshold
-// through the full-Buffer Capacity ×2 ladder rather than snapping on Combine / normalize /
+// through the full-Buffer Capacity ×10 ladder rather than snapping on Combine / normalize /
 // Era-with-byteCreated. Historically also equal to the first
 // conversion's starting balance cost at INTRO_BITS_PER_KILOBYTE_CONVERSION.
 export const INTRO_CONVERSION_UNLOCK_CAPACITY = INTRO_BITS_PER_KILOBYTE_CONVERSION
@@ -676,16 +675,16 @@ export const FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT = 100
 // and the Data Stream balance is kept too, letting banked-up Storage give a fresh cycle a head start.
 // The whole Storage section stays hidden on ByteFoundryPage (see isStorageUnlocked in engine.js)
 // until Buffer / pool Memory Capacity reaches this many bits — deliberately set to EQUAL pool 1's
-// own display-capacity-threshold gate (getPoolCapacityUnlockThresholdBits(1) in engine.js — 1024
-// Bytes, "1 KiB" in binary display scale, getMemoryUnit) — NOT the same scale Disk sizes render in
+// own display-capacity-threshold gate (getPoolCapacityUnlockThresholdBits(1) in engine.js — 1000
+// Bytes, 1 KB, getMemoryUnit) — NOT the same scale Disk sizes render in
 // (getDiskSize/formatDiskSize stay SI; see the "Byte-denominated display units" section further
-// down). Well under pool 1's INTRO_CAPACITY_CAP_BITS end bound. Storage reveals once the Capacity ×2
+// down). Well under pool 1's INTRO_CAPACITY_CAP_BITS end bound. Storage reveals once the Capacity ×10
 // ladder reaches this threshold; it is not forced to the pool end on Combine. At exactly this
 // threshold, pool 1's own decade-power Capacity (getDecadePowerEquivalentBits) is already a clean
 // "1 KB" (1,000 Bytes) — so Storage reveals with its first pool already showing a round number, not
 // mid-decade. An earlier version gated this much later (80,000 bits, by which point pool 1's own
 // Capacity had already advanced past "1 KB" to "10 KB") — see docs/DESIGN_HISTORY.md.
-export const INTRO_DISK_UNLOCK_CAPACITY = BITS_PER_BYTE * MEMORY_BINARY_UNIT_STEP
+export const INTRO_DISK_UNLOCK_CAPACITY = BITS_PER_BYTE * MEMORY_UNIT_STEP
 // A disk of `capacity` bits costs `capacity * getDiskProvisionPassesRequired(state, capacity)` bits
 // to build — N passes for the array's Nth disk (1 for its first, 2 for its second, …), CAPPED at
 // this constant for the 10th and every later disk in the array; see getDiskCost/
@@ -766,18 +765,9 @@ export const CACHE_FILL_FROM_DISK_BANDWIDTH_MULTIPLIER = 5
 // no live transfer step and no relationship to Storage Disks at all; see docs/DESIGN_HISTORY.md
 // for why.
 //
-// Capacity threshold at which Boosters / ComputePage reveal — historically a later gate than
-// Storage's own reveal (INTRO_DISK_UNLOCK_CAPACITY, now 8,192 bits), matching the same
-// "capacity-magnitude reveal" convention every other Byte Foundry section uses. Was a flat
-// 8,000,000 bits (~1 MB) under the old ×10-forever capacity ladder; retuned to half of pool 1's
-// Memory Capacity end bound (INTRO_CAPACITY_CAP_BITS, now a clean SI 100 KB — see
-// POOL_CAPACITY_SI_STEP) — i.e. 400,000 bits (50 KB); one Capacity doubling-step short of that
-// hard cap. This unlocks when the Capacity doubling ladder reaches the threshold, not by snapping
-// on Combine. Preserves the original's "last/highest of the two
-// capacity-gated reveals" relative ordering of the threshold constants themselves (conversion <
-// storage < compute); see
-// docs/DESIGN_HISTORY.md.
-export const INTRO_COMPUTE_CORE_UNLOCK_CAPACITY = INTRO_CAPACITY_CAP_BITS / INTRO_CAPACITY_DOUBLING_STEP
+// Capacity threshold at which Boosters / ComputePage reveal: pool 1's Capacity ceiling (100 KB), the later of the
+// Capacity-gated reveals (conversion < storage < compute). See docs/DESIGN_HISTORY.md.
+export const INTRO_COMPUTE_CORE_UNLOCK_CAPACITY = INTRO_CAPACITY_CAP_BITS
 // How many Compute Cores the separate, unrelated lifetime-counter latch
 // (computeCoresEverEarned/computeMergePageUnlocked — see latchComputeMergePageIfNeeded in
 // engine.js) uses as its own threshold — NOT the Core -> Node merge boundary itself, which reuses

@@ -54,7 +54,7 @@ test('an incompatible save notice stays readable and requires acknowledgement', 
 
 test('changelog keeps keyboard focus within the reader and returns it to the opener', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
   await page.getByRole('button', { name: 'About TENS settings', exact: true }).click()
   const opener = page.getByRole('button', { name: 'What’s new', exact: true })
   await opener.click()
@@ -83,7 +83,7 @@ test('the production About changelog only advertises shipped gameplay', async ({
     'Run against the native production bundle')
   await open(page)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'open tools', exact: true }).click()
+  await page.getByRole('button', { name: 'open settings', exact: true }).click()
   await page.getByRole('button', { name: 'About TENS settings', exact: true }).click()
   await page.getByRole('button', { name: 'What’s new', exact: true }).click()
   const notes = page.getByRole('region', { name: 'Release notes', exact: true })

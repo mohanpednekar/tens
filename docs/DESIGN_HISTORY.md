@@ -10038,3 +10038,14 @@ copy) arms, so a PR can't loosen its own exclusions; PR events disarm. 2026-12-2
 from `pull_request_target`, which GitHub now blocks in public repos (every run failed at startup), to
 `pull_request`, which the shared workflow treats as disarm-only; a no-op `pr-ready.yml` on ready/unlabeled
 feeds `workflow_run`, so those changes get a main's-copy re-check.
+
+## Capacity is ×10 for the whole game; Bitrate runs on the 125/128 pair (2026-12-24)
+
+Owner's rules: "capacity upgrades are always powers of 10 and cost the previous capacity", and speed upgrades cost
+about what they did, on a 125-based series in SI for costs and a 128-based series in KiB/MiB for speeds. This replaces
+the binary ×2 ladder and its "`intro.capacity` doubles plainly in binary" standing rule. Cost = capacity with a lagging
+Bitrate can hold the single upgrade bar for minutes (a simulated 200 s wait at 100 B), so the Upgrade Bitrate first
+gate covers the opening as well as the first Factory run. Old saves snap up to the next power of ten.
+
+The same day the owner chose "double it": the ×2 basis gave ×1.41 speed steps, half of them off the 128 series, so the
+basis now goes ×4 and each upgrade costs the 125-series value of twice the basis, about two of the earlier upgrades.

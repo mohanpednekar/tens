@@ -6,7 +6,9 @@ import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { Row, Section, StatusText } from './styles'
 
-const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) => {
+const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision, inspectOnlineSandbox }) => {
+  const online = Boolean(inspectOnlineSandbox)
+  const [hasLegacy, setHasLegacy] = useState(false)
   const [hasSave, setHasSave] = useState(false)
   const [unlocked, setUnlocked] = useState(!IS_NATIVE_BUILD)
   const [ready, setReady] = useState(false)
@@ -18,6 +20,17 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
     let live = true
     setReady(false)
     setStatus('')
+    if (online) {
+      Promise.resolve(inspectOnlineSandbox()).then(result => {
+        if (!live) return
+        setHasSave(Boolean(result?.exists))
+        setHasLegacy(Boolean(result?.legacy))
+        setUnlocked(Boolean(result?.ok))
+        setReady(Boolean(result?.ok || result?.reason === 'purchase_required'))
+        if (!result?.ok && result?.reason !== 'purchase_required') setStatus('Sandbox is unavailable right now.')
+      }).catch(() => { if (live) setStatus('Sandbox is unavailable right now.') })
+      return () => { live = false }
+    }
     Promise.all([
       loadSandbox(slotId),
       IS_NATIVE_BUILD ? getMonetizationService().getEntitlements() : { sandbox: true },
@@ -30,7 +43,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
       if (live) setStatus('Sandbox is unavailable right now.')
     })
     return () => { live = false }
-  }, [slotId, purchaseRevision])
+  }, [slotId, purchaseRevision, inspectOnlineSandbox, online])
 
   const openSandbox = async action => {
     setConfirmOpen(false)
@@ -71,9 +84,14 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
 
   return (
     <Section aria-label="sandbox section">
-      <p>Your main game and Sandbox both keep running when you switch. Sandbox progress stays on this device and is lost {IS_NATIVE_BUILD ? 'if you uninstall or clear app data' : 'if you clear site data'}.</p>
+      <p>Your main game and Sandbox both keep running when you switch{online ? ' while connected' : ''}. Sandbox progress stays on this device and is lost {IS_NATIVE_BUILD || online ? 'if you uninstall or clear app data' : 'if you clear site data'}.</p>
       {ready && unlocked && (
         <Row>
+          {hasLegacy && !hasSave && (
+            <Button disabled={busy} onClick={() => openSandbox('legacy')} type="button" variant="neutral">
+              <ButtonContent>Resume previous local Sandbox</ButtonContent>
+            </Button>
+          )}
           {hasSave && (
             <Button disabled={busy} onClick={() => openSandbox('resume')} type="button" variant="primary">
               <ButtonContent>Resume Sandbox</ButtonContent>
@@ -84,7 +102,8 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
           </Button>
         </Row>
       )}
-      {ready && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
+      {ready && online && !unlocked && <p>A verified existing Sandbox purchase is required.</p>}
+      {ready && !online && IS_NATIVE_BUILD && IAP_ENABLED && !unlocked && (
         <>
           <p>Sandbox includes Lab Access: restore a file or pasted backup inside it.</p>
           <Row>
@@ -95,7 +114,7 @@ const SandboxSection = ({ changeSandbox, onOpened, slotId, purchaseRevision }) =
           <p>Already bought Sandbox? Use Restore purchases in Settings.</p>
         </>
       )}
-      {ready && IS_NATIVE_BUILD && !IAP_ENABLED && !unlocked && (
+      {ready && !online && IS_NATIVE_BUILD && !IAP_ENABLED && !unlocked && (
         <p>Sandbox is not available in this build.</p>
       )}
       <StatusText $error={Boolean(status)} role="status" hidden={ready && !status}>

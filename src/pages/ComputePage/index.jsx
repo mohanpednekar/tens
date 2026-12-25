@@ -1,7 +1,7 @@
 import BoostTimerBar, { COMPUTE_BOOST_DISPLAY, describeCoveredTiers, formatPresetDuration } from 'components/BoostTimerBar'
 import Button, { ButtonContent, VisuallyHidden } from 'components/Button'
-import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getComputeMergeDurationSeconds, getChargerUnlockProgress, getComputeReserveHeld, isComputeBoostTurnAvailable } from 'game/engine'
-import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS } from 'game/layers'
+import { formatAmount, formatOfflineDuration, getComputeBoostLane, getComputeBoostLanes, getComputeBoostTierDurationSeconds, getComputeBoostTierMultiplier, getComputeFieldEffectiveCap, getComputeMergeDurationSeconds, getChargerUnlockProgress, getComputeReserveHeld, getVisibleStoragePoolCount, isDataLakePoolReady, isComputeBoostTurnAvailable } from 'game/engine'
+import { COMPUTE_BOOST_MAX_STACKS, COMPUTE_BOOST_PRESETS, COMPUTE_BOOST_TIER_FIELDS, COMPUTE_ENTITY_CAP, COMPUTE_MERGE_BOUNDARIES, COMPUTE_MERGE_RATIO, COMPUTE_MERGE_RESERVE_CAP, COMPUTE_TIER_SINGULAR_LABELS, TIER_DEFINITIONS } from 'game/layers'
 import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import PageHeader from 'components/PageHeader'
@@ -929,6 +929,67 @@ const ComputePage = ({ game, requestedBoostTierIndex, embedded = false, collapse
           )}
       {fundedBoostRunning && <BoostTimerBar actions={actions} state={state} tierIndex={requestedBoostTierIndex} />}
     </RootDiv>
+  )
+}
+
+// An outbound Charger can unlock its output before Foundry Capacity reveals the corresponding Pool.
+export const getHighestEarnedPowerTier = state => {
+  const intro = state.intro
+  return Math.max(
+    0,
+    ...COMPUTE_BOOST_TIER_FIELDS.map((field, i) => (intro[field] ?? 0) > 0 ? i + 1 : 0),
+    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }, i) =>
+      intro[autoFlagField] || getChargerUnlockProgress(state, autoFlagField) > 0 ? i + 2 : 0),
+    ...getComputeBoostLanes(intro).flatMap(lane => lane.queue),
+  )
+}
+
+export const getInlinePowerStatus = (lanes, tier) => {
+  const running = lanes.filter(lane => lane.queue[0] >= tier)
+  const waiting = lanes.some(lane => lane.queue[0] !== tier && lane.queue.includes(tier))
+  const active = running.length > 1 ? `${running.length} boosts active` : running[0]
+    ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
+  return [active, waiting ? 'Boost queued' : null].filter(Boolean).join(' · ')
+}
+
+
+const Root = styled.main`
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: var(--tens-grouped-page-gap, var(--tens-phone-page-top, 1.25rem)) 1rem 1.25rem;
+  @container game-pane (min-width: 850px) {
+    max-width: 850px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > header { grid-column: 1 / -1; }
+  }
+`
+
+// Move the existing native tier cards as a unit, instead of losing their compact
+// meters, merge state, accessible disclosures or per-tier boost controls.
+export function NativePowerPage({ game, requestedBoostTierIndex }) {
+  const { state } = game
+  const highest = getHighestEarnedPowerTier(state)
+  const count = Math.max(1, getVisibleStoragePoolCount(state), highest)
+  const tiers = Array.from({ length: Math.min(count, TIER_DEFINITIONS.length) }, (_, i) => i + 1)
+    .filter(tier => tier === 1 || tier <= highest || isDataLakePoolReady(state, tier))
+  const [openedTier, setOpenedTier] = useState(requestedBoostTierIndex ?? null)
+  const lanes = getComputeBoostLanes(state.intro)
+  return (
+    <Root>
+      <PageHeader title="Power" />
+      {tiers.map(tier => {
+        const label = TIER_DEFINITIONS[tier - 1].symbol
+        return <section key={tier} aria-label={`${label} Power card`}>
+          <ComputePage game={game} requestedBoostTierIndex={tier} embedded
+            collapsed={openedTier !== tier} phoneToggle
+            onOpen={() => setOpenedTier(current => current === tier ? null : tier)}
+            boostStatus={getInlinePowerStatus(lanes, tier)} tierLabel={label} />
+        </section>
+      })}
+    </Root>
   )
 }
 

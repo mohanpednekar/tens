@@ -69,12 +69,12 @@ toward Capacity and shows a centered balance (`BalanceText`, using
 below — `useTrimBalanceWhenSettled` switches it to the ordinary trimmed form once its padded text is an
 integer and has been unchanged for `SETTLED_BALANCE_TRIM_DELAY_MS`, 5 real seconds) — scaled into the same binary unit `capacity` picks (raw bits before the Byte generator
 exists, since before that the Buffer is always exactly 8 bits/1 Byte with nothing meaningful to
-denominate in yet, then B/KiB/MiB/…/QiB by 1024 each step once it does, extending
-`TIER_DEFINITIONS`' own tier symbols with an "i") — plus a hidden `role="progressbar"`
-(`aria-label="data stream bit balance"`). Its second line is a `CapacityBonusRow` (📦 Capacity left, a narrow tap-bonus bar centered, "+x% 👆" right — or, while no bonus is active, "⏳ time to full" (`getBufferSecondsToFull`: (capacity/rate)·e^(−a)·(e^b − e^(b·fill))/b with a = ln(MAX/100), b = ln(MAX/MIN), the integral of the log-linear fill-multiplier curve, assuming nothing else draws from the buffer) — bar and text only while a bonus is active; the fill multiplier itself is the tinted ⚡ Speed figure, see "Fill-based Speed/Bandwidth multiplier" in CLAUDE.md), — replacing an earlier corner needle-speedometer that
-took too much vertical space. The production rate, shown as its EFFECTIVE value (base × fill multiplier, 3 significant digits, tinted red→blue→green) — `` `⚡ ${formatSpeedText(formatBitsInNearestUnit(rate × multiplier))}/s` `` (e.g. "⚡ 4
-bits/s" below 1 Byte/sec, "⚡ 1 B/s" at/above it, "⚡ 2 KiB/s" once the rate itself crosses the next
-binary-unit threshold — the SAME binary B/KiB/MiB/… ladder the balance line above it renders in) —
+denominate in yet, then B/KB/MB/…/QB by 1000 each step once it does, using
+`TIER_DEFINITIONS`' own tier symbols) — plus a hidden `role="progressbar"`
+(`aria-label="data stream bit balance"`). Its second line is a `CapacityBonusRow` ("max N" Capacity left, a narrow tap-bonus bar centered, "+x% 👆" right — or, while no bonus is active and the first Byte exists (nothing fills the stream on its own before that), "⏳ time to full" (`getBufferSecondsToFull`: (capacity/rate)·e^(−a)·(e^b − e^(b·fill))/b with a = ln(MAX/100), b = ln(MAX/MIN), the integral of the log-linear fill-multiplier curve, assuming nothing else draws from the buffer) — bar and text only while a bonus is active; the fill multiplier itself is the tinted 📶 Speed figure, see "Fill-based Speed/Bandwidth multiplier" in CLAUDE.md), — replacing an earlier corner needle-speedometer that
+took too much vertical space. The production rate, shown as its EFFECTIVE value (base × fill multiplier, 3 significant digits, tinted red→blue→green) — `` `📶 ${formatBitrate(rate × multiplier)}/s` `` (e.g. "📶 4
+bits/s" below 1 Byte/sec, "📶 1 B/s" at/above it, "📶 2 KiB/s" once the rate itself crosses the next
+binary-unit threshold — data rates are binary (B/KiB/MiB, ×1024) while sizes are SI) —
 appears in the title row rather than a footer; Capacity appears in the row below the title (the balance line shows the balance only). There
 is no segmented block-bar rate meter any more (an earlier 8-block segmented `role="progressbar"` version was replaced once the bar
 itself started carrying the fill-multiplier reading). There is no separate Cache tile — the same
@@ -84,7 +84,7 @@ below). The Data Stream tile is not a Ping target. Its Bitrate button still open
 `SpeedDetailsPopover`; an already-active Ping bonus still displays while it decays.
 
 The Foundry heading, Data Stream, and controls are centered in the available play area until
-the first 1 KiB unlock. The full-width Ping button (`aria-label="ping to generate a bit"`) supplies
+the first 1 KB unlock. The full-width Ping button (`aria-label="ping to generate a bit"`) supplies
 the one-bit Pings before Compile. It disappears as soon as Compile starts automatic generation.
 Storage pool Ping is unchanged.
 
@@ -139,15 +139,16 @@ the fold. Only once expanded does the card also render that pool's own `componen
 and its own `components/DataLakePanel` (`bare` mode) — see both below.
 
 Storage is continuous on this same page: **Provision Disk** — the common disk-build operation —
-hidden until `storageRevealed` (`isStorageUnlocked(state)` — Buffer has reached `INTRO_DISK_UNLOCK_CAPACITY`, 8,192 bits — "1 KiB" in Memory's own binary
+hidden until `storageRevealed` (`isStorageUnlocked(state)` — Buffer has reached `INTRO_DISK_UNLOCK_CAPACITY`, 8,000 bits — 1 KB in Memory's own
 scale, deliberately equal to pool 1's own `getPoolCapacityUnlockThresholdBits(1)` so Storage and
 pool 1's card reveal simultaneously — a later gate than `revealed`'s own 8000-bit ("1,000 B") one above).
 Presents only the newest unlocked size (`getPresentedDiskSize`); smaller incomplete sizes (after Reformat) reprovision themselves (`tickAutoProvisionLowerDiskSizes`), keeping the newest offer disabled. The upper green fill is the current disk's actual refill, with phase, usable bandwidth and an ETA for that disk only; the timer is absent while waiting for Staging, earlier/pool-local recovery, or capacity. The lower same-height segmented bar is the restored disk count for the current size (`disksBuiltTotal`, capped at nine), so spending a restored disk does not reduce the count. A legacy timed array job stays on its own timer rather than showing either paid passes or these two Reformat bars. Renders as soon as the Byte exists (`intro.byteCreated`, no Storage-reveal gate — a click before pool 1 can fund a pass simply queues the build) in its own standalone `ProvisionCard` (`aria-label="Provision Disk"`, no padding — the button fills the card flush), directly below the Data Stream card (one
 location regardless of which pool the offer belongs to — no per-pool copy, no fallback slot), hidden
 only while `isStoragePoolRebuilding(state, diskPoolIndex)`. Upgrade Data Stream itself shows only
-relative gains (current values are on the tile): `🏷️ <current Capacity (= cost)> · 📦 ×2 · ⚡ ×<speed
-ratio>` (🏷️ is the game's cost icon — `COST_ICON` in `components/icons.js`, shared with Data Lake Boosters and Provision Disk) (Capacity button: `🏷️ <Capacity (= cost)> · 📦 ×2`; Speed button: `🏷️ <Speed basis (= cost)> · ⚡ ×<ratio>`, ratio = `getIntroProductionRate` at the doubled basis ÷ now ≈ ×1.68),
-`📦 Max capacity` at the cap; its `aria-description` carries the cost and absolute next Capacity and Speed, and
+relative gains (current values are on the tile; 🏷️ is the game's cost icon — `COST_ICON` in `components/icons.js`, shared with
+Data Lake Boosters and Provision Disk). Capacity button: `🏷️ <cost> · holds ×<step>` (always ×10, and the cost is the current Capacity); Bitrate button:
+`🏷️ <cost> · ×<ratio> faster`. At the cap the line reads `Max capacity`; in the opening and the first Factory run, while Bitrate is behind, the Capacity
+button is disabled and reads `Upgrade Bitrate first`. The `aria-description` carries the cost and absolute next Capacity and Speed, and
 the armed status line shows them too. Its
 visible label always tracks
 `getDiskSize(state)` — an independent gapless Byte power-of-ten ladder (`DISK_LADDER_BASE_SIZE_BITS` ×
@@ -269,11 +270,11 @@ flips — no button or handler needed for that transition.
 Numbers are formatted via `formatMemoryBalanceValue`/`formatMemoryCapacityValue`
 (`ByteFoundryPage`-local helpers, calling into `engine.js`'s own
 `getMemoryUnit`/`formatMemoryAmountStable`/`formatMemoryAmount` exports): raw
-bits below 1 Byte, then B/KiB/MiB/…/QiB by **1024** each step once above it (`getMemoryUnit`,
-extending `TIER_DEFINITIONS`' own tier symbols with an "i" — `1 KiB = 1024 Bytes = 1.024 KB`),
-floored (not rounded) at exactly 3 decimal places once converted into a binary unit — same
+bits below 1 Byte, then B/KB/MB/…/QB by **1000** each step once above it (`getMemoryUnit`,
+using `TIER_DEFINITIONS`' own tier symbols — `1 KB = 1000 Bytes`),
+floored (not rounded) at exactly 3 decimal places once converted into a unit — same
 never-overstate rationale as `formatCurrency` in `engine.js`, so a balance never reads as a complete
-unit ("1 KiB") one tick before it actually is — a display-only convention, internal state always
+unit ("1 KB") one tick before it actually is — a display-only convention, internal state always
 stores raw bits. The balance specifically renders via `formatMemoryAmountStable`/`formatDiskSizeStable`
 (a pool's own buffer balance) rather than the ordinary `formatMemoryAmount`/`formatDiskSize` every
 other memory-scaled reading on the page uses: the ordinary pair trims a trailing zero via
@@ -295,7 +296,7 @@ the buffer and the remaining gap is within the last place in its capacity unit. 
 enough in both directions to cover the gap or leaves the measured balance almost unchanged. Only
 the label uses this display value. Capacity always renders in its own unit; the balance shares it unless that
 would floor the balance below 1 (a bare "0.xyz" fraction), in which case the balance self-sizes into
-its own finer unit instead (e.g. "30.031 KiB" alongside a "1 MiB" capacity) — only a genuinely
+its own finer unit instead (e.g. "30.752 KB" alongside a "1 MB" capacity) — only a genuinely
 sub-Byte balance still falls back to a raw bit count, since neither unit ladder defines anything
 smaller than a whole Byte. See `docs/ECONOMY_REFERENCE.md` and `docs/DESIGN_HISTORY.md` for the full
 three-way breakdown. Every
@@ -303,7 +304,7 @@ standalone Memory-denominated cost (Sacrifice, Invest, tier01's own dynamic conv
 reuses this exact binary scale via `engine.js`'s own
 `formatBitsInNearestUnit = bits => formatMemoryAmount(bits, getMemoryUnit(bits, true))` — calling
 `getMemoryUnit` with the cost itself (rather than a capacity paired with a balance) picks whichever
-unit fits that specific amount, so a cost keeps scaling into KiB/MiB/… as it grows instead of
+unit fits that specific amount, so a cost keeps scaling into KB/MB/… as it grows instead of
 stopping at a fixed unit. `engine.js`'s own `formatDiskSize` export (shared by ByteFoundryPage and
 StoragePage, used to name a disk's own *size* — "Build 1 KB Disk", the per-size summary chips,
 StoragePage's own size labels) is a **separate, SI (1000-based)** formatter — an alias for the
@@ -489,7 +490,7 @@ live inside the selected tier):
   model"). Cost-block progress is no longer a `+n/8` string on the Buy button — it lives on the
   button as the dual-tone fill (`$progress` / `$secondaryProgress`) plus a `VisuallyHidden`
   `role="progressbar"` and the Buy `aria-label` (`N of {blockSize} purchased toward the next`).
-  The icon slot (`BuyButtonIcon`) shows `🛒` + the completed-level count; in Buy max mode, while a
+  The icon slot (`BuyButtonIcon`) shows `🛒` + the completed-level count (plus `⏳` and the wait while unaffordable); in Buy max mode, while a
   click would buy N full levels, `+N` is suffixed straight onto it at `font-weight: 800`
   (`BuyLevelExtra`, e.g. `🛒 42+3`; no hue — it always sits on the warn/good fill, where a tint fails AA). The cost label (`BuyButtonCostLabel`, a `styled(ButtonLabel)`)
   is right-aligned, so every row's cost ends at the same x. Costs keep their `b`/`B` unit (Bits vs
@@ -1167,3 +1168,5 @@ Pool, Lake and Cells titles each toggle only their own section. Opening another 
 
 See the "Once unlocked" bullet under **Power page**: nodes with held-count dots and their Charger on the
 header line, 8→1 / ⚡ Charge on a dashed connector to the next tier, presets only on the selected node.
+
+In the first Factory run the Factory page shows one line above the tier rows (`FirstRunNote`): Kilobytes make ×10 until the first Scale Up.

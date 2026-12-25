@@ -9,6 +9,7 @@ import {
   formatDiskSizeInPoolUnit,
   formatPoolBalance,
   formatSpeedText,
+  formatBitrate,
   formatOfflineDuration,
   getBoosterPurchaseCost,
   getDataLakeCapacity,
@@ -534,13 +535,14 @@ const DataLakePanel = ({ actions, state, bare = false, tierIndex, section, onOpe
                       </LakeTitleButton>
                     ) : titleContent}
                   </LakeTitle>
-                  <LakeSpeedText title="Current fill speed">⚡ {formatDiskSize(fillSpeed)}/s</LakeSpeedText>
+                  <LakeSpeedText title="Current fill speed">⚡ {formatBitrate(fillSpeed)}/s</LakeSpeedText>
                 </LakeHeaderRow>
                 {/* Same layout as a pool/Data Stream tile: name top-left with the Booster target price
                     under it (that price is also the lake's Booster control — clicking it buys
                     immediately if already affordable, or starts the one-shot fill-then-buy automation,
                     see startDataLakeAutoConvert), fill speed on the right, and the amount filled big
                     centered on the title row. Flush Pool / Scale Out, when offered, sit under the speed. */}
+                {onToggle && onOpenPower && !headerOnly && <LakeTitleButton type="button" aria-label={`${label} Lake: Go to Power`} style={{ minHeight: 44 }} onClick={() => onOpenPower(tierIndex)}>⚡ Power →</LakeTitleButton>}
                 {(!onToggle || !headerOnly) && <LakeSubRow>
                   {converting ? (
                   <StatusText title={`Auto-converting toward the next ${boosterLabel} — drawing from this pool's own staging until ${nextCostSize} is banked, then buys 1 and stops`}>

@@ -23,12 +23,12 @@ export const MECHANIC_VISUALS = {
     guide(path(node('01', `${INTRO_BYTE_COMBINE_COST} bits`), node('🔥', 'Compile'), node('▤', 'Data Stream', 'Fills on its own', 0.85))),
     guide(
       path(node('▤', 'Data Stream', 'Bits drawn as it runs', 0.65), node('⚙', 'Upgrade', 'No up-front cost', 1)),
-      choices(node('▣', 'Capacity', 'Stores more'), node('⚡', 'Bitrate', 'Fills faster')),
+      choices(node('▣', 'Capacity', 'Stores more'), node('📶', 'Bitrate', 'Fills faster')),
     ),
   ],
   storage: [
     guide(
-      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Provision Disk', 'Builds over time', 1), node('💾', 'First disk', 'Fills on its own', 1)),
+      path(node('▤', 'Staging', 'Pool data', 0.65), node('⚙', 'Build Disk', 'Uses pool data', 1), node('💾', 'First disk', 'Fills on its own', 1)),
     ),
     guide(choices(node('👆', 'Ping pool', 'Faster transfers', 0.85), node('💾', 'Tap empty disk', 'Fill this one first', 1))),
   ],

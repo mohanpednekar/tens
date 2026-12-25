@@ -1,4 +1,4 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSystemsPage } from './player-test.js'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' })
 
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const openSettings = async page => {
-  const tools = page.getByRole('button', { name: 'open tools', exact: true })
+  const tools = page.getByRole('button', { name: 'open settings', exact: true })
   const achievements = page.getByRole('button', { name: 'Achievement notifications settings', exact: true })
   for (let i = 0; i < 3 && !await achievements.isVisible(); ++i) {
     await tools.tap()
@@ -79,7 +79,7 @@ test('the Achievements section keeps duration and independently saves both gestu
   await openSettings(page)
   await expect(swipe).toHaveAttribute('aria-checked', 'false')
   await expect(tap).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('button', { name: 'open data', exact: true }).tap()
+  await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
   await ping(page)
   const card = toast(page)
   await expect(card).toBeVisible()

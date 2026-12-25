@@ -1,5 +1,5 @@
 import { registerPlugin } from '@capacitor/core'
-import { IS_NATIVE_BUILD } from 'services/config'
+import { IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 import { restoreStoredState, SAVE_SCHEMA_VERSION } from './storage'
 
 const slotKey = slotId => `tens_player_sandbox_${slotId}`
@@ -93,4 +93,25 @@ export const clearSandboxSession = sandboxId => {
   } catch {
     // Storage is unavailable.
   }
+}
+
+// The canonical route uses only the existing signed native non-consumable.
+// No mock, web checkout, cached entitlement, or live purchase is authorized.
+export const onlineSandboxSupported = () => IS_NATIVE_BUILD && IAP_ENABLED
+let canonicalNativeWrite = Promise.resolve()
+const canonicalScopeKey = scope => JSON.stringify([scope.accountToken, scope.playerToken, scope.writer])
+export const canonicalSandboxStore = {
+  entitled: async () => onlineSandboxSupported() && (await SandboxFile.canonicalEntitled()).entitled === true,
+  read: async scope => {
+    await canonicalNativeWrite
+    return (await SandboxFile.readCanonical({ scope: canonicalScopeKey(scope) }))?.data ?? null
+  },
+  write: (scope, data) => {
+    const key = canonicalScopeKey(scope)
+    const result = canonicalNativeWrite.then(() => SandboxFile.writeCanonical({ scope: key, data }))
+    canonicalNativeWrite = result.catch(() => {})
+    return result
+  },
+  // Explicit local-only import; no numbered real save is accessed.
+  legacy: async () => { const record = await loadSandbox('0'); return record?.state ? record : null },
 }

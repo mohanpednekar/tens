@@ -37,9 +37,9 @@ describe('Foundry speed progression', () => {
     expect(idlePing.intro.bits).toBe(1)
     const running = queueIntroCapacityUpgrade(idlePing)
     const runningPing = tapIntroBit(running)
-    expect(runningPing.intro.bits).toBe(2)
-    expect(getRunningUpgradeDraw(runningPing.intro)).toMatchObject({ cost: 10, progress: 0 })
-    expect(getRunningUpgradeDraw(tickGame(1)(runningPing).intro).progress).toBeCloseTo(1)
+    expect(runningPing.intro.bits).toBe(1)
+    expect(getRunningUpgradeDraw(runningPing.intro)).toMatchObject({ cost: 8, progress: 1 })
+    expect(getRunningUpgradeDraw(tickGame(1)(runningPing).intro).progress).toBeCloseTo(2)
   })
 
   it('strips the old recharge field on load without resetting progress', () => {
