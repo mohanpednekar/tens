@@ -1,11 +1,11 @@
-import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{$t as t,An as n,Ci as r,Cn as i,Cr as a,Dn as o,En as s,G as c,Gn as l,J as u,K as d,On as f,Ti as p,Tn as m,Tr as h,W as g,X as ee,Y as _,Z as v,da as y,kn as b,ma as x,mi as S,pa as te,ua as C,wi as ne,wn as w,wr as T,yi as E}from"./index-Dlh-qjnS.js";var D=e(x(),1),O=E(),re=`tens2dkwebq7ylr3x.onion`,ie=C.div`
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{$t as t,An as n,Ci as r,Cn as i,Cr as a,Dn as o,En as s,G as c,Gn as l,J as u,K as d,On as f,Ti as p,Tn as m,Tr as h,W as g,X as ee,Y as _,Z as v,da as y,kn as b,ma as x,mi as S,pa as te,ua as C,wi as ne,wn as w,wr as T,yi as E}from"./index-Bw20BRqF.js";var D=e(x(),1),O=E(),re=`tens2dkwebq7ylr3x.onion`,ie=C.div`
   background: linear-gradient(145deg, #1c122b, ${_.surface});
   border: 2px dotted ${_.accent};
   border-radius: ${e=>e.theme.radius.lg};
   box-shadow: 0 0 0 3px rgba(179, 155, 255, 0.12);
   color: ${_.text};
   font-family: ${e=>e.theme.font.mono};
-  margin: var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top)))) auto calc(1.25rem + env(safe-area-inset-bottom));
+  margin: var(--tens-grouped-dark-page-gap, var(--tens-grouped-page-gap, var(--tens-phone-page-top, calc(1.25rem + env(safe-area-inset-top))))) auto calc(1.25rem + env(safe-area-inset-bottom));
   width: min(880px, calc(100% - 2rem));
 
   & > main {
