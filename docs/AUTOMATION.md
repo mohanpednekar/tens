@@ -763,7 +763,8 @@ the shared workflow applies to every repo without a PR here; that repo holds onl
 ### Cross review (`cross-review.yml`)
 
 Calls the shared reusable workflow in `mohanpednekar/.github` (`.github/workflows/cross-review.yml@main`) on
-`pull_request_target`, and on PR comments from Codex or a maintainer (`issue_comment`), passing only
+`workflow_run` after `cross-review-trigger.yml` (which runs on the PR's events with no secrets; this public repo
+blocks `pull_request_target`), and on PR comments from Codex or a maintainer (`issue_comment`), passing only
 `CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_API_KEY`. Authorship comes from commit markers (`noreply@anthropic.com` /
 `codex@openai.com`, names, Co-authored-by), then the `claude/` or `codex/` branch prefix, then the PR body; Codex
 reviews Claude's PRs, Claude reviews Codex's, both review mixed PRs, and Claude reviews the rest (so a `dot/` PR
