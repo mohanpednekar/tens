@@ -37,6 +37,10 @@
 #      CLI/action startup regression — failing red rather than silently
 #      downgrading.
 #
+# Shape 1 with a result text matching /weekly limit|seven_day/i gets a distinct
+# "weekly usage limit reached (…)" warning plus a $GITHUB_STEP_SUMMARY line (#1279);
+# still exit 0 (never red, or Phase 0 would trip on every slot during an outage).
+#
 # A run that did real work and then hit a real error fails red as before.
 #
 # autonomous-maintenance.yml invokes this from a copy staged into $RUNNER_TEMP
@@ -59,7 +63,9 @@ if [ -f "$out" ]; then
              and ((.total_cost_usd // 999) == 0)
              and (((.modelUsage // {"_": true}) | length) == 0)
           then
-            if (.api_error_status as $s | [429, 500, 502, 503, 529] | index($s) != null)
+            if (.api_error_status == 429) and ((.result // "" | tostring) | test("weekly limit|seven_day"; "i"))
+            then "weekly usage limit reached (\((.result // "" | tostring) | gsub("[\r\n]+"; " ") | .[0:200]))"
+            elif (.api_error_status as $s | [429, 500, 502, 503, 529] | index($s) != null)
             then "transient Claude API error (HTTP \(.api_error_status))"
             elif (.api_error_status == null) and (.subtype == "success")
             then "the engine died before doing any work (is_error:true with num_turns <= 1, total_cost_usd == 0, empty modelUsage, no api_error_status)"
@@ -72,6 +78,12 @@ fi
 
 if [ -n "$reason" ]; then
   echo "::warning::Run skipped: $reason — nothing was done, and the next trigger retries automatically."
+  # A weekly limit can last days and otherwise looks like a normal green run (#1279).
+  case "$reason" in
+    "weekly usage limit"*)
+      [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "⚠️ Run skipped: $reason" >> "$GITHUB_STEP_SUMMARY" || true
+      ;;
+  esac
   exit 0
 fi
 echo "::error::Claude run failed for a reason other than a transient Claude-side error — see the Claude step's logs."
