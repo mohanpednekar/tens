@@ -2589,7 +2589,7 @@ test('Compute (Flops) buy buttons show their PP cost as text, not "[object Objec
   render(<App />)
   await userEvent.setup().click(screen.getByRole('button', { name: /^open compute$/i }))
 
-  const buy = screen.getByRole('button', { name: /^buy Cores \(KFlops\) for/i })
+  const buy = await screen.findByRole('button', { name: /^buy Cores \(KFlops\) for/i })
   expect(buy).toHaveTextContent(/^[\d,.e+]+ PP$/)
   expect(buy).not.toHaveTextContent(/object/i)
 })
