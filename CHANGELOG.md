@@ -9,12 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+
+## [0.72.0] - 2026-12-25
+
+### Added
 - A ? button in the top corner of the Byte Foundry and Byte Factory opens How it works: what each thing is and how they connect. The panel and other details popovers now sit above the Factory balances.
 - A locked Buy button now shows how long until you can afford it.
 - The first disk now installs free with one tap.
 
 ### Changed
-
 - Systems brings Foundry, Power, Factory, Compute and Hyperscale together. Firmware has its own tab, solo Sprints join Challenges, and Arena is reserved for competitive Min It. Settings and Manual are directly accessible outside the gameplay tabs.
 - Your first Factory run is much quicker: Kilobytes make ×10 until your first Scale Up.
 - Every Capacity upgrade is now ×10 and costs the Capacity you have, all game. Sizes read in KB and MB. Saves move up to the next power of ten, never down.
@@ -24,11 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Clearer labels: "Build" for disks, 📶 for bitrate, "max" for capacity, and "Tap to speed up" on pools.
 
 ### Fixed
-
 - The game no longer runs at a tenth of its speed while its tab is in the background.
 - A running upgrade no longer stops a disk you asked for from being built.
 - The Data Stream no longer shows a fill-time estimate before your first Byte, when only Ping fills it.
-
 
 ## [0.71.0] - 2026-12-24
 
