@@ -10,10 +10,8 @@ import { COST_ICON } from 'components/icons'
 import DiskArrayRow from 'components/DiskArrayRow'
 import LeadIcon from 'components/LeadIcon'
 import { skipTapHaptic } from 'components/ManualGameFeedback/haptics.js'
-import ComputePage from 'pages/ComputePage'
-import { COMPUTE_BOOST_DISPLAY, formatPresetDuration } from 'components/BoostTimerBar'
-import { getChargerUnlockProgress, getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
-import { COMPUTE_BOOST_TIER_FIELDS, COMPUTE_MERGE_BOUNDARIES } from 'game/layers'
+import ComputePage, { getHighestEarnedPowerTier, getInlinePowerStatus } from 'pages/ComputePage'
+import { getComputeBoostLanes, isDataLakePoolReady } from 'game/engine'
 import DataLakePanel, { ThinProgressBar } from 'components/DataLakePanel'
 import OfflineProgressNotice from 'components/OfflineProgressNotice'
 import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
@@ -24,8 +22,8 @@ import { DISK_ARRAY_LADDER_CAP, FILL_MULTIPLIER_TAP_BONUS_CAP_PERCENT, INTRO_BYT
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import MissionCard from 'components/MissionCard'
-import { getProgressionMission } from 'game/missions'
-import PageHeader, { HelpDisclosure } from 'components/PageHeader'
+import { getPageHelp, getProgressionMission } from 'game/missions'
+import PageHeader from 'components/PageHeader'
 import { isGuideSeen } from 'game/guides'
 import PoolFlushRecovery from 'components/PoolFlushRecovery'
 
@@ -895,26 +893,6 @@ export const getProvisioningPoolIndex = state => {
   return null
 }
 
-// An outbound Charger can unlock its output before Foundry Capacity reveals the corresponding Pool.
-const getHighestEarnedPowerTier = state => {
-  const intro = state.intro
-  return Math.max(
-    0,
-    ...COMPUTE_BOOST_TIER_FIELDS.map((field, i) => (intro[field] ?? 0) > 0 ? i + 1 : 0),
-    ...COMPUTE_MERGE_BOUNDARIES.map(({ autoFlagField }, i) =>
-      intro[autoFlagField] || getChargerUnlockProgress(state, autoFlagField) > 0 ? i + 2 : 0),
-    ...getComputeBoostLanes(intro).flatMap(lane => lane.queue),
-  )
-}
-
-const getInlinePowerStatus = (lanes, tier) => {
-  const running = lanes.filter(lane => lane.queue[0] >= tier)
-  const waiting = lanes.some(lane => lane.queue[0] !== tier && lane.queue.includes(tier))
-  const active = running.length > 1 ? `${running.length} boosts active` : running[0]
-    ? `${COMPUTE_BOOST_DISPLAY[running[0].type].label} · ${formatPresetDuration(running[0].remainingSeconds)}` : null
-  return [active, waiting ? 'Boost queued' : null].filter(Boolean).join(' · ')
-}
-
 // On a wide landscape iPad (single screen) the open pool's disks and Data Lake read in a side panel.
 // One pool is always open there: the one the player picked, else the pool whose disk is being
 // provisioned, else the largest pool (the same default the in-place layout uses).
@@ -1418,7 +1396,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           offlineProgress={offlineProgress}
         />
       )}
-      <PageHeader title="Byte Foundry" />
+      <PageHeader title="Byte Foundry" help={getPageHelp('foundry', state)} />
       <MissionCard mission={mission} onShown={game.actions?.recordMissionShown} onContinue={intro.mainGameUnlocked && mission?.now.action ? onOpenFactory : undefined} />
       {/* Power lives behind the Data tab, which is easy to miss: offer it until its guide has been read. */}
       {onOpenPower && showPower && !isGuideSeen(state, 'power') && isAchievementConditionMet(state, { kind: 'powerPageUnlocked' }) && (
@@ -1849,7 +1827,7 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
             {inlinePower ? isExpanded && body : pool.render(body)}
           </PoolCard>
           {inlinePower && <TierSection aria-label={`${poolSymbol} Lake card`}>
-            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onToggle={event => toggleSection('lake', event)} />
+            <DataLakePanel actions={actions} state={state} bare section={lakeOpen ? undefined : 'header'} tierIndex={poolIndex} expanded={lakeOpen} onOpenPower={onOpenPower} onToggle={event => toggleSection('lake', event)} />
           </TierSection>}
           {inlineTierPower && <TierSection $power aria-label={`${poolSymbol} Power card`}>
             <ComputePage game={game} requestedBoostTierIndex={poolIndex} embedded
@@ -1864,19 +1842,6 @@ const ByteFoundryContent = ({ game, focusNonce: _focusNonce = 0, showOfflineProg
           </SidePanelItem>
         )
       })}
-      {intro.byteCreated && (
-        <HelpDisclosure items={[
-          ['Bits', 'Your money. The Data Stream collects them on its own.'],
-          ['Max', 'The most bits the stream can hold. Upgrade Capacity raises it.'],
-          ['📶 Bitrate', 'How fast bits arrive. Upgrade Bitrate raises it.'],
-          ['Upgrades', isIntroUpgradePacingActive(intro) ? 'They take your stored bits at once, then new ones as they arrive.' : 'They draw bits from the stream until their bar fills.'],
-          ...(storageRevealed ? [
-            ['Storage Pool', 'Collects bits from the stream to build disks. Tap it to speed it up for a while.'],
-            ['Disks', intro.mainGameUnlocked ? 'Built from pool data. Each fills itself, then completes a Factory level for free.' : 'Built from pool data. Each fills itself.'],
-          ] : []),
-          ...(intro.mainGameUnlocked ? [['Factory', 'KB units make Bytes. Spend Bytes on more units.']] : []),
-        ]} />
-      )}
       {resetDialog}
     </RootDiv>
   )

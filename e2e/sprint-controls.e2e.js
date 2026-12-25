@@ -1,7 +1,8 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSprints, dismissStartupAchievementToasts } from './player-test.js'
 import { DAILY_AUTOMATIONS, startDailyRun } from '../src/game/dailyChallenges.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
+import { detectAchievements } from '../src/game/engine.js'
 
 const date = Date.UTC(2026, 11, 7, 15)
 const loadRun = async (page, { theme = 'dark', width = 320 } = {}) => {
@@ -19,7 +20,7 @@ const loadRun = async (page, { theme = 'dark', width = 320 } = {}) => {
     localStorage.setItem('tens_game_state', JSON.stringify(snapshot))
   }, { snapshot: started, theme })
   await page.goto('')
-  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await openSprints(page)
   await page.getByRole('button', { name: 'continue sprint 10m' }).click()
 }
 
@@ -139,7 +140,7 @@ test('Sprint overview shows true teaser and applies five-per-row setup only at S
     localStorage.setItem('tens_theme_preference', 'light')
   }, state)
   await page.goto('')
-  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await openSprints(page)
   const streak = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
   await expect(streak.getByRole('listitem')).toHaveCount(10)
   const open = page.getByRole('button', { name: 'open sprint 10m' })
@@ -195,7 +196,7 @@ for (const [theme, checkpoints] of [['light', 0], ['dark', 2]]) {
       localStorage.setItem('tens_theme_preference', theme)
     }, { state, theme })
     await page.goto('')
-    await page.getByRole('button', { name: 'open arena', exact: true }).click()
+    await openSprints(page)
     const strip = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
     await expect(strip.getByRole('listitem')).toHaveCount(10)
     await expect(strip.getByLabel('2026-11-30: Won · 1 Checkpoint received')).toHaveText('🔥📍')
@@ -244,7 +245,7 @@ test('A full row of Daily wins shows its Checkpoint and the different Monthly re
     localStorage.setItem('tens_theme_preference', 'dark')
   }, state)
   await page.goto('')
-  await page.getByRole('button', { name: 'open arena', exact: true }).click()
+  await openSprints(page)
   const row = page.getByRole('list', { name: 'Last 10 Daily Sprints' })
   await expect(row.getByLabel(/: Won/)).toHaveCount(10)
   await expect(row.getByLabel('2026-12-07: Won · 1 Checkpoint received')).toHaveText('🔥📍')
@@ -262,10 +263,12 @@ for (const width of [320, 1133]) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const state = SEEDS.s3()
     state.guides = { catalog: GUIDE_CATALOG, seen: Object.fromEntries(GUIDE_DEFINITIONS.map(guide => [guide.id, getGuideVersionMark(guide)])) }
-    await page.addInitScript(snapshot => localStorage.setItem('tens_game_state', JSON.stringify(snapshot)), state)
+    await page.addInitScript(snapshot => localStorage.setItem('tens_game_state', JSON.stringify(snapshot)), detectAchievements(state))
     await page.goto('')
+    await page.getByRole('navigation', { name: 'main navigation' }).waitFor({ state: 'visible' })
+    await dismissStartupAchievementToasts(page)
     if (width === 320) {
-      await page.getByRole('button', { name: 'open arena', exact: true }).click()
+      await page.getByRole('button', { name: 'open challenges', exact: true }).click()
       const challenges = page.getByRole('heading', { name: 'Factory Challenges', level: 1 })
       const shortcut = page.getByRole('button', { name: /screen: Factory Challenges/ })
       await expect(challenges.or(shortcut)).toBeVisible()

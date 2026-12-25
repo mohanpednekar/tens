@@ -1,4 +1,4 @@
-import { test, expect } from './player-test.js'
+import { test, expect, openSystemsPage } from './player-test.js'
 
 test('Hyperscale Reboot remembers the Foundry ladder without carrying live disks or skipping Capacity upgrades', async ({ page }) => {
   const now = Date.now()
@@ -42,7 +42,7 @@ test('Hyperscale Reboot remembers the Foundry ladder without carrying live disks
   expect(after.intro.foundryResetCaps).toMatchObject({
     capacity: 800000, speedCapacity: 131072, disksBuiltTotal: { 8000: 9, 80000: 2 }, diskProvisionPasses: { 80000: 2 },
   })
-  await page.getByRole('button', { name: 'open data', exact: true }).click()
+  await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
   await expect(page.getByRole('heading', { level: 1, name: /byte foundry/i })).toBeVisible()
   await page.clock.runFor(20000)
   expect((await getSave()).intro.capacity).toBeGreaterThan(8)

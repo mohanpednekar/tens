@@ -1,4 +1,4 @@
-import { test, expect } from './player-test.js'
+import { test, expect, openSystemsPage } from './player-test.js'
 import { createInitialGameState, getDataLakeUnitBits } from '../src/game/engine.js'
 import { INTRO_COMPUTE_CORE_UNLOCK_CAPACITY } from '../src/game/layers.js'
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
@@ -88,7 +88,7 @@ test('the three Tape Drive sizes keep their own names while ordinary disks stay 
     },
   })
   await page.goto('/tens/')
-  await page.getByRole('button', { name: 'open data', exact: true }).click()
+  await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
   const meter = page.getByRole('progressbar', { name: 'KB storage ready for Tape Drives' })
   await expect(meter).toBeVisible()
   await expect(meter).toHaveAttribute('aria-valuemax', '1000')
@@ -117,7 +117,7 @@ test('the shared staging meter can pay a 345 KB Booster before it is full', asyn
     localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
   }, save)
   await page.goto('')
-  await page.getByRole('button', { name: 'open data', exact: true }).click()
+  await openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
   const meter = page.getByRole('progressbar', { name: 'KB storage ready for Tape Drives' })
   await expect(meter).toHaveAttribute('aria-valuenow', '350')
   const buy = page.getByRole('button', { name: 'buy 1 Cell from the KB Data Lake', exact: true })

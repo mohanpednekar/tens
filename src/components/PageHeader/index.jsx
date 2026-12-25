@@ -1,6 +1,7 @@
 import { AttentionDot } from 'components/AppNav/AttentionDot'
 import Button, { VisuallyHidden } from 'components/Button'
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
+import SpeedDetailsPopover from 'components/SpeedDetailsPopover'
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, useTheme } from 'styled-components'
 import { gameOnly } from 'theme/game'
 
@@ -50,10 +51,12 @@ export const PageTitle = styled.h1`
 const TitleRow = styled.div`
   align-items: center;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  /* With both a neighbor and "?" on the right, the sides flex so a phone-width title stays on one line. */
+  grid-template-columns: ${p => p.$wide ? 'minmax(36px, 1fr) auto minmax(68px, 1fr)' : '44px minmax(0, 1fr) 44px'};
   width: 100%;
 
   > h1 { grid-column: 2; grid-row: 1; }
+  ${p => p.$wide && '> button, > div > button { width: 36px; }'}
 `
 
 const NeighborButton = styled.button`
@@ -159,14 +162,94 @@ const Neighbor = ({ page, previous = false, onNavigate, attention }) => {
   )
 }
 
+// "How it works": the screen's nouns, verbs and how they feed each other, one line each. A "?" in the
+// header's top-right corner keeps it available after the one-time guides without adding text to the screen.
+const HelpButton = styled.button`
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: ${p => p.theme.color.textMuted};
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  font: inherit;
+  height: 44px;
+  padding: 0;
+  width: 32px;
+
+  > span {
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  &:hover, &[aria-expanded='true'] { color: ${p => p.theme.color.text}; }
+  &:focus-visible { outline: 2px solid ${p => p.theme.color.accent}; outline-offset: -2px; }
+`
+
+const TitleEnd = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  grid-column: 3;
+  grid-row: 1;
+`
+
+// Used where the title itself is hidden, so the "?" still sits in the top-right corner.
+const HelpRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+`
+
+const HelpList = styled.dl`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 0.7rem;
+  margin: 0;
+
+  dt { font-weight: 700; }
+  dd { margin: 0; color: ${props => props.theme.color.textMuted}; }
+`
+
+const PageHelp = ({ items }) => {
+  const [open, setOpen] = useState(false)
+  const buttonRef = useRef(null)
+  const id = useId()
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <>
+      <HelpButton ref={buttonRef} type="button" aria-label="How it works" title="How it works" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}>
+        <span aria-hidden="true">?</span>
+      </HelpButton>
+      {open && (
+        <SpeedDetailsPopover anchorRef={buttonRef} id={id} onClose={close} title="How it works">
+          <HelpList>
+            {items.map(([term, text]) => [<dt key={`${term}-term`}>{term}</dt>, <dd key={`${term}-text`}>{text}</dd>])}
+          </HelpList>
+        </SpeedDetailsPopover>
+      )}
+    </>
+  )
+}
+
 /**
  * @param {object} props
  * @param {string} props.title
  * @param {string} [props.icon] decorative screen icon
  * @param {boolean} [props.hidden] keep the h1 for screen readers only, except in a compact view with its own icon
  * @param {import('react').ReactNode} [props.children] subtitle / extra header lines
+ * @param {[string, string][]} [props.help] term / explanation pairs behind the corner "?" button
  */
-const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
+const PageHeader = ({ title, icon, hidden = false, children, iconAction, help }) => {
   const nested = useContext(NestedPageContext)
   const inheritedIcon = useContext(PageIconContext)
   const neighbors = useContext(PageNeighborContext)
@@ -193,7 +276,10 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
   }
   // A standalone compact view still needs to identify itself when a status bar appears:
   // its fixed group tab cannot identify this screen in place of the header.
-  if (hidden && !inheritedIcon) return <VisuallyHidden as="h1">{title}</VisuallyHidden>
+  if (hidden && !inheritedIcon) {
+    const hiddenTitle = <VisuallyHidden as="h1">{title}</VisuallyHidden>
+    return help ? <HelpRow>{hiddenTitle}<PageHelp items={help} /></HelpRow> : hiddenTitle
+  }
   const glyph = titleIcon && <TitleGlyph aria-hidden="true" data-page-title-glyph="">
     <TitleIcon data-page-title-icon="">{titleIcon}</TitleIcon>
     <ScreenDot signal={neighbors?.currentAttention} />
@@ -206,13 +292,19 @@ const PageHeader = ({ title, icon, hidden = false, children, iconAction }) => {
       {title}
     </PageTitle>
   )
+  const hasNeighbors = Boolean(neighbors?.previous?.icon || neighbors?.next?.icon)
   return (
     <Header>
-      {neighbors?.previous?.icon || neighbors?.next?.icon ? (
-        <TitleRow>
-          <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />
+      {hasNeighbors || help ? (
+        <TitleRow $wide={Boolean(help && hasNeighbors)}>
+          {hasNeighbors && <Neighbor page={neighbors.previous} previous onNavigate={neighbors.onNavigate} attention={neighbors.previousAttention} />}
           {heading}
-          <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />
+          {help ? (
+            <TitleEnd>
+              {hasNeighbors && <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
+              <PageHelp items={help} />
+            </TitleEnd>
+          ) : <Neighbor page={neighbors.next} onNavigate={neighbors.onNavigate} attention={neighbors.nextAttention} />}
         </TitleRow>
       ) : heading}
       {children}
@@ -351,56 +443,6 @@ export const PageTabs = ({ label, tabs, value, onChange, panelId }) => {
         )
       })}
     </TabBar>
-  )
-}
-
-// "How it works": the screen's nouns, verbs and how they feed each other, one line each. Collapsed by
-// default, so it stays available after the one-time guides without adding text to the screen.
-const HelpWrap = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-
-  > button { min-height: 2rem; padding: 0.25rem 0.8rem; font-size: 0.8rem; }
-`
-
-const HelpList = styled.dl`
-  width: 100%;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.4rem 0.7rem;
-  margin: 0;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid ${props => props.theme.color.borderStrong};
-  border-radius: ${props => props.theme.radius.lg};
-  background: ${props => props.theme.color.surface};
-  color: ${props => props.theme.color.text};
-  font-size: 0.82rem;
-  line-height: 1.35;
-  text-align: left;
-
-  dt { font-weight: 700; }
-  dd { margin: 0; color: ${props => props.theme.color.textMuted}; }
-`
-
-/** @param {{ items: [string, string][] }} props term / explanation pairs */
-export const HelpDisclosure = ({ items }) => {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return (
-    <HelpWrap>
-      <Button type="button" variant="neutral" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
-        ❓ How it works
-      </Button>
-      {open && (
-        <HelpList id={id}>
-          {items.map(([term, text]) => [<dt key={`${term}-term`}>{term}</dt>, <dd key={`${term}-text`}>{text}</dd>])}
-        </HelpList>
-      )}
-    </HelpWrap>
   )
 }
 

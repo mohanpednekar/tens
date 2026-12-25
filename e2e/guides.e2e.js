@@ -1,15 +1,15 @@
-import { expect, test } from './player-test.js'
+import { expect, test, openSystemsPage } from './player-test.js'
 
 const saveKey = 'tens_game_state'
 const factoryGuide = page => page.getByRole('dialog', { name: 'Foundry feeds the Factory', exact: true })
 const openToolsView = async (page, view) => {
-  const tools = page.getByRole('button', { name: 'open tools' })
+  const tools = page.getByRole('button', { name: `open ${view.toLowerCase()}` })
   const active = page.getByRole('heading', { level: 1, name: view, exact: true })
   for (let i = 0; i < 3 && !await active.isVisible(); i++) await tools.click()
   await expect(active).toBeVisible()
 }
 const openSettings = page => openToolsView(page, 'Settings')
-const openFoundry = page => page.getByRole('button', { name: 'open data' }).click()
+const openFoundry = page => openSystemsPage(page, 'Byte Foundry', 'open byte foundry')
 const seed = async (page, entries) => {
   await page.addInitScript(values => {
     if (sessionStorage.getItem('tens_guide_test_seeded')) return

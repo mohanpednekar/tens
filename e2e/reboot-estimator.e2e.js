@@ -7,7 +7,7 @@ test('Reboot estimator copies the save and can be cancelled', async ({ page }) =
     localStorage.setItem('tens_game_state', JSON.stringify({ intro: { byteCreated: false, bits: 1 }, purge: { points: 1e100 } }))
   })
   await page.goto('')
-  const tools = page.getByRole('button', { name: 'open tools' })
+  const tools = page.getByRole('button', { name: 'open dev mode' })
   const estimator = page.getByRole('region', { name: 'Reboot estimator' })
   for (let i = 0; i < 3 && !await estimator.isVisible(); i += 1) await tools.click()
   await expect(estimator).toBeVisible()

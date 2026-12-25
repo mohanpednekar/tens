@@ -11,9 +11,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTheme } from 'styled-components'
 import MissionCard from 'components/MissionCard'
-import { getProgressionMission } from 'game/missions'
+import { getPageHelp, getProgressionMission } from 'game/missions'
 import { useResetConfirmation } from 'components/ResetConfirmation'
-import PageHeader, { HelpDisclosure } from 'components/PageHeader'
+import PageHeader from 'components/PageHeader'
 import ItemDetails from 'components/ItemDetails'
 import { readSafeAreaInsetTop, revealFullBalances, SCROLLED_DEFAULT_PURGES, scrollPastBalances } from 'pages/MainPage/balancesLayout'
 import {
@@ -564,7 +564,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         )}
       </PurgeProgressBar>}
 
-      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} />
+      <PageHeader hidden={hideScreenTitle} title="Byte Factory" icon={factoryTitleAction ? "🏭" : undefined} iconAction={factoryTitleAction} help={getPageHelp('game', state)} />
 
       {onOpenHyperscale && !activeChallenge && !game.goal &&
         <Button type="button" variant="prestige" onClick={onOpenHyperscale}>⏻ Reboot</Button>}
@@ -899,7 +899,7 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
           // (TICKSPEED_PRODUCTION_STEP) and implied by the button itself; the full "+10% faster
           // ticks" sentence still lives in tickspeedLabel/title above for assistive tech and
           // anyone who expands the tooltip.
-          const tickspeedVisibleLabel = `⚙ Faster ${formatCost(tickspeedCost, tier.id)}`
+          const tickspeedVisibleLabel = `⚙ ${formatCost(tickspeedCost, tier.id)}`
           // Live "how close am I" meter for the tickspeed button, even while disabled.
           const tickspeedProgressPercent = progressPercent(resources, tickspeedRequirement)
           // A greyed Buy button says how long until it is affordable, so waiting never reads as broken.
@@ -1103,14 +1103,6 @@ const MainPage = ({ game, showOfflineProgress = true, tabletSinglePage = false, 
         </OverclockCard>
         )}
       </SpeedCardsRow>}
-
-      <HelpDisclosure items={[
-        ['KB', 'A generator. Every KB you own makes Bytes on its own.'],
-        ['Bytes', 'Your money, shown at the top. Spend it on more units.'],
-        ['🛒 Buy', 'The number is levels completed. ⏳ is how long until you can afford more. The fill is progress to the next level.'],
-        ['⚙ Faster', 'Spends units of that tier to make it deliver more often.'],
-        ['Disks', 'Disks built in the Foundry fill up and complete levels for you, free.'],
-      ]} />
 
       {resetDialog}
     </RootDiv>
