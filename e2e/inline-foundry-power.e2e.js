@@ -134,6 +134,8 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
   { width: 1133, iPad: true, phase: 'capped', cores: 18, nodes: 10, text: '8/8 merge slots filled · Battery storage full' },
 ]) {
   test(`embedded merge slots show ${phase} at ${width}px without narrowing the main meter`, async ({ page }) => {
+    // Fail with the actual visible locator/call log rather than a bare test timeout.
+    page.setDefaultTimeout(8_000)
     const start = new Date('2026-12-13T12:00:00Z')
     await page.clock.install({ time: start })
     await page.clock.pauseAt(new Date(+start + 1000))
@@ -142,9 +144,19 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
       intro: { ...state.intro, computeCores: cores, computeNodes: nodes ?? 0, computeCoresMergeRemainingSeconds: timer ?? 0,
         computeBoosts: { sustain: { queue: [1], remainingSeconds: 100 } } },
     }) })
-    await openPower(page)
+    if (iPad) {
+      // The wide rail has a direct Power entry, not the compact Systems cycle.
+      // Wait for that specific visible action after the native layout settles.
+      const entry = page.getByRole('button', { name: 'open power', exact: true })
+      await expect(entry).toBeVisible()
+      await entry.click()
+      await expect(page.getByRole('heading', { name: 'Power', level: 1, exact: true })).toBeVisible()
+    } else await openPower(page)
+    await dismissStartupAchievementToasts(page)
     const power = page.getByRole('region', { name: 'KB Power card' })
-    await power.getByRole('button', { name: 'KB Power', exact: true }).click()
+    const titleButton = power.getByRole('button', { name: 'KB Power', exact: true })
+    await expect(titleButton).toBeVisible()
+    await titleButton.click()
     const status = power.locator('[data-inline-merge-status]')
     await expect(status).toHaveAttribute('title', new RegExp(text))
     if (phase === 'running') {
@@ -169,7 +181,6 @@ for (const { width, iPad, phase, cores, nodes, paused, timer, text } of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     if (process.env.MERGE_SLOT_CAPTURE) await power.screenshot({ path: `/tmp/tens-merge-slots-${phase}-${width}.png` })
     if (!iPad) {
-      const titleButton = power.getByRole('button', { name: 'KB Power', exact: true })
       await expect(titleButton).toHaveAttribute('aria-expanded', 'true')
       await expect(titleButton).toHaveAccessibleDescription(new RegExp(text))
       await titleButton.click()

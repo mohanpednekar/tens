@@ -83,6 +83,18 @@ jobs:
             --trace=retain-on-failure || rc=1
           exit "$rc"
 
+      # Keep the small failure snapshots independently readable when full trace
+      # archives are too large to transfer. No credentials or trace bodies.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: tens-navigation-errors-${{ github.event.pull_request.head.sha }}
+          path: |
+            navigation-source.txt
+            test-results/**/error-context.md
+          retention-days: 7
+          if-no-files-found: warn
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:

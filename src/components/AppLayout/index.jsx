@@ -11,6 +11,10 @@ import { PAGE_LABELS } from 'components/AppLayout/panes'
 import { NAV_UTILITIES } from 'components/AppNav/groups'
 
 const Frame = styled.div`
+  /* AppLayout transfers a player's explicit scroll offset between the page
+     and pane on fold/rotation. Browser scroll anchoring must not rebase it
+     on a moving child (the utility strip switches between frame and rail). */
+  overflow-anchor: none;
   ${props => props.$utility && css`
     --tens-phone-page-top: .375rem;
     --app-utility-height: calc(44px + env(safe-area-inset-top, 0px));
@@ -76,6 +80,7 @@ const Pane = styled.section`
   padding-bottom: ${props => props.$rail ? '0' : APP_NAV_BOTTOM_PAD};
   ${props => (props.$rail || props.$foldSingle) && css`
     overflow: auto;
+    overflow-anchor: none;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   `}
@@ -121,22 +126,9 @@ const AppLayout = ({
     const scroller = paneScroll ? pane : window
     let restoring = false
     let frame = null
-    let restoreAnchor = () => {}
     if (lastPaneScroll.current !== paneScroll) {
       const position = scrollPosition.current
       const revision = scrollResetRevision.current
-      const element = paneScroll ? pane : document.scrollingElement
-      const previousAnchor = element?.style.overflowAnchor ?? ''
-      if (element) {
-        // Adding/removing the compact utility strip changes the layout above
-        // the pane. Do not let browser scroll anchoring add that height to the
-        // explicitly restored offset when the scroll owner changes.
-        element.style.overflowAnchor = 'none'
-        restoreAnchor = () => {
-          element.style.overflowAnchor = previousAnchor
-          restoreAnchor = () => {}
-        }
-      }
       const restore = () => {
         if (paneScroll) pane.scrollTop = position
         else window.scrollTo(0, position)
@@ -147,8 +139,6 @@ const AppLayout = ({
         if (scrollResetRevision.current === revision) restore()
         scrollPosition.current = paneScroll ? pane.scrollTop : window.scrollY
         restoring = false
-        // Re-enable after the restored layout has had a chance to paint.
-        frame = requestAnimationFrame(restoreAnchor)
       })
       lastPaneScroll.current = paneScroll
     }
@@ -159,7 +149,6 @@ const AppLayout = ({
     return () => {
       scroller.removeEventListener('scroll', record)
       if (frame !== null) cancelAnimationFrame(frame)
-      restoreAnchor()
     }
   }, [paneScroll])
   const previousPrimary = useRef(primary)

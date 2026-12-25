@@ -1,5 +1,6 @@
 import { GUIDE_CATALOG, GUIDE_DEFINITIONS, getGuideVersionMark } from '../src/game/guides.js'
-import { expect, test, openSystemsPage, openSprints } from './player-test.js'
+import { expect, test, openSystemsPage, openSprints, dismissStartupAchievementToasts } from './player-test.js'
+import { detectAchievements } from '../src/game/engine.js'
 import { SEEDS } from '../scripts/large-screen-mockups/manifest.mjs'
 import { navigateCapturePage } from '../scripts/lib/capture.mjs'
 
@@ -251,8 +252,10 @@ test('the wide Factory keeps just one offline progress notice', async ({ page })
 })
 
 test('open, start and revisit Sprint details on a phone', async ({ page }) => {
-  await loadStage(page, 's3', { width: 390, height: 700 })
+  page.setDefaultTimeout(8_000)
+  await loadStage(page, 's3', { width: 390, height: 700 }, detectAchievements)
   await openSprints(page)
+  await dismissStartupAchievementToasts(page)
 
   const open = page.getByRole('button', { name: 'open sprint 10m' })
   const details = page.getByRole('dialog', { name: 'Daily Sprint' })
@@ -274,12 +277,14 @@ test('open, start and revisit Sprint details on a phone', async ({ page }) => {
   await start.click()
   const active = page.getByLabel('sprint run 10m', { exact: true })
   await expect(active).toBeVisible()
+  await dismissStartupAchievementToasts(page)
   await active.getByRole('button', { name: 'Sprint progress and controls' }).click()
   await active.getByRole('button', { name: 'sprint 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Sprint details' }).click()
   await active.getByRole('button', { name: 'back to sprints' }).click()
   await expect(page.getByRole('progressbar', { name: 'sprint 10m progress' })).toBeVisible()
+  await dismissStartupAchievementToasts(page)
   await page.getByRole('button', { name: 'sprint 10m details' }).click()
   await expect(details.getByRole('heading', { name: 'This run' })).toBeVisible()
   await details.getByRole('button', { name: 'Close Sprint details' }).click()
