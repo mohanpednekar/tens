@@ -226,17 +226,36 @@ test('the primary scroll position survives folding and unfolding', async ({ page
   await page.getByRole('button', { name: 'open manual' }).click()
   await page.getByRole('button', { name: 'byte foundry topic' }).click()
   await page.getByRole('button', { name: 'storage topic' }).click()
+  // Clicking Storage can itself scroll the page to its visible control.
+  // Record that settled position before issuing the player's actual wheel.
+  const settleFrame = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await settleFrame()
   await page.mouse.move(220, 350)
-  await page.mouse.wheel(0, 76)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-  const scroll = await page.evaluate(() => window.scrollY)
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
+  const before = await page.evaluate(() => ({
+    top: window.scrollY,
+    max: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
+  }))
+  const distance = 76
+  const scroll = Math.min(before.top + distance, before.max)
+  expect(scroll).toBeGreaterThan(before.top)
+  await page.mouse.wheel(0, distance)
+  // Playwright's wheel dispatch completes before the compositor scrolls.
+  // An existing non-zero position proves nothing about this wheel; wait for
+  // the entire observable delta before transferring the scroll owner.
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll)
+  await settleFrame()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll)
 
   await page.setViewportSize({ width: 951, height: 585 })
   const primary = page.getByRole('region', { name: 'Primary: Manual' })
   await expect.poll(() => primary.evaluate(pane => pane.scrollTop)).toBe(scroll)
+  await settleFrame()
+  expect(await primary.evaluate(pane => pane.scrollTop)).toBe(scroll)
   await page.setViewportSize({ width: 466, height: 678 })
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll)
+  await settleFrame()
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll)
 })
 
 test('the wide Factory keeps just one offline progress notice', async ({ page }) => {
