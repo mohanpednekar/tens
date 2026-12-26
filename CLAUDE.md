@@ -142,7 +142,7 @@ runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so 
 No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs `yarn lint:workflows`
 (`scripts/lint-workflow-shell.mjs` — `bash -n` over every workflow/action `run:` block, #738 — then
 `scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. `.github/workflows/deploy.yml` runs `yarn build`
-only on a separate owner-approved, SHA-pinned public promotion with exact CI/CodeQL evidence. Merging main never invokes GitHub Pages publication. The independently configured Cloudflare production integration must also be held before internal-only merges; see `docs/AUTOMATION.md` (Public web promotion). Copilot PR review is configured in repo settings, not a workflow file.
+only on a separate owner-approved, SHA-pinned public promotion with exact CI/CodeQL evidence. Merging main never invokes GitHub Pages publication. The independently configured GitHub Pages source and protected environment, plus Cloudflare production and unprotected preview integrations, must also be held or access-protected before internal-only merges; see `docs/AUTOMATION.md` (Public web promotion). Copilot PR review is configured in repo settings, not a workflow file.
 
 ## Guide authoring
 

@@ -14,7 +14,11 @@ const env = {
   GITHUB_RUN_ATTEMPT: '1', CONFIRMATION: 'PUBLISH_PUBLIC_WEB',
   EXPECTED_SHA: sha, GITHUB_SHA: sha,
 }
-const languages = ['actions', 'java-kotlin', 'javascript-typescript']
+const languages = ['actions', 'java-kotlin', 'javascript-typescript', 'c-cpp', 'ruby']
+const codeqlID = 303309088
+const defaultPath = 'dynamic/github-code-scanning/codeql'
+const defaultRun = extra => run('default', 2, { path: defaultPath, workflow_id: codeqlID, event: 'dynamic', run_started_at: '2026-12-26T00:00:00Z', ...extra })
+const defaultRunsPath = 'actions/workflows/' + codeqlID + '/runs'
 const list = (key, rows) => ({ total_count: rows.length, [key]: rows })
 const run = (filename, id, extra = {}) => ({
   id, run_number: id, run_attempt: 1, head_sha: sha, head_branch: 'main', event: 'push',
@@ -23,15 +27,17 @@ const run = (filename, id, extra = {}) => ({
 })
 const job = (name, extra = {}) => ({ name, status: 'completed', conclusion: 'success', ...extra })
 const analysis = (language, id, extra = {}) => ({
-  id, ref, tool: { name: 'CodeQL' }, analysis_key: '.github/workflows/codeql.yml:analyze',
-  category: '/language:' + language, error: '', commit_sha: sha, created_at: '2026-12-26T00:00:00Z', ...extra,
+  id, ref, tool: { name: 'CodeQL' }, analysis_key: defaultPath + ':fixture-job',
+  environment: JSON.stringify({ language }), category: '/language:' + language,
+  rules_count: 42, results_count: 0, error: '', commit_sha: sha, created_at: '2026-12-26T00:03:00Z', ...extra,
 })
 function fixture(overrides = {}) {
   const calls = []
   const responses = {
     'git/ref/heads/main': { object: { sha } },
+    'pages': { build_type: 'workflow' },
     'actions/workflows/ci.yml/runs': list('workflow_runs', [run('ci.yml', 1)]),
-    'actions/workflows/codeql.yml/runs': list('workflow_runs', [run('codeql.yml', 2, { event: 'workflow_dispatch' })]),
+    [defaultRunsPath]: list('workflow_runs', [defaultRun()]),
     'actions/runs/1/attempts/1/jobs': list('jobs', [job('test')]),
     'actions/runs/2/attempts/1/jobs': list('jobs', languages.map(language => job('Analyze (' + language + ')'))),
     'code-scanning/analyses': languages.map((language, i) => analysis(language, i + 1)),
@@ -103,15 +109,34 @@ test('latest successful rerun is checked by its exact attempt jobs; skipped or m
   }
 })
 
-test('a green CodeQL workflow alone cannot substitute skipped/an omitted matrix leg or stale analyses', () => {
+test('only the real configured default CodeQL workflow and all five jobs count', () => {
+  for (const wrong of [
+    defaultRun({ path: '.github/workflows/codeql.yml', event: 'push' }),
+    defaultRun({ workflow_id: 42 }), defaultRun({ event: 'workflow_dispatch' }),
+    defaultRun({ head_sha: other }), defaultRun({ conclusion: 'failure' }),
+  ]) {
+    assert.throws(() => verifyPublicRelease(env, sha, fixture({ [defaultRunsPath]: list('workflow_runs', [wrong]) }).api))
+  }
+  assert.throws(() => verifyPublicRelease(env, sha, fixture({
+    'actions/runs/2/attempts/1/jobs': list('jobs', [...languages.map(language => job('Analyze (' + language + ')')), job('Analyze (python)')]),
+  }).api), /configuration changed/)
+  assert.throws(() => verifyPublicRelease(env, sha, fixture({ pages: { build_type: 'legacy' } }).api), /migrated/)
+  assert.throws(() => verifyPublicRelease(env, sha, fixture({ pages: null }).api), /migrated/)
+})
+
+test('a green default CodeQL workflow alone cannot substitute skipped/omitted matrix legs or stale analyses', () => {
   const matrix = 'actions/runs/2/attempts/1/jobs'
   assert.throws(() => verifyPublicRelease(env, sha, fixture({ [matrix]: list('jobs', [job('Analyze (swift)')]) }).api))
   const path = 'code-scanning/analyses'
   const valid = languages.map((language, i) => analysis(language, i + 1))
   for (const rows of [
-    [], valid.slice(0, 2), [...valid, analysis('actions', 99, { commit_sha: other, created_at: '2026-12-26T00:05:00Z' })],
+    [], valid.slice(0, 4), [...valid, analysis('actions', 99, { commit_sha: other, created_at: '2026-12-26T00:05:00Z' })],
     [...valid, analysis('java-kotlin', 99, { error: 'processing failed' })],
     valid.map(a => ({ ...a, ref: 'refs/pull/99/merge' })),
+    valid.map(a => ({ ...a, analysis_key: '.github/workflows/codeql.yml:analyze' })),
+    valid.map(a => ({ ...a, created_at: '2026-12-25T23:59:00Z' })),
+    valid.map(a => ({ ...a, rules_count: 0 })),
+    valid.map(a => ({ ...a, environment: JSON.stringify({ language: 'ruby' }), category: '/language:actions' })),
   ]) {
     assert.throws(() => verifyPublicRelease(env, sha, fixture({ [path]: rows }).api))
   }
@@ -136,7 +161,7 @@ test('a main advance while reading evidence cannot promote the prior commit', ()
 })
 
 test('public workflow has a single manual trigger, pinned build and separate approval-gated publishing', () => {
-  const workflow = parse(readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8'))
+  const workflow = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
   assert.equal(workflow.on.workflow_dispatch.inputs.expected_sha.required, true)
   assert.equal(workflow.on.workflow_dispatch.inputs.confirmation.required, true)
@@ -151,22 +176,31 @@ test('public workflow has a single manual trigger, pinned build and separate app
   assert.ok(build?.run.includes('yarn build'))
   assert.ok(build.run.includes('release-source.json'))
   assert.equal(deploy.needs, 'candidate')
-  assert.equal(deploy.environment, 'public-web-release')
-  assert.equal(deploy.permissions.contents, 'write')
+  assert.equal(deploy.environment.name, 'github-pages')
+  assert.equal(deploy.permissions.contents, 'read')
+  assert.equal(deploy.permissions.pages, 'write')
+  assert.equal(deploy.permissions['id-token'], 'write')
+  assert.equal(deploy.permissions.actions, 'read')
+  assert.equal(deploy.permissions['security-events'], 'read')
+  assert.equal(deploy.steps[0].with.ref, '${{ github.sha }}')
+  assert.equal(deploy.steps[0].with['persist-credentials'], false)
   assert.match(deploy.steps[1].run, /PUBLIC_WEB_RELEASE_READY/)
-  assert.match(deploy.steps[1].run, /GITHUB_RUN_ATTEMPT/)
-  assert.match(deploy.steps[1].run, /git\/ref\/heads\/main/)
-  assert.match(deploy.steps[1].run, /release-source\.json/)
-  assert.equal(deploy.steps[2].with.publish_branch, 'gh-pages')
-  assert.equal(candidate.steps.at(-1).with.name, deploy.steps[0].with.name)
-  const features = JSON.parse(readFileSync(new URL('../release-features.json', import.meta.url), 'utf8'))
+  assert.match(deploy.steps[1].run, /CANDIDATE_SHA/)
+  assert.match(deploy.steps[1].run, /node scripts\/public-web-promotion\.mjs/)
+  assert.equal(deploy.steps[1].env.CONFIRMATION, '${{ inputs.confirmation }}')
+  assert.equal(deploy.steps[2].uses, 'actions/deploy-pages@v4')
+  assert.equal(candidate.steps.at(-1).uses, 'actions/upload-pages-artifact@v4')
+  assert.equal(candidate.steps.at(-1).with.path, 'dist/')
+  assert.equal(candidate.steps.at(-1).with['include-hidden-files'], true)
+  assert.match(build.run, /resolveFeatureFlags/)
+  const features = JSON.parse(readFileSync('release-features.json', 'utf8'))
   for (const feature of ['devMode', 'ads', 'purchases', 'gameServices', 'cloudSave', 'iCloud', 'minIt', 'darkWeb']) {
     assert.equal(features[feature].production, false, feature + ' must be off for public web')
   }
 })
 
 test('rollback never restores obsolete automatic deployment workflows or promotion guard', () => {
-  const workflow = parse(readFileSync(new URL('../.github/workflows/revert-deploy.yml', import.meta.url), 'utf8'))
+  const workflow = parse(readFileSync('.github/workflows/revert-deploy.yml', 'utf8'))
   const script = workflow.jobs['open-revert-pr'].steps[1].run
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
   assert.match(script, /git restore --source="\$head_sha" --staged --worktree/)

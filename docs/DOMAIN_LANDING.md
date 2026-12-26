@@ -3,7 +3,7 @@
 Cloudflare Pages serves the static promo homepage at the domain root, and the playable app at
 `/web/`. These routes share an origin, so no browser save needs to be copied. Existing installed
 shortcuts still reach the game; see [PWA migration](PWA_REFERENCE.md#custom-domain-routing-and-installed-app-migration).
-Cloudflare's production Git integration must be independently held so main merges never auto-publish gameplay. Keep the existing artifact unchanged until the owner explicitly promotes an exact verified main SHA with the production profile. The GitHub Pages manual workflow does not change Cloudflare settings; see [Public web promotion](AUTOMATION.md#public-web-promotion-deployyml-1820).
+Cloudflare's production and unprotected preview Git integrations must be independently held or access-protected so main/PR changes never automatically publish gameplay or internal candidates. Keep the existing artifact unchanged until the owner explicitly promotes an exact verified main SHA with the production profile. The GitHub Pages manual workflow does not change Cloudflare settings; see [Public web promotion](AUTOMATION.md#public-web-promotion-deployyml-1820).
 The original portfolio project page stays live. Native and GitHub Pages builds do not copy these
 pages. The platform URLs
 `/ios/` and `/android/` are durable independently of store status. The iOS route uses the

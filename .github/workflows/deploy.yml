@@ -28,6 +28,9 @@ jobs:
       contents: read
       actions: read
       security-events: read
+      pages: read
+    outputs:
+      source_sha: ${{ steps.build.outputs.source_sha }}
     steps:
       - name: Check out the dispatch commit (no persisted credentials)
         uses: actions/checkout@v7
@@ -46,57 +49,66 @@ jobs:
       - uses: ./.github/actions/setup-node-yarn
 
       - name: Build the pinned public candidate
+        id: build
         env:
           TENS_RELEASE_PROFILE: production
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           set -euo pipefail
+          node --input-type=module -e '
+            import { resolveFeatureFlags } from "./viteConfigFactory.js";
+            const flags = resolveFeatureFlags({ capacitor: false, env: process.env });
+            const off = ["DEV_MODE_ENABLED", "ADS_ENABLED", "WEB_ADS_ENABLED", "IAP_ENABLED", "GAME_SERVICES_ENABLED", "CLOUD_SAVE_ENABLED", "ICLOUD_ENABLED", "MIN_IT_ENABLED", "DARK_WEB_ENABLED", "SPRINTS_ENABLED", "ERROR_REPORTING_ENABLED"];
+            if (off.some(key => flags[key] !== false)) process.exit(1);'
           yarn build
           printf '{"sha":"%s","profile":"production"}\n' "$GITHUB_SHA" > dist/release-source.json
+          printf 'source_sha=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
+      # The official Pages action packages this exact same-run artifact.
       - name: Retain the exact candidate for the separate publish job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-pages-artifact@v4
         with:
-          name: public-web-${{ github.sha }}
           path: dist/
           include-hidden-files: true
-          if-no-files-found: error
 
   deploy:
     needs: candidate
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Owner must configure and explicitly mark this environment ready.
-    environment: public-web-release
+    # Owner must configure main-only protection and explicitly mark this environment ready.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      contents: write
+      contents: read
+      actions: read
+      security-events: read
+      pages: write
+      id-token: write
     steps:
-      - name: Download this dispatch's production artifact
-        uses: actions/download-artifact@v4
+      - name: Check out the approved source again (no persisted credentials)
+        uses: actions/checkout@v7
         with:
-          name: public-web-${{ github.sha }}
-          path: dist/
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-      - name: Recheck publication permission, main SHA and artifact provenance
+      - name: Recheck publication permission and current exact CI/security evidence
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           PUBLIC_WEB_RELEASE_READY: ${{ vars.TENS_PUBLIC_WEB_RELEASE_READY }}
+          CANDIDATE_SHA: ${{ needs.candidate.outputs.source_sha }}
         run: |
           set -euo pipefail
           test "$PUBLIC_WEB_RELEASE_READY" = true
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/main
-          test "$EXPECTED_SHA" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            const proof = JSON.parse(readFileSync("dist/release-source.json", "utf8"));
-            if (proof.sha !== process.env.GITHUB_SHA || proof.profile !== "production") process.exit(1);'
+          test "$CANDIDATE_SHA" = "$GITHUB_SHA"
+          node scripts/public-web-promotion.mjs
 
-      - name: Publish only the approved candidate to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
-          publish_branch: gh-pages
-          commit_message: Public web promotion ${{ github.sha }}
+      # OIDC-backed Pages deployment of the artifact from this run, without
+      # a gh-pages branch write or new publishing credential.
+      - name: Publish only the approved same-run Pages candidate
+        id: deployment
+        uses: actions/deploy-pages@v4
