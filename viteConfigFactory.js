@@ -18,11 +18,20 @@ export const CHANGELOG_MODULE_ID = 'virtual:tens-changelog'
  * their flag; cloud save needs a Firebase web config; error reporting needs a Sentry DSN
  * (`VITE_SENTRY_DSN`). Everything defaults to off.
  */
-export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => {
-  const profile = env.TENS_RELEASE_PROFILE || ''
-  if (profile && !['alpha', 'beta', 'production'].includes(profile)) {
-    throw new Error(`Unknown TENS_RELEASE_PROFILE: ${profile}`)
+export const resolveReleaseProfile = ({ capacitor = false, localDev = false, env = {} } = {}) => {
+  const requested = env.TENS_RELEASE_PROFILE || ''
+  if (requested && !['alpha', 'beta', 'production'].includes(requested)) {
+    throw new Error(`Unknown TENS_RELEASE_PROFILE: ${requested}`)
   }
+  // All Cloudflare builds are public Beta candidates, even if a stale hosting
+  // variable asks for Alpha. Ordinary built web games default to the same
+  // profile; explicit local Alpha builds and the dev server remain testable.
+  if (!capacitor && env.CF_PAGES === '1') return 'beta'
+  return requested || (!capacitor && !localDev ? 'beta' : '')
+}
+
+export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env = {} } = {}) => {
+  const profile = resolveReleaseProfile({ capacitor, localDev, env })
   // Unset is the existing pipeline. Named profiles may restrict an existing
   // flag, but cannot turn on an entitlement, SDK, or native capability.
   const permits = key => !profile || releaseFeatures[key]?.[profile] === true
@@ -33,7 +42,7 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
     ADS_ENABLED: permits('ads') && capacitor && env.VITE_TENS_ADS_ENABLED === 'true',
     WEB_ADS_ENABLED: !capacitor && (!profile || profile === 'alpha') && env.VITE_TENS_WEB_ADS_TEST_ENABLED === 'true' && /^ca-pub-\d{16}$/.test(env.VITE_TENS_WEB_ADS_PUBLISHER_ID ?? ''),
     IAP_ENABLED: iapEnabled,
-    HIDE_PAID_THEMES: profile === 'production' && capacitor && !iapEnabled,
+    HIDE_PAID_THEMES: (profile === 'beta' || (profile === 'production' && capacitor)) && !iapEnabled,
     GAME_SERVICES_ENABLED: permits('gameServices') && capacitor && env.VITE_TENS_GAME_SERVICES_ENABLED === 'true',
     CLOUD_SAVE_ENABLED: permits('cloudSave') && Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_PROJECT_ID && env.VITE_FIREBASE_APP_ID),
     ERROR_REPORTING_ENABLED: permits('errorReporting') && sentryIngestOrigin(env.VITE_SENTRY_DSN) !== null,
@@ -41,6 +50,8 @@ export const resolveFeatureFlags = ({ capacitor = false, localDev = false, env =
     SPRINTS_ENABLED: permits('sprints'),
     MIN_IT_ENABLED: permits('minIt'),
     DARK_WEB_ENABLED: permits('darkWeb'),
+    SANDBOX_ENABLED: permits('sandbox'),
+    SUPPORTER_REDEMPTION_ENABLED: permits('supporterRedemption'),
   }
 }
 
@@ -199,6 +210,15 @@ export const DEV_BUILD_PATH_PATTERN = /^\/(?:tens\/)?dev(\/|$|\?)/
  * relative base and skip the PWA plugin when capacitor is true (native already ships
  * assets locally; see #70).
  */
+// Public release evidence is only the effective profile and boolean flags;
+// never include environment values, accounts, DSNs or other secrets.
+export const webReleaseManifest = ({ env = {}, ...options } = {}) => {
+  const source = env.CF_PAGES === '1' ? env.CF_PAGES_COMMIT_SHA : env.GITHUB_SHA
+  return { profile: resolveReleaseProfile({ ...options, env }) || 'local',
+    sourceSha: /^[a-f0-9]{40}$/.test(source ?? '') ? source : null,
+    features: resolveFeatureFlags({ ...options, env }) }
+}
+
 export function createViteConfig({
   capacitor = process.env.CAPACITOR === '1',
   localDev = false,
@@ -218,6 +238,13 @@ export function createViteConfig({
     plugins: [
       react(),
       tensFeaturesPlugin(features, srcPath),
+      ...(!capacitor && !localDev ? [{
+        name: 'tens-web-release-manifest',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'release-features.json',
+            source: JSON.stringify(webReleaseManifest({ capacitor, localDev, env }), null, 2) + '\n' })
+        },
+      }] : []),
       {
         name: 'tens-dev-page',
         resolveId: id => id === DEV_PAGE_MODULE_ID ? `\0${DEV_PAGE_MODULE_ID}` : null,

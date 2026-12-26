@@ -1,5 +1,6 @@
 import { getAchievementShortReward } from 'game/engine'
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS_FEATURE } from 'game/layers'
+import { DARK_WEB_ENABLED } from 'services/config'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { DEFAULT_ACHIEVEMENT_GESTURES, DEFAULT_ACHIEVEMENT_NOTIFICATION_SECONDS } from './preference'
@@ -372,7 +373,10 @@ function AchievementToasts({ state, baseline, paused = false, durationSeconds = 
       seenEpoch.current = baseline.epoch
       seen.current = new Set(Object.keys(baseline.earned ?? {}).filter(id => baseline.earned[id]))
     }
-    const fresh = earnedIds.filter(id => !seen.current.has(id) && ACHIEVEMENT_BY_ID[id])
+    // Keep the earned baseline intact; unavailable Dark Web content must not
+    // leak its name, flavour or reward through notification surfaces.
+    const fresh = earnedIds.filter(id => !seen.current.has(id) && ACHIEVEMENT_BY_ID[id] &&
+      (DARK_WEB_ENABLED || !ACHIEVEMENT_BY_ID[id].secret))
     seen.current = current
     scheduler.current.enqueue(fresh)
     // eslint-disable-next-line react-hooks/exhaustive-deps

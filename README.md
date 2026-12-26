@@ -12,7 +12,8 @@ Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS b
 ## Scripts
 
 - `yarn start` / `yarn dev` — start the Vite development server on `127.0.0.1` (app at `/tens/`).
-- `yarn build` — create a production build.
+- `yarn build` — create the public Beta web build. Automatic web deployments use the same public-feature profile as future iOS beta builds.
+- `node scripts/test-public-beta-web.mjs` — verify both built web layouts in Chromium.
 - `yarn test` — run the Vitest test suite once.
 - `yarn test:watch` — run Vitest in watch mode on `127.0.0.1`.
 - `yarn test:e2e` — run the Playwright end-to-end suite (Chromium, against `yarn dev`).
@@ -20,6 +21,8 @@ Play free [on the web](https://tens.mohanpednekar.com/web/), or visit the [iOS b
 - `yarn gen-pwa-icons` — regenerate web/PWA and native icons and splashes from `scripts/generate-pwa-icons.mjs`.
 
 ## Game design
+
+All design, reviews and releases follow the shared [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md).
 
 ### Core economy
 

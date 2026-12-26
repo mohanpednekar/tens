@@ -1,8 +1,10 @@
 # Copilot Instructions
 
-## Game payment constitution
+## Game Constitution
 
-The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+The owner's universal [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs all game design, implementation, testing, review and release. Identify applicable articles and evidence, including the Article IV payment checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+
+Public web deployments remain automatic and use the shared public Beta eligibility profile (`release-features.json`), with native-only capabilities unavailable on web. New internal-only features must be gated before merging to main. Preserve the separate App Store release approval.
 
 ## Task ownership
 

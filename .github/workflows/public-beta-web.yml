@@ -1,0 +1,39 @@
+name: Public Beta web verification
+on:
+  pull_request:
+    paths:
+      - 'release-features.json'
+      - 'vite.config.js'
+      - 'viteConfigFactory.js'
+      - '.github/workflows/public-beta-web.yml'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/store-release.yml'
+      - '.github/actions/setup-node-yarn/**'
+      - 'scripts/test-public-beta-web.mjs'
+      - 'scripts/lib/assemble-web-site.mjs'
+      - 'src/services/config.js'
+      - 'src/services/themeShop.js'
+      - 'src/pages/SettingsPage/**'
+      - 'src/game/storage.js'
+      - 'src/game/useIncrementalGame.js'
+      - 'src/components/AchievementToasts/**'
+      - 'src/App.jsx'
+      - 'package.json'
+      - 'yarn.lock'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Both deployed Beta layouts (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-yarn
+      - name: Install pinned Chromium
+        run: yarn playwright install --with-deps chromium
+      - name: Verify actual public Beta builds
+        run: node scripts/test-public-beta-web.mjs

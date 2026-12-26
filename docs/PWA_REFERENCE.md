@@ -67,7 +67,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 
 ## Custom domain routing and installed-app migration
 
-Cloudflare Pages still builds with `CF_PAGES=1 yarn build` and publishes `dist/`. Vite builds the
+Cloudflare Pages automatically builds with `CF_PAGES=1 yarn build` and publishes `dist/`. The resolver forces the public Beta profile (as GitHub Pages does explicitly); its emitted `/web/release-features.json` records the effective profile and build commit. Vite builds the
 game at `/web/`; the final assembly places it in `dist/web/` and copies the landing pages from
 `site/` to `dist/`. The beta, privacy, terms, support and legacy redirects stay at the domain root.
 GitHub Pages remains at `/tens/`; Capacitor still builds with relative links and no service worker
@@ -81,6 +81,8 @@ root it offers a path to the cached game. The landing sends old home-screen shor
 `/web/` only in installed display mode, while ordinary visits stay on the landing. An existing
 shortcut may show the prior game until its old worker updates; reopen once online to install the
 new worker before relying on offline play. No caches or real saves are deleted.
+
+`node scripts/test-public-beta-web.mjs` verifies both real deployment layouts and their emitted public Beta feature manifests, including visible Settings controls in Chromium. The focused Linux PR workflow runs this for release-policy changes.
 
 `node scripts/test-web-route.mjs` exercises two production builds on the same local origin using
 Chromium (optionally set `PW_CHROMIUM_PATH`). It verifies a real-schema saved game across the

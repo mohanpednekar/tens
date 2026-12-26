@@ -2,8 +2,8 @@ import { DEFAULT_THEME_STYLE } from 'theme/tokens'
 import { FREE_THEME_STYLES, HIDE_PAID_THEMES, IAP_ENABLED, IS_NATIVE_BUILD } from 'services/config'
 
 // Paid theme styles are sold only where the store can take payment (native builds with IAP on).
-// The web game keeps its existing styles. If the production native store is off,
-// paid styles are withheld instead of being unlocked by the missing store.
+// Public Beta web and native builds withhold paid styles when IAP is off, as
+// native Production already does. Private Alpha retains its preview styles.
 export const THEMES_FOR_SALE = IS_NATIVE_BUILD && IAP_ENABLED
 
 export const isThemeStyleOffered = (style, hidePaid = HIDE_PAID_THEMES) =>

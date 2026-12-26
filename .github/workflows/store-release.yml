@@ -359,7 +359,7 @@ jobs:
     # default when no build exists (deliver's build watcher has no timeout of its own).
     timeout-minutes: 90
     env:
-      TENS_RELEASE_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && 'production' || '' }}
+      TENS_RELEASE_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && 'production' || (needs.testflight-preflight.outputs.lane != 'internal' && 'beta' || '') }}
       TENS_RC_APP_STORE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_release_profile == 'production' && inputs.ios_app_store_version || '' }}
       IOS_ACTION: ${{ inputs.ios_action == 'submit' && 'submit' || 'testflight' }}
       TESTFLIGHT_INTERNAL_ONLY: ${{ needs.testflight-preflight.outputs.lane == 'internal' }}

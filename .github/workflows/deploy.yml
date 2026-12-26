@@ -20,9 +20,10 @@ jobs:
       # (docs/NATIVE_APPS_REFERENCE.md "Error reporting"). Never publish a Dev Mode build.
       # With the SENTRY_AUTH_TOKEN secret too, the build uploads hidden source maps to Sentry and
       # leaves them out of dist/; without it the upload is skipped.
-      - name: Build (production → dist/)
+      - name: Build (public Beta → dist/)
         run: yarn build
         env:
+          TENS_RELEASE_PROFILE: beta
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
