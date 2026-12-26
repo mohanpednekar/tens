@@ -1,7 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { ThemeProvider } from 'theme'
 import { vi } from 'vitest'
-import AppNav from 'components/AppNav'
+import AppNav, { UtilityNav } from 'components/AppNav'
 import { NAV_GROUPS } from 'components/AppNav/groups'
 
 const { nativeRender, nativeHide } = vi.hoisted(() => ({
@@ -117,4 +117,25 @@ test('iOS retains safe host clearance when an older bridge does not report the t
     </ThemeProvider>,
   )
   await waitFor(() => expect(clearance).toHaveBeenLastCalledWith('calc(74px + env(safe-area-inset-bottom))'))
+})
+
+test('optional Dev keeps the ordinary utility nodes and visual reading order', () => {
+  const view = showDev => (
+    <ThemeProvider mode="dark">
+      <UtilityNav currentPage="game" onNavigate={vi.fn()} showDev={showDev} />
+    </ThemeProvider>
+  )
+  const { rerender, getByRole, queryByRole, getAllByRole } = render(view(false))
+  const settings = getByRole('button', { name: 'open settings' })
+  const manual = getByRole('button', { name: 'open manual' })
+  expect(queryByRole('button', { name: 'open dev mode' })).toBeNull()
+  rerender(view(true))
+  expect(getAllByRole('button').map(button => button.getAttribute('aria-label')))
+    .toEqual(['open dev mode', 'open settings', 'open manual'])
+  expect(getByRole('button', { name: 'open settings' })).toBe(settings)
+  expect(getByRole('button', { name: 'open manual' })).toBe(manual)
+  rerender(view(false))
+  expect(queryByRole('button', { name: 'open dev mode' })).toBeNull()
+  expect(getByRole('button', { name: 'open settings' })).toBe(settings)
+  expect(getByRole('button', { name: 'open manual' })).toBe(manual)
 })
