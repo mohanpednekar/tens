@@ -1,4 +1,4 @@
-import{n as e,r as t}from"./rolldown-runtime-BLXQ4ufn.js";import{Ni as n,Si as r,X as i,_a as a,pa as o}from"./index-CptnL0N4.js";import{n as s,t as c}from"./FactoryTab-Dq9sL7br.js";var l=e({RootDiv:()=>f,default:()=>p}),u=t(a(),1),d=r(),f=o.main`
+import{n as e,r as t}from"./rolldown-runtime-BLXQ4ufn.js";import{Ni as n,Si as r,X as i,_a as a,pa as o}from"./index-IxVL_Eg1.js";import{n as s,t as c}from"./FactoryTab-dXdEFM3d.js";var l=e({RootDiv:()=>f,default:()=>p}),u=t(a(),1),d=r(),f=o.main`
   width: min(880px, calc(100% - 2rem));
   margin: 0 auto;
   display: flex;
