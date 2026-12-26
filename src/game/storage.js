@@ -9,7 +9,7 @@ import { DAILY_FORMATS } from './dailyChallenges.js'
 import { normalizeHackathonState } from './hackathon.js'
 import { normalizeResetTrends } from './resetTrends.js'
 import { adaptSaveForCurrentSchema, migrateToV3, SAVE_SCHEMA_VERSION } from 'save-migration'
-import { DEV_MODE_ENABLED, IS_NATIVE_BUILD } from 'services/config'
+import { DEV_MODE_ENABLED, IS_NATIVE_BUILD, SUPPORTER_REDEMPTION_ENABLED } from 'services/config'
 
 
 
@@ -211,7 +211,11 @@ export const setDevModeActive = active => {
 // while it's on, and switching it off resumes exactly where the real save left off.
 export const getActiveSlotId = () => (isDevModeActive() ? DEV_SLOT_ID : loadSavesMeta().activeSlotId)
 
-export const isSupporterUnlocked = () => Boolean(loadSavesMeta().supporterUnlocked)
+// The legacy metadata only records placeholder code/dummy grants, not real store receipts.
+export const hasSupporterAccess = meta => SUPPORTER_REDEMPTION_ENABLED && Boolean(meta.supporterUnlocked)
+export const isSupporterUnlocked = () => hasSupporterAccess(loadSavesMeta())
+const isSlotAccessible = (meta, id) => meta.activeSlotId === id ||
+  (SUPPORTER_REDEMPTION_ENABLED && /^[0-2]$/.test(id) && Number(id) < meta.unlockedSlotCount)
 
 /** Permanently unlocks the Supporter pack (slots + System log + Task Manager). Idempotent. */
 const grantSupporterUnlock = () => {
@@ -242,6 +246,12 @@ const hasStoredStateForSlot = slotId => {
  */
 export const listSaveSlots = () => {
   const meta = loadSavesMeta()
+  // Keep all saved names and records in storage, but show only the current game
+  // when the placeholder pack is disabled. Never repoint a returning player's save.
+  if (!SUPPORTER_REDEMPTION_ENABLED) {
+    const active = meta.slots.find(slot => slot.id === meta.activeSlotId)
+    return [{ ...active, unlocked: true, isActive: true, isEmpty: !hasStoredStateForSlot(meta.activeSlotId) }]
+  }
   const rows = []
   const slotsById = new Map()
   for (const slot of meta.slots) {
@@ -275,10 +285,7 @@ export const setActiveSaveSlot = slotId => {
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
   const id = String(slotId)
   const meta = loadSavesMeta()
-  const index = Number(id)
-  if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
-    return { ok: false, reason: 'locked' }
-  }
+  if (!isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   if (meta.activeSlotId === id) return { ok: true, already: true, meta }
   const next = { ...meta, activeSlotId: id }
   writeMeta(next)
@@ -288,6 +295,7 @@ export const setActiveSaveSlot = slotId => {
 export const renameSaveSlot = (slotId, name) => {
   const id = String(slotId)
   const meta = loadSavesMeta()
+  if (!SUPPORTER_REDEMPTION_ENABLED && !isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   const trimmed = String(name ?? '').trim()
   if (!trimmed) return { ok: false, reason: 'empty' }
   const index = meta.slots.findIndex(s => s.id === id)
@@ -303,7 +311,7 @@ export const renameSaveSlot = (slotId, name) => {
  * (extra save slots, System log, Task Manager). Real payment replaces this later.
  */
 export const redeemSupporterUnlockCode = code => {
-  if (IS_NATIVE_BUILD || (import.meta.env.DEV && isDevModeActive())) {
+  if (!SUPPORTER_REDEMPTION_ENABLED || IS_NATIVE_BUILD || (import.meta.env.DEV && isDevModeActive())) {
     return { ok: false, reason: 'unavailable' }
   }
   if (normalizeUnlockCode(code) !== SUPPORTER_UNLOCK_CODE) {
@@ -313,7 +321,7 @@ export const redeemSupporterUnlockCode = code => {
 }
 
 export const isDevSupporterUnlocked = () => {
-  if (!import.meta.env.DEV || !isDevModeActive()) return false
+  if (!SUPPORTER_REDEMPTION_ENABLED || !import.meta.env.DEV || !isDevModeActive()) return false
   try {
     return localStorage.getItem(DEV_SUPPORTER_KEY) === '1'
   } catch {
@@ -323,7 +331,7 @@ export const isDevSupporterUnlocked = () => {
 
 /** Unlocks Supporter tools for the isolated dev save without editing numbered slot metadata. */
 export const completeDummySupporterPurchase = () => {
-  if (!import.meta.env.DEV || !isDevModeActive()) return { ok: false, reason: 'unavailable' }
+  if (!SUPPORTER_REDEMPTION_ENABLED || !import.meta.env.DEV || !isDevModeActive()) return { ok: false, reason: 'unavailable' }
   try {
     const already = isDevSupporterUnlocked()
     if (!already) localStorage.setItem(DEV_SUPPORTER_KEY, '1')
@@ -421,10 +429,7 @@ export const clearSaveSlot = slotId => {
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
   const id = String(slotId)
   const meta = loadSavesMeta()
-  const index = Number(id)
-  if (!Number.isInteger(index) || index < 0 || index >= meta.unlockedSlotCount) {
-    return { ok: false, reason: 'locked' }
-  }
+  if (!isSlotAccessible(meta, id)) return { ok: false, reason: 'locked' }
   if (!prepareICloudForLocalReplacement(id)) return { ok: false, reason: 'storage_error' }
   removeSlotStorage(id)
   return { ok: true, clearedActive: meta.activeSlotId === id, meta }
@@ -439,6 +444,9 @@ export const clearAllSaveProgress = () => {
   // bypassing getActiveSlotId's dev-mode redirect entirely, so it must refuse to run at all while
   // Dev Mode is active rather than silently destroying real save data behind the dev save's back.
   if (isDevModeActive()) return { ok: false, reason: 'dev_mode_active' }
+  // Hidden legacy slots may contain progress. Never allow a public build to
+  // destroy them via the bulk wipe when the player cannot view them.
+  if (!SUPPORTER_REDEMPTION_ENABLED) return { ok: false, reason: 'unavailable' }
   // Retire every slot's legacy shared-sync checkpoint before erasing any of
   // them. Always-on device backups then follow the fresh local progress.
   const ids = Array.from({ length: SUPPORTER_SLOT_COUNT }, (_, i) => String(i))

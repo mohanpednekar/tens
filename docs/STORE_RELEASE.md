@@ -9,14 +9,31 @@ privacy/rating answers in `docs/STORE_LISTING.md`.
 `release-features.json` is the reviewable table: one row per optional capability,
 one column each for Alpha, Beta, and Production. A named profile can restrict a
 feature; it does not grant Apple entitlements or enable an unconfigured service.
-An unset profile preserves the existing Alpha and public Beta pipelines. The
-initial Production column holds back Sprints, Min It, Dark Web, iCloud, and
-monetization. Factory Challenges remain part of the core upgrade progression, so
-speed-upgrade rewards aren't orphaned. Saved progress and past unlocks are not erased.
-When the native Production store is off, paid extras are withheld, not given
-away. Display lists only the three standard styles. A saved paid style uses
-the default appearance in this build without erasing the saved preference.
-The existing web and TestFlight style policies are unchanged.
+An unset native profile preserves the existing Internal Only development pipeline.
+Future noninternal iOS TestFlight builds use Beta explicitly; the separate signed
+Production candidate continues using Production. The public web builds on GitHub
+Pages and Cloudflare also use Beta starting with the next deployment, regardless
+of stale Alpha hosting variables. Ordinary built web games default to Beta; local
+development and explicit private non-hosted Alpha builds remain available.
+
+Beta allows Sprints and configured error reporting, not Dev Mode, Ads, IAP,
+native games services, cloud/iCloud sync, Min It, Dark Web, Sandbox or new free
+Supporter redemption. Dark Web stays off until real adult-only safeguarding is
+verified. Paid themes are withheld when purchases are unavailable: Display lists
+Tens, Classic and High Contrast. A saved paid style falls back without erasing
+its preference; previously granted Supporter metadata/slots and detached Sandbox
+data are not wiped. With the new paid-extra gates off, previously revealed locked placeholder tool rows and bulk erasure of hidden slots are suppressed in both Beta and future core-only Production builds. Existing core mechanics, including Factory Challenges, are
+not new Beta gates; any future internal-only feature must receive a release-table
+switch before merging. Web and future external iOS share this feature policy,
+not necessarily identical source or binaries to the currently installed public
+TestFlight build, which remains the exact Apple-submitted build. The frozen
+premiere binary and Production release rules are unchanged.
+
+Every built web game emits `release-features.json` with the effective profile,
+hosting commit SHA when provided, and compiled boolean flags (no secrets).
+Verify it at `/tens/release-features.json` on GitHub Pages and
+`/web/release-features.json` on the Cloudflare domain after automatic deployment.
+Do not infer App Store/TestFlight distribution from a web deployment.
 
 Only describe features available in the submitted build. Native Production
 uses the reviewed [public changelog](store-drafts/premiere/player-release-notes.txt), not Alpha and

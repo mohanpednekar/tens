@@ -16,12 +16,12 @@ import { ensureArenaAccount, reportHackathon } from 'services/gameServices'
 import { forfeitDailyRun, playDailyRun, repairDailyStreak, restartDailyRun, setDailyAutoPause, startDailyRun, syncDailyViewing } from './dailyChallenges'
 import { addActivePlaySeconds, clearPurgeWait, withManualPurchaseMark, recordRapidClick, resetRapidClicks, withRapidClickBest, withManualLinkOpened, withEasterEggCounter, buyCacheWarm, buyAutobuyerJumpStart, buyPurgeDividend, buyFactoryTuning, buyScaleUpHeadStart, buyPlaytimeBonus, buyPrestigeSpeedBonus, buySleepModeCapUpgrade, getMaxOfflineSeconds, activateComputeBoost, applyLoginAutoBoost, applyOfflineProgress, recordSleepAbsence, AUTOBUYER_UNIT_BATCH, applyOfflineRewardBonus, buyAutobuyerIntervalUpgrade, buyAutomationIntervalUpgrade, buyTierTickspeedIntervalUpgrade, setAutoOverclockEnabled, setComputeAutoChargeEnabled, buyComputeFlopsTier, buyGlobalTickspeedMultiplier, buyHyperscaler, buyPrestigeDoublePp, buyTickspeedMultiplier, buyTierMaxLevels, buyTierQuantity, setAutoXpTickspeedEnabled, clearDiskBuildQueue, clearIntroCapacityUpgradeQueue, expediteDiskFill, combineIntroByte, convertIntroBitsToKilobytes, createInitialGameState, doubleDataLakeCapacity, enableAutoMergeClustersIntoNetwork, enableAutoMergeCloudsIntoDatacenter, enableAutoMergeCoresIntoNode, startComputeCharge, enableAutoMergeDatacentersIntoSupercomputer, enableAutoMergeFabricsIntoCloud, enableAutoMergeGridsIntoFabric, enableAutoMergeNetworksIntoGrid, enableAutoMergeNodesIntoCluster, enableAutoMergeSupercomputersIntoMegacomputer, enterChallenge, eraGame, exitChallenge, getOfflineEffectiveSeconds, getOfflineRewardBonusSeconds, isBuyMaxUnlocked, mergeComputeClustersIntoNetwork, mergeComputeCloudsIntoDatacenter, mergeComputeCoresIntoNode, mergeComputeDatacentersIntoSupercomputer, mergeComputeFabricsIntoCloud, mergeComputeGridsIntoFabric, mergeComputeNetworksIntoGrid, mergeComputeNodesIntoCluster, mergeComputeSupercomputersIntoMegacomputer, normalizePoolMemoryCapacity, overclockGame, pickIntroCapacityMilestone, queueIntroSpeedUpgrade, unlockNextDiskSizeByFoundryReset, pinMuseumEntry, purgeGame, provisionDisk, installStarterDisk, queueDiskBuild, repeatPurchaseMax, reclaimComputeBoost, forfeitComputeBoost, resetByteFoundry, restartPurge, restageManually, flushStoragePool, setAutobuyerEnabled, setAutoGlobalTickspeedEnabled, setAutoPurgeEnabled, setAutoScaleUpEnabled, setDefaultComputeBoostType, setComputeAutoBoostEnabled, setComputeFlopsAutobuyerEnabled, setTierTickspeedAutobuyerEnabled, scaleUpGame, stackComputeBoost, startComputeCloudsMerge, startComputeClustersMerge, startComputeCoresMerge, startComputeDatacentersMerge, startComputeFabricsMerge, startComputeGridsMerge, startComputeNetworksMerge, startComputeNodesMerge, startComputeSupercomputersMerge, startDataLakeAutoConvert, tapIntroBit, tapPoolBuffer, tickGame, unpinMuseumEntry, setAutoPurgeSetting, buyEonUpgrade, buyAutoHyperscaler, setAutoHyperscalerEnabled } from './engine.js'
 import { autobuyerBatchFor, BACKGROUND_TICK_GAP_THRESHOLD_SECONDS, BUY_QUANTITY, catchUpTrials, prepareLoadedTrialClock, computeInitialGame, computeOfflineCatchUp, computeSandboxCatchUp } from './gameSession'
-import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED } from 'services/config'
+import { DEV_MODE_ENABLED, IAP_ENABLED, IS_NATIVE_BUILD, MULTIPLAYER_PLATFORM_SUPPORTED, SANDBOX_ENABLED } from 'services/config'
 import { getMonetizationService } from 'services/monetization'
 import { webAdPauseState } from 'services/monetization/webAdPause'
 import { canonicalSandboxStore, onlineSandboxSupported, clearSandboxSession, loadSandbox, readSandboxSession, SANDBOX_RETURN_WINDOW_MS, saveSandbox, writeSandboxSession } from './sandboxStorage'
 import { HACKATHON_FEATURE, MONEY_ID, OFFLINE_PROGRESS_FULL_SPEED_THRESHOLD_SECONDS, OPS_SAMPLE_CAP, OPS_SAMPLE_INTERVAL_MS, TICK_RATE_MS } from './layers'
-import { applyDevGameStateJson, parseDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
+import { applyDevGameStateJson, parseDevGameStateJson, importICloudSaveJson, importSaveJson, parseImportedGame, serializeSaveForExport, loadBuyMaxPreference, saveBuyMaxPreference, loadBuyUnitPreference, saveBuyUnitPreference, clearAllSaveProgress, clearDevGameState, clearGameState, clearSaveSlot, completeDummySupporterPurchase, discardIncompatibleActiveSaveIfNeeded, getActiveSlotId, hasSupporterAccess, isDevModeActive, isDevSupporterUnlocked, noteSleepBegan, takeSleepBegan, listSaveSlots, loadGameState, loadLastSaveTimestamp, loadSavesMeta, redeemSupporterUnlockCode, renameSaveSlot, saveGameState, setActiveSaveSlot, setDevModeActive } from './storage'
 
 // How often the Hackathon clock retries its first host sync of a session (offline, or the host unreachable).
 const HOST_SYNC_RETRY_MS = 60000
@@ -44,7 +44,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     })
     const canonical = useCanonicalGameState({ initialState: initial.state, session: onlineSession, view: onlineView })
     const { state: canonicalState, dispatch: dispatchMain, tick: dispatchTick, setCanonicalBuyUnitMode, resetConfirmed } = canonical
-    const onlineSandboxAvailable = onlineAuthoritative && onlineSandboxSupported()
+    const onlineSandboxAvailable = SANDBOX_ENABLED && onlineAuthoritative && onlineSandboxSupported()
     const [experiments] = useState(() => onlineAuthoritative ? createOnlineExperiments({
       session: onlineSession, storage: localStorage, devEnabled: DEV_MODE_ENABLED,
       sandboxStore: onlineSandboxAvailable ? canonicalSandboxStore : null,
@@ -115,7 +115,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     const [devSupporterUnlocked, setDevSupporterUnlocked] = useState(() => !onlineAuthoritative && isDevSupporterUnlocked())
     const [sandboxId, setSandboxId] = useState(null)
     const [returnSession] = useState(() => {
-      if (onlineAuthoritative) return null
+      if (!SANDBOX_ENABLED || onlineAuthoritative) return null
       const session = readSandboxSession()
       return session && !isDevModeActive() && Date.now() - session.lastSeenAt <= SANDBOX_RETURN_WINDOW_MS ? session : null
     })
@@ -145,7 +145,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
       : `${getActiveSlotId()}|${sandboxIdRef.current ?? ''}|${sandboxTransition.current}|${saveGeneration.current}`
     const supporterUnlocked = onlineAuthoritative ? false : import.meta.env.DEV && devModeActive
       ? devSupporterUnlocked
-      : savesMeta.supporterUnlocked
+      : hasSupporterAccess(savesMeta)
     // In-session Ops dashboard samples — not persisted; meta QoL sparkline only.
     const [opsSamples, setOpsSamples] = useState([])
     // AchievementToasts baseline: `earned` before any catch-up for the loaded save; `epoch` bumps on every
@@ -885,10 +885,10 @@ const GAME_SERVICES_MAX_RETRIES = 10
       startComputeSupercomputersMerge: () => setState(startComputeSupercomputersMerge),
       startDataLakeAutoConvert: tierIndex => setState(startDataLakeAutoConvert(tierIndex)),
       flushStoragePool: tierIndex => setState(flushStoragePool(tierIndex)),
-      pinMuseumEntry: entryId => setState(pinMuseumEntry(entryId)),
-      unpinMuseumEntry: entryId => setState(unpinMuseumEntry(entryId)),
+      pinMuseumEntry: entryId => supporterUnlocked && setState(pinMuseumEntry(entryId)),
+      unpinMuseumEntry: entryId => supporterUnlocked && setState(unpinMuseumEntry(entryId)),
     }
-  }, [getViewedTrial, manualAction, setTrialViewing, setState, recordButtonClick])
+  }, [getViewedTrial, manualAction, setTrialViewing, setState, recordButtonClick, supporterUnlocked])
 
   const resetGame = useCallback(() => {
     if (inOnlineSandbox) {
@@ -1206,7 +1206,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     try {
       const granted = IS_NATIVE_BUILD
         ? IAP_ENABLED && (await getMonetizationService().getEntitlements()).sandbox
-        : loadSavesMeta().supporterUnlocked
+        : hasSupporterAccess(loadSavesMeta())
       if (!granted) return { ok: false, reason: 'purchase_required' }
       const parsed = parseImportedGame(jsonText)
       if (!parsed.ok) return parsed
@@ -1260,6 +1260,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
   const inspectOnlineSandbox = useCallback(() => experiments?.inspectSandbox(experimentGeneration),
     [experiments, experimentGeneration])
   const changeSandbox = useCallback(async (action, expectedSession = null) => {
+    if (!SANDBOX_ENABLED) return { ok: false, reason: 'unavailable' }
     if (onlineAuthoritative) {
       if (!onlineSandboxAvailable) return { ok: false, reason: 'purchase_required' }
       if (action === 'exit' || action === 'exit_without_saving') return experiments.leaveSandbox(experimentGeneration, action !== 'exit')
@@ -1363,7 +1364,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
     // Canonical startup has no legacy Sandbox fallback. In particular an
     // eligible old Lab purchase must not cause background catch-up and
     // rewrite of a detached old Sandbox while the online mode is active.
-    if (onlineAuthoritative || sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
+    if (!SANDBOX_ENABLED || onlineAuthoritative || sandboxActive || restoringSandbox || devModeActive || (IS_NATIVE_BUILD && !IAP_ENABLED)) return undefined
     const slotId = savesMeta.activeSlotId
     if (backgroundGame.current?.slotId === slotId) return undefined
 
@@ -1388,7 +1389,7 @@ const GAME_SERVICES_MAX_RETRIES = 10
 
   const restoreStarted = useRef(false)
   useEffect(() => {
-    if (onlineAuthoritative) return
+    if (!SANDBOX_ENABLED || onlineAuthoritative) return
     if (!returnSession) {
       const stale = readSandboxSession()
       if (stale && Date.now() - stale.lastSeenAt > SANDBOX_RETURN_WINDOW_MS) clearSandboxSession(stale.sandboxId)
