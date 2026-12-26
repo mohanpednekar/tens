@@ -17,10 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Settings and Manual stay in place with a cleaner, transparent utility strip.
-
 ### Security
 
+
+## [0.72.1] - 2026-12-26
+
+### Fixed
+- Settings and Manual stay in place with a cleaner, transparent utility strip.
 
 ## [0.72.0] - 2026-12-25
 
