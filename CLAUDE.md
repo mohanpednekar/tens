@@ -9,9 +9,9 @@ Rules shared by every repo (task ownership, PR habits, model delegation) come fr
 repo's agents and skills over the plugin's `basics:*` ones. The plugin may be absent (Claude Code Remote
 cloud sessions don't install it), so this file states every rule Tens needs; never assume plugin text is loaded.
 
-## Game payment constitution
+## Game Constitution
 
-The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+The owner's canonical [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs every game design, implementation, test, review and release. Its articles are supreme over repo-specific rules; identify applicable articles and evidence in proposals/PRs, resolve any conflicts before shipping, and retain the Article IV payment-review checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
 
 ## Task ownership
 
@@ -28,7 +28,7 @@ Internal-test-only changes (landing solely in Internal TestFlight or another pri
 discussion with the owner settled the direction with no open disagreement or material decision, one hour
 after the owner's last message on it counts as go-ahead to implement and, when appropriate, merge after ordinary review
 and checks; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
-public beta, the public site (a merge to `main` deploys it), store submission, external communications or purchase, and never over an
+public beta, the public site (which requires independent explicit promotion), store submission, external communications or purchase, and never over an
 explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
 discussion and checkpoint in the issue/PR so either agent can resume without duplication; finish
 current work first and don't leave settled discussions hanging
@@ -142,8 +142,7 @@ runs (independent of the workflow's deny list — `docs/DESIGN_HISTORY.md`), so 
 No general code lint (`yarn lint` doesn't exist). CI's required `test` job runs `yarn lint:workflows`
 (`scripts/lint-workflow-shell.mjs` — `bash -n` over every workflow/action `run:` block, #738 — then
 `scripts/lint-conflict-markers.mjs`, #945) and `yarn test`. `.github/workflows/deploy.yml` runs `yarn build`
-and publishes `dist/` to GitHub Pages on push to `main`. Copilot PR review is configured in repo settings,
-not a workflow file.
+only on a separate owner-approved, SHA-pinned public promotion with exact CI/CodeQL evidence. Merging main never invokes GitHub Pages publication. The independently configured Cloudflare production integration must also be held before internal-only merges; see `docs/AUTOMATION.md` (Public web promotion). Copilot PR review is configured in repo settings, not a workflow file.
 
 ## Guide authoring
 

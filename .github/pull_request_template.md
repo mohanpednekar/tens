@@ -4,6 +4,14 @@
 
 -
 
+## Game Constitution
+
+- Applicable articles and how the design satisfies them:
+- Evidence and remaining limitations (source, automated, simulator, physical, live):
+- Intended audience/release lane; any separate public or production approval:
+
+<!-- Payment changes also address Article IV section 4. -->
+
 ## Test plan
 
 <!-- How this was verified: yarn test output, manual yarn dev walkthrough, etc. -->

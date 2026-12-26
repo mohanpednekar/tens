@@ -580,7 +580,7 @@ Trigger: `workflow_run: [completed]` on `CI`, filtered in-job to `head_branch ==
 
 Deny list (via `scripts/claude-deny-settings.sh`): base files plus `main-ci-heal.yml` and
 `autonomous-maintenance.yml`. The same
-TIER_DEFINITIONS/economy-change ban applies. `deploy.yml` is still not gated on CI (out of scope).
+TIER_DEFINITIONS/economy-change ban applies. Public web promotion now requires exact main CI and CodeQL evidence; it is never automatically triggered by CI.
 
 ### Navigation verification (`navigation-verification.yml`)
 
@@ -891,18 +891,25 @@ always-open-a-PR + CODEOWNERS human-review gate instead. Failures are not watche
 `automation-self-heal.yml` (a red run is visible on the Actions tab / commit status like any
 other main-branch workflow).
 
+### Public web promotion (`deploy.yml`, #1820)
+
+An internal-only merge, release tag, CI result or scheduled TestFlight run is **not** permission to publish web gameplay. The existing GitHub Pages artifact remains live until the owner explicitly promotes an exact verified main candidate. `deploy.yml` is manual only; it neither changes Apple distribution nor touches Cloudflare.
+
+Before any promotion, the owner must configure a dedicated `public-web-release` environment restricted to main, with owner approval/protection. Only after checking that configuration and the independent Cloudflare hold, set its environment variable `TENS_PUBLIC_WEB_RELEASE_READY=true`. The workflow blocks publication while that value is absent. Cloudflare's Git integration is outside GitHub Actions: preserve its current production deployment and disable automatic production deployments from main (or retarget to a protected, explicitly promoted source). Do not assume merging this workflow changes Cloudflare; verify the Cloudflare setting and deployed source independently before treating main as internal-only.
+
+To publish GitHub Pages after separate explicit public authorization:
+
+1. Verify the intended main commit and exact successful CI and CodeQL Linux job evidence. If CodeQL did not run, its existing manual workflow can be run against main. The gate requires processed exact-commit analyses for all three Linux languages and no open critical/high/error CodeQL alerts; unavailable, failed, stale or incomplete evidence blocks. Existing ruleset review, quality and coverage checks still apply.
+2. In Actions, select **Deploy to GitHub Pages → Run workflow**, branch **main**, enter the complete approved 40-character SHA and type `PUBLISH_PUBLIC_WEB`. The owner must dispatch; re-running an old workflow does not count as approval.
+3. The read-only candidate job checks exact dispatch/checkout identity and evidence, builds once with `TENS_RELEASE_PROFILE=production` and archives that candidate. The separate owner-gated publishing job checks the same source marker, again verifies main has not advanced, and publishes only that same-run artifact to `gh-pages`. No Dev Mode, production purchase/ads, cloud or competitive feature is silently enabled.
+4. Verify the public `release-source.json` and actual playable URL after publication. The separate canonical Cloudflare domain requires its own explicitly approved production promotion, using the same approved source and production profile. No public release is inferred from GitHub Pages alone.
+
+No promotion occurs on a failed or cancelled check or an old rerun. To retry, resolve the failure, re-verify the exact current main SHA and use a new explicit dispatch. Source build proof is not physical device or App Store proof. TestFlight website metadata remains a separate workflow and is not a web gameplay release.
+
 ### Revert deploy (`revert-deploy.yml`, #594)
 
-A manual safety net for a bad change that reached `main` (and therefore GitHub Pages). Run it from
-the Actions tab via **Run workflow**, passing `target_sha` — the last known-good commit on `main`.
-It is `workflow_dispatch`-only (never auto-triggered) and **never pushes to `main`**: it validates
-the SHA is a real ancestor of `main`'s HEAD, creates a `revert-deploy/to-<sha>-<timestamp>` branch
-whose single commit replaces the whole tree with the target's (deletions included — plain
-`git revert` breaks on merge commits), and opens a PR. A human reviews and merges it (the PR
-babysitter routine skips `revert-deploy/*`); as a normal
-commit on `main`, it makes `deploy.yml` redeploy with no changes there. Use it when a forward fix
-would be slower than restoring the previous state; the PR still waits for the usual required
-checks. Writes use `GH_AUTOMATION_PAT`. Automatic rollback detection is out of scope.
+A manual safety net for a bad change that reached `main`. Run it from Actions with the last known-good ancestor `target_sha`.
+It is `workflow_dispatch`-only and never pushes to main: it restores the target tree in a revert PR, including deletions, but preserves the current workflow/action controls, public-promotion validator and regression tests. A human reviews and merges it (the babysitter skips `revert-deploy/*`). The existing public artifact stays unchanged. If public rollback is required, first pass the ordinary gates on that new main candidate, then use a separate authorized public promotion as above. Writes use `GH_AUTOMATION_PAT`.
 
 ### PR review & testing cadence
 

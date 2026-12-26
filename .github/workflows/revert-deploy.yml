@@ -1,14 +1,14 @@
 name: Revert deploy
 
 # Manual safety net (#594, part of #587): open a PR that restores main's tree to a
-# prior known-good commit. Merging that PR lands a normal commit on main, so
-# deploy.yml redeploys GitHub Pages as usual — no change needed there.
+# prior known-good commit, preserving the current manual-publication boundary.
+# Merging the PR does not publish; public promotion is a separate owner dispatch.
 #
 # Option (a) from the spec: a revert PR for a human to merge, never a direct push
 # to main. Triggered ONLY by a deliberate workflow_dispatch — no other event.
 #
-# The revert replaces the whole working tree with the target commit's tree rather
-# than using `git revert`, which breaks on merge commits (main is full of them).
+# Restore the target tree rather than using git revert on merge commits, but
+# never roll back the controls enforcing a deliberate public deployment.
 
 on:
   workflow_dispatch:
@@ -68,9 +68,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
 
-          # Replace the full tree (including deletions) with the target's.
+          # Restore the target tree (including deletions), but retain the current
+          # release boundary even when the historical target predates it.
           git rm -r -q --ignore-unmatch . >/dev/null
           git checkout "$target" -- .
+          git restore --source="$head_sha" --staged --worktree -- \
+            .github/workflows .github/actions \
+            scripts/public-web-promotion.mjs scripts/public-web-promotion.test.js
           if git diff --cached --quiet; then
             echo "ERROR: tree at ${short} is identical to main's HEAD — nothing to revert."
             exit 1
@@ -81,7 +85,7 @@ jobs:
 
           body="Restores \`main\`'s tree to \`${target}\` (manual \`revert-deploy\` dispatch, #594).
 
-          Review the diff, then merge: \`deploy.yml\` redeploys GitHub Pages from \`main\` as usual.
+          Review the diff, then merge: the existing public deployment stays unchanged. A separate owner-approved public web dispatch is required.
           This PR was opened by a deliberate \`workflow_dispatch\`; nothing was pushed to \`main\`."
           gh pr create --base main --head "$branch" \
             --title "Revert main to ${short}" --body "$body"

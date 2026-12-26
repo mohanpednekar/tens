@@ -67,7 +67,7 @@ icon, standalone display with no browser chrome, offline-capable after a first v
 
 ## Custom domain routing and installed-app migration
 
-Cloudflare Pages still builds with `CF_PAGES=1 yarn build` and publishes `dist/`. Vite builds the
+An explicitly approved Cloudflare production build uses `CF_PAGES=1 TENS_RELEASE_PROFILE=production yarn build` and publishes `dist/`. The existing production artifact is held independently of main; see [Public web promotion](AUTOMATION.md#public-web-promotion-deployyml-1820). Vite builds the
 game at `/web/`; the final assembly places it in `dist/web/` and copies the landing pages from
 `site/` to `dist/`. The beta, privacy, terms, support and legacy redirects stay at the domain root.
 GitHub Pages remains at `/tens/`; Capacitor still builds with relative links and no service worker

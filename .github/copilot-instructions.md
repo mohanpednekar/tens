@@ -1,8 +1,8 @@
 # Copilot Instructions
 
-## Game payment constitution
+## Game Constitution
 
-The owner's universal [Game Payment Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_PAYMENT_CONSTITUTION.md) governs every payment-related design, implementation, test and review. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
+The owner's canonical [Game Constitution](https://github.com/mohanpednekar/.github/blob/main/GAME_CONSTITUTION.md) governs every game design, implementation, test, review and release. Its articles are supreme over repo-specific rules; identify applicable articles and evidence in proposals/PRs, resolve any conflicts before shipping, and retain the Article IV payment-review checklist. Paid acceleration in solo, noncompetitive play is explicitly allowed; no direct or indirect commercial advantage in any multiplayer or competitive mode. A purchasable currency may be earned there as a reward for solo use, but can never be spent competitively, even when earned. Show optional offers where appropriate, proactively nudge only at happy/receptive moments, never at shortage, frustration or failure. Honest prices, renewal and expiry terms, painless decline/cancel, preserved legitimate entitlements; apply the constitution's review checklist. Local game rules may be stricter, not weaker. This does not authorize live payment, publishing or an approval bypass.
 
 ## Task ownership
 
@@ -19,7 +19,7 @@ Internal-test-only changes (landing solely in Internal TestFlight or another pri
 discussion with the owner settled the direction with no open disagreement or material decision, one hour
 after the owner's last message on it counts as go-ahead to implement and, when appropriate, merge after ordinary review
 and checks; a new message resets the hour, an explicit go-ahead permits immediate work. Never for production,
-public beta, the public site (a merge to `main` deploys it), store submission, external communications or purchase, and never over an
+public beta, the public site (which requires independent explicit promotion), store submission, external communications or purchase, and never over an
 explicit merge hold, required owner review, security/permission gate or an open real decision. Record the
 discussion and checkpoint in the issue/PR so either agent can resume without duplication; finish
 current work first and don't leave settled discussions hanging

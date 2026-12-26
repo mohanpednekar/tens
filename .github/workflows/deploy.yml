@@ -1,33 +1,102 @@
 name: Deploy to GitHub Pages
 
+# A main merge is an internal candidate, never a public deployment.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: "Full main commit SHA explicitly approved for public web"
+        required: true
+        type: string
+      confirmation:
+        description: "Type PUBLISH_PUBLIC_WEB to authorize public release"
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: public-web-promotion
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  candidate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out the dispatch commit (no persisted credentials)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify public approval and exact main CI/security evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: node scripts/public-web-promotion.mjs
 
       - uses: ./.github/actions/setup-node-yarn
 
-      # Sentry error reporting is compiled in only when repo variable VITE_SENTRY_DSN is set
-      # (docs/NATIVE_APPS_REFERENCE.md "Error reporting"). Never publish a Dev Mode build.
-      # With the SENTRY_AUTH_TOKEN secret too, the build uploads hidden source maps to Sentry and
-      # leaves them out of dist/; without it the upload is skipped.
-      - name: Build (production → dist/)
-        run: yarn build
+      - name: Build the pinned public candidate
         env:
-          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          TENS_RELEASE_PROFILE: production
+        run: |
+          set -euo pipefail
+          yarn build
+          printf '{"sha":"%s","profile":"production"}\n' "$GITHUB_SHA" > dist/release-source.json
 
-      - name: Deploy to gh-pages
+      - name: Retain the exact candidate for the separate publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-web-${{ github.sha }}
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  deploy:
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Owner must configure and explicitly mark this environment ready.
+    environment: public-web-release
+    permissions:
+      contents: write
+    steps:
+      - name: Download this dispatch's production artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: public-web-${{ github.sha }}
+          path: dist/
+
+      - name: Recheck publication permission, main SHA and artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PUBLIC_WEB_RELEASE_READY: ${{ vars.TENS_PUBLIC_WEB_RELEASE_READY }}
+        run: |
+          set -euo pipefail
+          test "$PUBLIC_WEB_RELEASE_READY" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/main
+          test "$EXPECTED_SHA" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const proof = JSON.parse(readFileSync("dist/release-source.json", "utf8"));
+            if (proof.sha !== process.env.GITHUB_SHA || proof.profile !== "production") process.exit(1);'
+
+      - name: Publish only the approved candidate to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+          publish_branch: gh-pages
+          commit_message: Public web promotion ${{ github.sha }}
