@@ -762,3 +762,135 @@ for (const [width, theme] of [[320, 'light'], [430, 'dark'], [1133, 'dark']]) {
     }
   })
 }
+
+// Same-stage normal/Dev fixtures establish the starting state only. The
+// actual save switch, dock, Sandbox and navigation use player-visible controls.
+for (const [width, height, theme] of [
+  [320, 850, 'light'], [320, 850, 'dark'], [430, 850, 'light'], [430, 850, 'dark'],
+  [1133, 744, 'light'], [1133, 744, 'dark'],
+]) {
+  test(`utility controls stay anchored through real Dev switches at ${width}px (${theme})`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const rail = width > 800
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme })
+    if (!rail) {
+      const cdp = await page.context().newCDPSession(page)
+      const inset = width === 320 ? 44 : 59
+      // Emulated native safe area, not player input or a production override.
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
+    }
+    await page.addInitScript(({ state, theme, rail }) => {
+      if (!rail) window.CapacitorCustomPlatform = { name: 'ios' }
+      localStorage.setItem('tens_game_state', JSON.stringify(state))
+      localStorage.setItem('tens_dev_state', JSON.stringify(state))
+      localStorage.setItem('tens_last_save_timestamp', String(Date.now()))
+      localStorage.setItem('tens_dev_timestamp', String(Date.now()))
+      localStorage.setItem('tens_saves_meta', JSON.stringify({ supporterUnlocked: true, activeSlotId: '0' }))
+      localStorage.setItem('tens_theme_preference', theme)
+      localStorage.setItem('tens_theme_style', 'tenspop')
+      localStorage.setItem('tens_achievement_notification_seconds', '3')
+    }, { state: { ...SEEDS.s3(), guides: guidesAcknowledged }, theme, rail })
+    await page.goto('')
+    await page.waitForFunction(() => document.fonts.status === 'loaded')
+    const heading = page.getByRole('heading', { name: 'Byte Factory', level: 1, exact: true })
+    await expect(heading).toBeVisible()
+    await dismissStartupAchievementToasts(page)
+
+    const utilities = page.getByRole('navigation', { name: 'utility navigation', exact: true })
+    const settings = utilities.getByRole('button', { name: 'open settings', exact: true })
+    const manual = utilities.getByRole('button', { name: 'open manual', exact: true })
+    const dev = utilities.getByRole('button', { name: 'open dev mode', exact: true })
+    const nav = page.getByRole('navigation', { name: 'main navigation', exact: true })
+    const navItem = nav.getByRole('button', { name: rail ? 'open byte factory' : 'open systems', exact: true })
+    const tier = page.getByRole('region', { name: 'Kilobytes layer', exact: true })
+    const box = async locator => {
+      const rect = await locator.boundingBox()
+      expect(rect).not.toBeNull()
+      return rect
+    }
+    const same = (before, after) => {
+      for (const key of ['x', 'y', 'width', 'height']) expect(Math.abs(before[key] - after[key])).toBeLessThanOrEqual(1)
+    }
+    const geometry = async () => ({
+      settings: await box(settings), manual: await box(manual), utilities: await box(utilities),
+      heading: await box(heading), nav: await box(nav), navItem: await box(navItem), tier: await box(tier),
+    })
+    const stable = (before, after, keys = Object.keys(before)) => {
+      for (const key of keys) same(before[key], after[key])
+    }
+    const capture = async state => {
+      await dismissStartupAchievementToasts(page)
+      await page.screenshot({ path: test.info().outputPath(`utilities-${width}-${theme}-${state}.png`), animations: 'disabled' })
+    }
+    await expect(utilities).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    for (const button of [dev, settings, manual]) {
+      await expect(button).toBeInViewport({ ratio: 1 })
+      const rect = await box(button)
+      expect(rect.width).toBeGreaterThanOrEqual(44)
+      expect(rect.height).toBeGreaterThanOrEqual(44)
+    }
+    const [optional, gear, help] = await Promise.all([box(dev), box(settings), box(manual)])
+    if (rail) {
+      expect(optional.y + optional.height).toBeLessThanOrEqual(gear.y + 1)
+      expect(gear.y + gear.height).toBeLessThanOrEqual(help.y + 1)
+    } else {
+      expect(optional.x + optional.width).toBeLessThanOrEqual(gear.x + 1)
+      expect(gear.x + gear.width).toBeLessThanOrEqual(help.x + 1)
+      expect((await box(utilities)).width).toBeLessThan(width / 2)
+    }
+    const before = await geometry()
+    await capture('normal')
+
+    const dockTrigger = page.getByRole('button', { name: 'open dev controls' })
+    const dock = page.getByRole('region', { name: 'dev controls' })
+    await dockTrigger.click()
+    const toggle = dock.getByRole('button', { name: 'dev save', exact: true })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    stable(before, await geometry())
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    stable(before, await geometry())
+    await dock.getByRole('button', { name: 'close dev controls' }).click()
+    await expect(dockTrigger).toBeVisible()
+    stable(before, await geometry())
+    await capture('dev-save')
+
+    await dockTrigger.click()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await dock.getByRole('button', { name: 'close dev controls' }).click()
+    stable(before, await geometry())
+    // The optional shortcut is a real reachable control, even outside the
+    // ordinary strip's layout width.
+    await dev.click()
+    await expect(page.getByRole('heading', { name: 'Dev Mode', level: 1, exact: true })).toBeVisible()
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
+    await expect(heading).toBeVisible()
+
+    // Sandbox is the actual runtime state that hides the internal Dev
+    // control. Its intentional banner changes pane height, not utility anchors.
+    await settings.click()
+    await page.getByRole('button', { name: 'Tens Labs settings', exact: true }).click()
+    await page.getByRole('button', { name: 'Create Sandbox', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Exit Sandbox', exact: true })).toBeVisible()
+    await expect(dev).toHaveCount(0)
+    await openSystemsPage(page, 'Byte Factory', 'open byte factory')
+    await expect(heading).toBeVisible()
+    stable(before, await geometry(), rail ? ['settings', 'manual', 'utilities', 'nav', 'navItem'] : ['settings', 'manual', 'utilities', 'nav'])
+    await capture('sandbox-dev-hidden')
+    await page.getByRole('button', { name: 'Exit Sandbox', exact: true }).click()
+    await expect(dev).toBeVisible()
+    await expect(heading).toBeVisible()
+    stable(before, await geometry())
+    await capture('restored')
+
+    // Normal wheel scrolling still leaves the transparent utility controls
+    // clickable. No script-driven player action or hidden target.
+    await tier.hover()
+    await page.mouse.wheel(0, 240)
+    await expect(settings).toBeInViewport()
+    await manual.click()
+    await expect(page.getByRole('heading', { name: 'Manual', level: 1, exact: true })).toBeVisible()
+  })
+}

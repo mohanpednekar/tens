@@ -243,7 +243,7 @@ screen (Playwright at ~430px wide, both themes; seed `localStorage` as in `docs/
 "End-to-end testing"; throwaway scripts, not committed; hide achievement toasts — `[aria-label="achievement notifications"]{display:none}` — or wait them out first), look at the screenshot, and fix anything misaligned,
 cramped, off-center, inconsistent with neighbouring components (same font sizes/bar styles for the same kind
 of value), or that changes a component's size unintentionally. Share the screenshots with the user. Passing
-tests don't cover this.
+tests don't cover this. For UX design work use the Product Design audit/design workflow when available, with captured before/after evidence rather than subjective guesses. Optional Dev controls must not reposition unrelated game or navigation controls.
 
 The `code-reviewer` subagent does an adversarial, evidence-based, read-only review (findings verified
 against checked-out code, file:line-cited, CONFIRMED/PLAUSIBLE, explicit verdict, checked-clean list, stated

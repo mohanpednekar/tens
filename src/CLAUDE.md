@@ -401,7 +401,7 @@ watch/                  ← Apple Watch Min It engine: `minuteWatch.js` facade o
                           for QuickJS), `numberFormat.js` (en-US `Intl.NumberFormat` stand-in); bundled by scripts/build-watch-engine.mjs
 components/             ← prop contracts/styling: docs/COMPONENTS_REFERENCE.md (Button, Money, StatCard, ...)
   AppNav                ← compact bar with fixed Systems / Firmware / Challenges / Progress / Arena labels and icons; reselect cycles unlocked views.
-                          Per-page rail on wide screens. Attention dots via navAttention.js.
+                          Per-page rail on wide screens. Attention dots via navAttention.js. Settings and Manual retain fixed utility anchors; optional Dev is out of compact flow and uses a reserved rail slot only in compiled Dev builds. The compact utility strip is transparent with individually themed 32px glyphs inside 44px hit targets.
   PageHeader            ← every page's header: `PageHeader` (centered display-font h1, `hidden` = SR-only, children =
                           subtitle lines), `PageTabs` (icon + label subtabs, Arrow/Home/End), `NestedPageContext` (nested
                           page title → SR-only h2); never hand-roll a page <h1>
