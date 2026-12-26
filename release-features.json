@@ -1,0 +1,21 @@
+{
+  "profile": "beta",
+  "sourceSha": "2cbe8ae8557f78876aa05d3cfe471d4302ceee46",
+  "features": {
+    "DEV_MODE_ENABLED": false,
+    "IS_NATIVE_BUILD": false,
+    "ADS_ENABLED": false,
+    "WEB_ADS_ENABLED": false,
+    "IAP_ENABLED": false,
+    "HIDE_PAID_THEMES": true,
+    "GAME_SERVICES_ENABLED": false,
+    "CLOUD_SAVE_ENABLED": false,
+    "ERROR_REPORTING_ENABLED": true,
+    "ICLOUD_ENABLED": false,
+    "SPRINTS_ENABLED": true,
+    "MIN_IT_ENABLED": false,
+    "DARK_WEB_ENABLED": false,
+    "SANDBOX_ENABLED": false,
+    "SUPPORTER_REDEMPTION_ENABLED": false
+  }
+}
