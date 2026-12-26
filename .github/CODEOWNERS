@@ -15,6 +15,8 @@ scripts/sync-release-milestones.sh @mohanpednekar
 scripts/verify-maintainer-checklist.mjs @mohanpednekar
 scripts/bump-version.mjs @mohanpednekar
 scripts/release-automation.mjs @mohanpednekar
+scripts/public-web-promotion.mjs @mohanpednekar
+scripts/public-web-promotion.test.js @mohanpednekar
 scripts/orphan-branch-scan.sh @mohanpednekar
 scripts/classify-claude-failure.sh @mohanpednekar
 .claude/agents/code-reviewer.md @mohanpednekar

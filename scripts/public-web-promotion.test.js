@@ -199,12 +199,18 @@ test('public workflow has a single manual trigger, pinned build and separate app
   }
 })
 
+test('promotion verifier and its regression test require owner review', () => {
+  const owners = readFileSync('.github/CODEOWNERS', 'utf8')
+  assert.match(owners, /^scripts\/public-web-promotion\.mjs @mohanpednekar$/m)
+  assert.match(owners, /^scripts\/public-web-promotion\.test\.js @mohanpednekar$/m)
+})
+
 test('rollback never restores obsolete automatic deployment workflows or promotion guard', () => {
   const workflow = parse(readFileSync('.github/workflows/revert-deploy.yml', 'utf8'))
   const script = workflow.jobs['open-revert-pr'].steps[1].run
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
   assert.match(script, /git restore --source="\$head_sha" --staged --worktree/)
-  assert.match(script, /\.github\/workflows \.github\/actions/)
+  assert.match(script, /\.github\/workflows \.github\/actions \.github\/CODEOWNERS/)
   assert.match(script, /scripts\/public-web-promotion\.mjs scripts\/public-web-promotion\.test\.js/)
   assert.ok(script.indexOf('git restore') > script.indexOf('git checkout "$target"'))
 })

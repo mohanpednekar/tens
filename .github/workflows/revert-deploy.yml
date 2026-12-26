@@ -73,7 +73,7 @@ jobs:
           git rm -r -q --ignore-unmatch . >/dev/null
           git checkout "$target" -- .
           git restore --source="$head_sha" --staged --worktree -- \
-            .github/workflows .github/actions \
+            .github/workflows .github/actions .github/CODEOWNERS \
             scripts/public-web-promotion.mjs scripts/public-web-promotion.test.js
           if git diff --cached --quiet; then
             echo "ERROR: tree at ${short} is identical to main's HEAD — nothing to revert."
