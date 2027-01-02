@@ -10,18 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 ### Changed
-- Bit Rot suggests growing the Foundry after repeated cycle losses while the Foundry is still small, without changing when the challenge unlocks.
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
-- Sprint details open without waiting on the UI thread for seeded calibration; the same prepared challenge is used when starting the run.
-- Bit Rot now counts actual cycle losses before automated resets can hide them, preserves the full challenge clock across long ticks, and shows remaining grace and attempt losses without confusing lifetime records.
 
 ### Security
 
+
+## [0.74.1] - 2027-01-02
+
+### Changed
+- Bit Rot suggests growing the Foundry after repeated cycle losses while the Foundry is still small, without changing when the challenge unlocks.
+
+### Fixed
+- Sprint details open without waiting on the UI thread for seeded calibration; the same prepared challenge is used when starting the run.
+- Bit Rot now counts actual cycle losses before automated resets can hide them, preserves the full challenge clock across long ticks, and shows remaining grace and attempt losses without confusing lifetime records.
 
 ## [0.74.0] - 2027-01-02
 
